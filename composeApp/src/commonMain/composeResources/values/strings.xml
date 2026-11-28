@@ -478,4 +478,12 @@
     <string name="activity_bouldering">Bouldering</string>
     <string name="export_dialog_fit_button">FIT (Beta)</string>
     <string name="export_dialog_fit_desc">FIT (Beta): Binary format with exact workout type (all 18 activities), heart rate, cadence, power, and indoor support.</string>
+
+    <!-- Per-category unit customization -->
+    <string name="settings_unit_custom_title">Customize Units</string>
+    <string name="settings_unit_custom_desc">Mix and match distance, weight, temperature, and wind speed units individually.</string>
+    <string name="settings_unit_distance_label">Distance / Speed / Altitude</string>
+    <string name="settings_unit_body_label">Weight / Height</string>
+    <string name="settings_unit_temp_label">Temperature</string>
+    <string name="settings_unit_wind_label">Wind Speed</string>
 </resources>

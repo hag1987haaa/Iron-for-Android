@@ -478,4 +478,12 @@
     <string name="activity_bouldering">ボルダリング</string>
     <string name="export_dialog_fit_button">FIT (Beta)</string>
     <string name="export_dialog_fit_desc">FIT（ベータ版）: 全18種目の正確な種別ID・心拍・ケイデンス・パワー・屋内種目に対応したバイナリ形式です。</string>
+
+    <!-- Per-category unit customization -->
+    <string name="settings_unit_custom_title">単位を個別にカスタマイズ</string>
+    <string name="settings_unit_custom_desc">距離・体重・気温・風速の単位をそれぞれ自由に組み合わせられます。</string>
+    <string name="settings_unit_distance_label">距離・速度・高度</string>
+    <string name="settings_unit_body_label">体重・身長</string>
+    <string name="settings_unit_temp_label">気温</string>
+    <string name="settings_unit_wind_label">風速</string>
 </resources>

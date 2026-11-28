@@ -3,8 +3,11 @@ package hag1987haaa.pebble.iron.domain.backup
 import hag1987haaa.pebble.iron.domain.model.BiologicalSex
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.settings.AppSettings
+import hag1987haaa.pebble.iron.domain.settings.BodyUnit
 import hag1987haaa.pebble.iron.domain.settings.LongPressMode
 import hag1987haaa.pebble.iron.domain.settings.MapColorPreset
+import hag1987haaa.pebble.iron.domain.settings.TemperatureUnit
+import hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit
 import hag1987haaa.pebble.iron.util.GpxCourse
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
@@ -29,6 +32,9 @@ data class IronBackupBundle(
 data class SettingsBackup(
     // User profile & units
     val isMetric: Boolean? = null,
+    val bodyUnit: String? = null,
+    val temperatureUnit: String? = null,
+    val windSpeedUnit: String? = null,
     val userWeightKg: Float? = null,
     val userHeightCm: Float? = null,
     val userBodyFatPct: Float? = null,
@@ -131,6 +137,9 @@ object IronBackupCodec {
 
 fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     isMetric = isMetric,
+    bodyUnit = bodyUnit.name,
+    temperatureUnit = temperatureUnit.name,
+    windSpeedUnit = windSpeedUnit.name,
     userWeightKg = userWeightKg,
     userHeightCm = userHeightCm,
     userBodyFatPct = userBodyFatPct,
@@ -187,7 +196,10 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
     val savedCallback = onSettingsChanged
     onSettingsChanged = null
     try {
-        backup.isMetric?.let { isMetric = it }
+        backup.isMetric?.let { applyUnitPreset(it) }
+        BodyUnit.fromNameOrNull(backup.bodyUnit)?.let { bodyUnit = it }
+        TemperatureUnit.fromNameOrNull(backup.temperatureUnit)?.let { temperatureUnit = it }
+        WindSpeedUnit.fromNameOrNull(backup.windSpeedUnit)?.let { windSpeedUnit = it }
         backup.userWeightKg?.let { userWeightKg = it }
         userHeightCm = backup.userHeightCm
         userBodyFatPct = backup.userBodyFatPct

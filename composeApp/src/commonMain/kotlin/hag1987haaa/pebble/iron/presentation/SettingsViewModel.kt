@@ -79,6 +79,15 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     private val _isMetric = MutableStateFlow(settings.isMetric)
     val isMetric: StateFlow<Boolean> = _isMetric.asStateFlow()
 
+    private val _bodyUnit = MutableStateFlow(settings.bodyUnit)
+    val bodyUnit: StateFlow<hag1987haaa.pebble.iron.domain.settings.BodyUnit> = _bodyUnit.asStateFlow()
+
+    private val _temperatureUnit = MutableStateFlow(settings.temperatureUnit)
+    val temperatureUnit: StateFlow<hag1987haaa.pebble.iron.domain.settings.TemperatureUnit> = _temperatureUnit.asStateFlow()
+
+    private val _windSpeedUnit = MutableStateFlow(settings.windSpeedUnit)
+    val windSpeedUnit: StateFlow<hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit> = _windSpeedUnit.asStateFlow()
+
     private val _notifDistanceStep = MutableStateFlow(settings.notificationDistanceStep)
     val notifDistanceStep: StateFlow<Float> = _notifDistanceStep.asStateFlow()
 
@@ -365,8 +374,35 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     }
 
     fun updateMetric(isMetric: Boolean) {
+        settings.applyUnitPreset(isMetric)
+        _isMetric.value = settings.isMetric
+        _bodyUnit.value = settings.bodyUnit
+        _temperatureUnit.value = settings.temperatureUnit
+        _windSpeedUnit.value = settings.windSpeedUnit
+        settings.save()
+    }
+
+    fun updateDistanceMetric(isMetric: Boolean) {
         settings.isMetric = isMetric
         _isMetric.value = isMetric
+        settings.save()
+    }
+
+    fun updateBodyUnit(unit: hag1987haaa.pebble.iron.domain.settings.BodyUnit) {
+        settings.bodyUnit = unit
+        _bodyUnit.value = unit
+        settings.save()
+    }
+
+    fun updateTemperatureUnit(unit: hag1987haaa.pebble.iron.domain.settings.TemperatureUnit) {
+        settings.temperatureUnit = unit
+        _temperatureUnit.value = unit
+        settings.save()
+    }
+
+    fun updateWindSpeedUnit(unit: hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit) {
+        settings.windSpeedUnit = unit
+        _windSpeedUnit.value = unit
         settings.save()
     }
 

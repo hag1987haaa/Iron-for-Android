@@ -70,7 +70,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
     var isPrivacyMapLocal by remember { mutableStateOf(KmpDependencies.appSettings.isPrivacyMapModeEnabled) }
     var isMapPinned by rememberSaveable { mutableStateOf(KmpDependencies.appSettings.isDetailMapPinned) }
 
-    val isMetricSetting = KmpDependencies.appSettings.isMetric
+    val temperatureUnitSetting = KmpDependencies.appSettings.temperatureUnit
+    val windSpeedUnitSetting = KmpDependencies.appSettings.windSpeedUnit
     val liveStats by RunState.currentStats.collectAsState()
     var selectedWeather by remember { mutableStateOf<WeatherCondition?>(null) }
     var temperatureInput by remember { mutableStateOf("") }
@@ -85,10 +86,10 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                 selectedWeather = WeatherCondition.fromNameOrNull(liveStats.weatherCondition)
             }
             if (temperatureInput.isEmpty() && liveStats.temperatureC != null) {
-                temperatureInput = formatTemperatureInput(liveStats.temperatureC, isMetricSetting)
+                temperatureInput = formatTemperatureInput(liveStats.temperatureC, temperatureUnitSetting)
             }
             if (windSpeedInput.isEmpty() && liveStats.windSpeedMs != null) {
-                windSpeedInput = formatWindSpeedInput(liveStats.windSpeedMs, isMetricSetting)
+                windSpeedInput = formatWindSpeedInput(liveStats.windSpeedMs, windSpeedUnitSetting)
             }
         }
     }
@@ -130,8 +131,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
             editableName = stats.name ?: ""
             selectedType = stats.activityType
             selectedWeather = WeatherCondition.fromNameOrNull(stats.weatherCondition)
-            temperatureInput = formatTemperatureInput(stats.temperatureC, isMetricSetting)
-            windSpeedInput = formatWindSpeedInput(stats.windSpeedMs, isMetricSetting)
+            temperatureInput = formatTemperatureInput(stats.temperatureC, temperatureUnitSetting)
+            windSpeedInput = formatWindSpeedInput(stats.windSpeedMs, windSpeedUnitSetting)
             notesInput = stats.notes ?: ""
         } else {
             val details = viewModel.getRunDetails(runId)
@@ -139,8 +140,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
             editableName = details?.name ?: ""
             selectedType = details?.type ?: ActivityType.RUNNING
             selectedWeather = WeatherCondition.fromNameOrNull(details?.weatherCondition)
-            temperatureInput = formatTemperatureInput(details?.temperatureC, isMetricSetting)
-            windSpeedInput = formatWindSpeedInput(details?.windSpeedMs, isMetricSetting)
+            temperatureInput = formatTemperatureInput(details?.temperatureC, temperatureUnitSetting)
+            windSpeedInput = formatWindSpeedInput(details?.windSpeedMs, windSpeedUnitSetting)
             notesInput = details?.notes ?: ""
         }
     }
@@ -172,8 +173,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 name = editableName,
                                 activityType = selectedType,
                                 weatherCondition = selectedWeather?.name,
-                                temperatureC = parseTemperatureToCelsius(temperatureInput, isMetricSetting),
-                                windSpeedMs = parseWindSpeedToMs(windSpeedInput, isMetricSetting),
+                                temperatureC = parseTemperatureToCelsius(temperatureInput, temperatureUnitSetting),
+                                windSpeedMs = parseWindSpeedToMs(windSpeedInput, windSpeedUnitSetting),
                                 notes = notesInput.trim().ifEmpty { null },
                             ))
                             actions.saveTracking()
@@ -761,21 +762,22 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 onWindSpeedInputChange = { windSpeedInput = it },
                                 notesInput = notesInput,
                                 onNotesInputChange = { notesInput = it },
-                                isMetric = isMetricSetting,
+                                temperatureUnit = temperatureUnitSetting,
+                                windSpeedUnit = windSpeedUnitSetting,
                                 isConfirmMode = runId == -1L,
                                 isEditing = isEditingWeatherNotes,
                                 onStartEdit = { isEditingWeatherNotes = true },
                                 onCancelEdit = {
                                     selectedWeather = WeatherCondition.fromNameOrNull(run.weatherCondition)
-                                    temperatureInput = formatTemperatureInput(run.temperatureC, isMetricSetting)
-                                    windSpeedInput = formatWindSpeedInput(run.windSpeedMs, isMetricSetting)
+                                    temperatureInput = formatTemperatureInput(run.temperatureC, temperatureUnitSetting)
+                                    windSpeedInput = formatWindSpeedInput(run.windSpeedMs, windSpeedUnitSetting)
                                     notesInput = run.notes ?: ""
                                     isEditingWeatherNotes = false
                                 },
                                 onSaveEdit = {
                                     if (runId != -1L) {
-                                        val parsedTemp = parseTemperatureToCelsius(temperatureInput, isMetricSetting)
-                                        val parsedWind = parseWindSpeedToMs(windSpeedInput, isMetricSetting)
+                                        val parsedTemp = parseTemperatureToCelsius(temperatureInput, temperatureUnitSetting)
+                                        val parsedWind = parseWindSpeedToMs(windSpeedInput, windSpeedUnitSetting)
                                         val trimmedNotes = notesInput.trim().ifEmpty { null }
                                         coroutineScope.launch {
                                             viewModel.updateRunWeatherAndNotes(
@@ -788,8 +790,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                             val updatedRun = viewModel.getRunDetails(runId)
                                             runActivity = updatedRun
                                             selectedWeather = WeatherCondition.fromNameOrNull(updatedRun?.weatherCondition)
-                                            temperatureInput = formatTemperatureInput(updatedRun?.temperatureC, isMetricSetting)
-                                            windSpeedInput = formatWindSpeedInput(updatedRun?.windSpeedMs, isMetricSetting)
+                                            temperatureInput = formatTemperatureInput(updatedRun?.temperatureC, temperatureUnitSetting)
+                                            windSpeedInput = formatWindSpeedInput(updatedRun?.windSpeedMs, windSpeedUnitSetting)
                                             notesInput = updatedRun?.notes ?: ""
                                             isEditingWeatherNotes = false
                                         }

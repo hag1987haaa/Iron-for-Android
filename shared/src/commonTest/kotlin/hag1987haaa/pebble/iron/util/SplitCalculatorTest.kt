@@ -110,4 +110,37 @@ class SplitCalculatorTest {
         assertTrue(splits[0].pausedDurationSeconds > 0L)
         assertTrue(splits[1].pausedDurationSeconds > 0L)
     }
+
+    @Test
+    fun testLegacySavedRouteWithoutSegmentStartFlagExcludesLongPause() {
+        // 1秒間隔のサイクリング記録（約2:20/km = 約7.14m/s）で、
+        // 500m地点で90分（5400秒）一時停止し、isSegmentStart=false のままDBから読み込まれた過去データを再現
+        val points = mutableListOf<LocationPoint>()
+        var timeSec = 1000L
+        var lat = 35.000000
+        val latStepPerSec = 0.009 / 140.0 // 140秒で1km
+
+        // 前半70秒 (約500m)
+        for (i in 0..70) {
+            points.add(LocationPoint(latitude = lat, longitude = 135.0, timestamp = Instant.fromEpochSeconds(timeSec)))
+            lat += latStepPerSec
+            timeSec += 1L
+        }
+
+        // 90分（5400秒）の一時停止（isSegmentStart=false のまま）
+        timeSec += 5400L
+
+        // 後半70秒 (残り約500m → 合計約1km)
+        for (i in 0..70) {
+            points.add(LocationPoint(latitude = lat, longitude = 135.0, timestamp = Instant.fromEpochSeconds(timeSec)))
+            lat += latStepPerSec
+            timeSec += 1L
+        }
+
+        val splits = SplitCalculator.calculateSplits(points, isMetric = true)
+        assertEquals(1, splits.size)
+        // アクティブ時間は約140秒（2:20）、90分（5400秒）は一時停止時間として除外される
+        assertTrue(splits[0].durationSeconds in 135L..145L, "Expected active duration ~140s, got ${splits[0].durationSeconds}")
+        assertEquals(5401L, splits[0].pausedDurationSeconds)
+    }
 }

@@ -203,6 +203,27 @@ object AndroidDependencies {
             }
         }
         settings.isMetric = prefs.getBoolean("is_metric", true)
+        settings.bodyUnit = hag1987haaa.pebble.iron.domain.settings.BodyUnit.fromNameOrNull(
+            prefs.getString("body_unit", null)
+        ) ?: if (settings.isMetric) {
+            hag1987haaa.pebble.iron.domain.settings.BodyUnit.METRIC
+        } else {
+            hag1987haaa.pebble.iron.domain.settings.BodyUnit.IMPERIAL
+        }
+        settings.temperatureUnit = hag1987haaa.pebble.iron.domain.settings.TemperatureUnit.fromNameOrNull(
+            prefs.getString("temperature_unit", null)
+        ) ?: if (settings.isMetric) {
+            hag1987haaa.pebble.iron.domain.settings.TemperatureUnit.CELSIUS
+        } else {
+            hag1987haaa.pebble.iron.domain.settings.TemperatureUnit.FAHRENHEIT
+        }
+        settings.windSpeedUnit = hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit.fromNameOrNull(
+            prefs.getString("wind_speed_unit", null)
+        ) ?: if (settings.isMetric) {
+            hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit.MS
+        } else {
+            hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit.MPH
+        }
         
         // 自動エクスポート設定
         settings.isAutoExportTcxEnabled = prefs.getBoolean("auto_export_tcx", false)
@@ -367,6 +388,9 @@ object AndroidDependencies {
                 putString("mid_types", settings.enabledMidTypes.joinToString(","))
                 putString("lower_types", settings.enabledLowerTypes.joinToString(","))
                 putBoolean("is_metric", settings.isMetric)
+                putString("body_unit", settings.bodyUnit.name)
+                putString("temperature_unit", settings.temperatureUnit.name)
+                putString("wind_speed_unit", settings.windSpeedUnit.name)
                 
                 putBoolean("auto_export_tcx", settings.isAutoExportTcxEnabled)
                 putBoolean("auto_export_gpx", settings.isAutoExportGpxEnabled)

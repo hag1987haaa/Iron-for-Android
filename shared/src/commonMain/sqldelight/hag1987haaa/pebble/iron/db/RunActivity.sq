@@ -36,6 +36,7 @@ CREATE TABLE LocationEntity (
     cadence INTEGER,
     power INTEGER,
     timestamp TEXT NOT NULL,
+    isSegmentStart INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (runId) REFERENCES RunEntity(id) ON DELETE CASCADE
 );
 
@@ -89,8 +90,8 @@ updateActivityTypeAndCalories:
 UPDATE RunEntity SET type = ?, calories = ? WHERE id = ?;
 
 insertLocation:
-INSERT INTO LocationEntity(runId, latitude, longitude, altitude, speed, heartRate, steps, cadence, power, timestamp)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO LocationEntity(runId, latitude, longitude, altitude, speed, heartRate, steps, cadence, power, timestamp, isSegmentStart)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 getAllRuns:
 SELECT * FROM RunEntity ORDER BY startTime DESC;

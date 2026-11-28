@@ -414,6 +414,16 @@ class AppSettings {
     var lastMidId: Int = -1
     var lastLowerId: Int = -1
     var isMetric: Boolean = true
+    var bodyUnit: BodyUnit = BodyUnit.METRIC
+    var temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS
+    var windSpeedUnit: WindSpeedUnit = WindSpeedUnit.MS
+
+    fun applyUnitPreset(metric: Boolean) {
+        isMetric = metric
+        bodyUnit = if (metric) BodyUnit.METRIC else BodyUnit.IMPERIAL
+        temperatureUnit = if (metric) TemperatureUnit.CELSIUS else TemperatureUnit.FAHRENHEIT
+        windSpeedUnit = if (metric) WindSpeedUnit.MS else WindSpeedUnit.MPH
+    }
     var userWeightKg: Float = 70.0f
     // Optional body data; null = not set. Out-of-range values are ignored by the calorie model.
     var userHeightCm: Float? = null

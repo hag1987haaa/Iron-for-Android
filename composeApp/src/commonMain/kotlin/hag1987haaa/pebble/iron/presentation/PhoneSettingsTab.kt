@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.dp
 import hag1987haaa.pebble.iron.KmpDependencies
 import hag1987haaa.pebble.iron.Res
 import hag1987haaa.pebble.iron.*
+import hag1987haaa.pebble.iron.domain.settings.BodyUnit
 import hag1987haaa.pebble.iron.domain.settings.LongPressMode
+import hag1987haaa.pebble.iron.domain.settings.TemperatureUnit
+import hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit
 import hag1987haaa.pebble.iron.domain.model.BiologicalSex
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
@@ -37,6 +40,10 @@ import org.jetbrains.compose.resources.stringResource
 fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLicenses: () -> Unit, onShowSimulation: () -> Unit) {
     val userWeight by viewModel.userWeight.collectAsState()
     val isMetric by viewModel.isMetric.collectAsState()
+    val bodyUnit by viewModel.bodyUnit.collectAsState()
+    val temperatureUnit by viewModel.temperatureUnit.collectAsState()
+    val windSpeedUnit by viewModel.windSpeedUnit.collectAsState()
+    val isBodyMetric = bodyUnit == BodyUnit.METRIC
     val isPrivacyMapEnabled by viewModel.isPrivacyMapModeEnabled.collectAsState()
     val isAutoTcx by viewModel.isAutoExportTcxEnabled.collectAsState()
     val isAutoGpx by viewModel.isAutoExportGpxEnabled.collectAsState()
@@ -71,13 +78,13 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
         SettingsSectionHeader(stringResource(Res.string.settings_section_profile))
         Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                val displayWeight = if (isMetric) userWeight else (userWeight * 2.20462f)
+                val displayWeight = if (isBodyMetric) userWeight else (userWeight * 2.20462f)
                 OutlinedTextField(
                     value = ( (displayWeight * 10).toInt() / 10.0 ).toString(),
-                    onValueChange = { it.toFloatOrNull()?.let { input -> viewModel.updateUserWeight(if (isMetric) input else (input / 2.20462f)) } },
+                    onValueChange = { it.toFloatOrNull()?.let { input -> viewModel.updateUserWeight(if (isBodyMetric) input else (input / 2.20462f)) } },
                     label = { Text(stringResource(Res.string.settings_label_weight)) },
                     modifier = Modifier.fillMaxWidth(),
-                    suffix = { Text(if (isMetric) "kg" else "lb") }
+                    suffix = { Text(if (isBodyMetric) "kg" else "lb") }
                 )
                 Spacer(Modifier.height(16.dp))
 
@@ -160,11 +167,11 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                         value = userHeightCm,
                         label = stringResource(Res.string.settings_label_height),
                         description = stringResource(Res.string.settings_height_desc),
-                        suffix = if (isMetric) "cm" else "in",
+                        suffix = if (isBodyMetric) "cm" else "in",
                         validRange = 100f..250f,
-                        resetKey = isMetric,
-                        toDisplay = { cm -> if (isMetric) cm else cm / 2.54f },
-                        fromDisplay = { v -> if (isMetric) v else v * 2.54f },
+                        resetKey = isBodyMetric,
+                        toDisplay = { cm -> if (isBodyMetric) cm else cm / 2.54f },
+                        fromDisplay = { v -> if (isBodyMetric) v else v * 2.54f },
                         onValueChange = viewModel::updateUserHeight,
                     )
                     OptionalNumberField(
@@ -194,18 +201,147 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                     )
                 }
                 Spacer(Modifier.height(16.dp))
+                val distSummary = if (isMetric) "km" else "mi"
+                val bodySummary = if (isBodyMetric) "kg" else "lb"
+                val tempSummary = if (temperatureUnit == TemperatureUnit.CELSIUS) "°C" else "°F"
+                val windSummary = when (windSpeedUnit) {
+                    WindSpeedUnit.MS -> "m/s"
+                    WindSpeedUnit.KMH -> "km/h"
+                    WindSpeedUnit.MPH -> "mph"
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(Res.string.settings_unit_title))
                         Text(
-                            text = stringResource(
-                                if (isMetric) Res.string.settings_unit_metric else Res.string.settings_unit_imperial
-                            ),
+                            text = "$distSummary · $bodySummary · $tempSummary · $windSummary",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
                     }
                     Switch(checked = isMetric, onCheckedChange = { viewModel.updateMetric(it) })
+                }
+
+                Spacer(Modifier.height(8.dp))
+                var isUnitCustomExpanded by remember { mutableStateOf(false) }
+                Surface(
+                    onClick = { isUnitCustomExpanded = !isUnitCustomExpanded },
+                    tonalElevation = 1.dp,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(Res.string.settings_unit_custom_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(Res.string.settings_unit_custom_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        Icon(
+                            imageVector = if (isUnitCustomExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                if (isUnitCustomExpanded) {
+                    Spacer(Modifier.height(10.dp))
+                    // 1. Distance / Speed / Altitude
+                    Text(
+                        text = stringResource(Res.string.settings_unit_distance_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = isMetric,
+                            onClick = { viewModel.updateDistanceMetric(true) },
+                            label = { Text("km / km/h / m") }
+                        )
+                        FilterChip(
+                            selected = !isMetric,
+                            onClick = { viewModel.updateDistanceMetric(false) },
+                            label = { Text("mi / mph / ft") }
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    // 2. Weight / Height
+                    Text(
+                        text = stringResource(Res.string.settings_unit_body_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = bodyUnit == BodyUnit.METRIC,
+                            onClick = { viewModel.updateBodyUnit(BodyUnit.METRIC) },
+                            label = { Text("kg / cm") }
+                        )
+                        FilterChip(
+                            selected = bodyUnit == BodyUnit.IMPERIAL,
+                            onClick = { viewModel.updateBodyUnit(BodyUnit.IMPERIAL) },
+                            label = { Text("lb / in") }
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    // 3. Temperature
+                    Text(
+                        text = stringResource(Res.string.settings_unit_temp_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = temperatureUnit == TemperatureUnit.CELSIUS,
+                            onClick = { viewModel.updateTemperatureUnit(TemperatureUnit.CELSIUS) },
+                            label = { Text("°C") }
+                        )
+                        FilterChip(
+                            selected = temperatureUnit == TemperatureUnit.FAHRENHEIT,
+                            onClick = { viewModel.updateTemperatureUnit(TemperatureUnit.FAHRENHEIT) },
+                            label = { Text("°F") }
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    // 4. Wind Speed
+                    Text(
+                        text = stringResource(Res.string.settings_unit_wind_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = windSpeedUnit == WindSpeedUnit.MS,
+                            onClick = { viewModel.updateWindSpeedUnit(WindSpeedUnit.MS) },
+                            label = { Text("m/s") }
+                        )
+                        FilterChip(
+                            selected = windSpeedUnit == WindSpeedUnit.KMH,
+                            onClick = { viewModel.updateWindSpeedUnit(WindSpeedUnit.KMH) },
+                            label = { Text("km/h") }
+                        )
+                        FilterChip(
+                            selected = windSpeedUnit == WindSpeedUnit.MPH,
+                            onClick = { viewModel.updateWindSpeedUnit(WindSpeedUnit.MPH) },
+                            label = { Text("mph") }
+                        )
+                    }
                 }
             }
         }

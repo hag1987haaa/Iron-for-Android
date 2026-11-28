@@ -6,8 +6,11 @@ import hag1987haaa.pebble.iron.domain.model.LocationPoint
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.model.WeatherCondition
 import hag1987haaa.pebble.iron.domain.settings.AppSettings
+import hag1987haaa.pebble.iron.domain.settings.BodyUnit
 import hag1987haaa.pebble.iron.domain.settings.LongPressMode
 import hag1987haaa.pebble.iron.domain.settings.MapColorPreset
+import hag1987haaa.pebble.iron.domain.settings.TemperatureUnit
+import hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit
 import hag1987haaa.pebble.iron.util.GpxCourse
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
@@ -23,6 +26,9 @@ class IronBackupBundleTest {
     fun roundTripBundlePreservesWeatherNotesAndSettings() {
         val originalSettings = AppSettings().apply {
             isMetric = false
+            bodyUnit = BodyUnit.METRIC
+            temperatureUnit = TemperatureUnit.CELSIUS
+            windSpeedUnit = WindSpeedUnit.KMH
             userWeightKg = 64.5f
             userHeightCm = 172.0f
             userBodyFatPct = 15.2f
@@ -115,6 +121,9 @@ class IronBackupBundleTest {
 
         assertEquals(1, saveCalls)
         assertEquals(false, targetSettings.isMetric)
+        assertEquals(BodyUnit.METRIC, targetSettings.bodyUnit)
+        assertEquals(TemperatureUnit.CELSIUS, targetSettings.temperatureUnit)
+        assertEquals(WindSpeedUnit.KMH, targetSettings.windSpeedUnit)
         assertEquals(64.5f, targetSettings.userWeightKg)
         assertEquals(172.0f, targetSettings.userHeightCm)
         assertEquals(15.2f, targetSettings.userBodyFatPct)

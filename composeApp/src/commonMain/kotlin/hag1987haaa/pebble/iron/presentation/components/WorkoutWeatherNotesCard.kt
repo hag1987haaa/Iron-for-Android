@@ -14,14 +14,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import hag1987haaa.pebble.iron.*
 import hag1987haaa.pebble.iron.domain.model.WeatherCondition
+import hag1987haaa.pebble.iron.domain.settings.TemperatureUnit
+import hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
+private const val MS_TO_KMH = 3.6
 private const val MS_TO_MPH = 2.23694
 
-fun formatTemperatureInput(tempC: Double?, isMetric: Boolean): String {
+fun formatTemperatureInput(tempC: Double?, unit: TemperatureUnit): String {
     if (tempC == null) return ""
-    val value = if (isMetric) tempC else (tempC * 9.0 / 5.0 + 32.0)
+    val value = when (unit) {
+        TemperatureUnit.CELSIUS -> tempC
+        TemperatureUnit.FAHRENHEIT -> tempC * 9.0 / 5.0 + 32.0
+    }
     val roundedTenths = (value * 10.0).roundToInt()
     return if (roundedTenths % 10 == 0) {
         (roundedTenths / 10).toString()
@@ -30,18 +36,25 @@ fun formatTemperatureInput(tempC: Double?, isMetric: Boolean): String {
     }
 }
 
-fun parseTemperatureToCelsius(input: String, isMetric: Boolean): Double? {
+fun parseTemperatureToCelsius(input: String, unit: TemperatureUnit): Double? {
     val trimmed = input.trim().replace(',', '.')
     if (trimmed.isEmpty()) return null
     val parsed = trimmed.toDoubleOrNull() ?: return null
-    val tempC = if (isMetric) parsed else (parsed - 32.0) * 5.0 / 9.0
+    val tempC = when (unit) {
+        TemperatureUnit.CELSIUS -> parsed
+        TemperatureUnit.FAHRENHEIT -> (parsed - 32.0) * 5.0 / 9.0
+    }
     if (tempC !in -80.0..80.0) return null
     return (tempC * 10.0).roundToInt() / 10.0
 }
 
-fun formatWindSpeedInput(windSpeedMs: Double?, isMetric: Boolean): String {
+fun formatWindSpeedInput(windSpeedMs: Double?, unit: WindSpeedUnit): String {
     if (windSpeedMs == null) return ""
-    val value = if (isMetric) windSpeedMs else (windSpeedMs * MS_TO_MPH)
+    val value = when (unit) {
+        WindSpeedUnit.MS -> windSpeedMs
+        WindSpeedUnit.KMH -> windSpeedMs * MS_TO_KMH
+        WindSpeedUnit.MPH -> windSpeedMs * MS_TO_MPH
+    }
     val roundedTenths = (value * 10.0).roundToInt()
     return if (roundedTenths % 10 == 0) {
         (roundedTenths / 10).toString()
@@ -50,11 +63,15 @@ fun formatWindSpeedInput(windSpeedMs: Double?, isMetric: Boolean): String {
     }
 }
 
-fun parseWindSpeedToMs(input: String, isMetric: Boolean): Double? {
+fun parseWindSpeedToMs(input: String, unit: WindSpeedUnit): Double? {
     val trimmed = input.trim().replace(',', '.')
     if (trimmed.isEmpty()) return null
     val parsed = trimmed.toDoubleOrNull() ?: return null
-    val speedMs = if (isMetric) parsed else (parsed / MS_TO_MPH)
+    val speedMs = when (unit) {
+        WindSpeedUnit.MS -> parsed
+        WindSpeedUnit.KMH -> parsed / MS_TO_KMH
+        WindSpeedUnit.MPH -> parsed / MS_TO_MPH
+    }
     if (speedMs !in 0.0..150.0) return null
     return (speedMs * 10.0).roundToInt() / 10.0
 }
@@ -85,7 +102,8 @@ fun WorkoutWeatherNotesCard(
     onWindSpeedInputChange: (String) -> Unit,
     notesInput: String,
     onNotesInputChange: (String) -> Unit,
-    isMetric: Boolean,
+    temperatureUnit: TemperatureUnit,
+    windSpeedUnit: WindSpeedUnit,
     isConfirmMode: Boolean,
     isEditing: Boolean,
     onStartEdit: () -> Unit,
@@ -93,13 +111,20 @@ fun WorkoutWeatherNotesCard(
     onSaveEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tempUnitSuffix = if (isMetric) "°C" else "°F"
-    val windUnitSuffix = if (isMetric) "m/s" else "mph"
-    val parsedTempC = remember(temperatureInput, isMetric) {
-        parseTemperatureToCelsius(temperatureInput, isMetric)
+    val tempUnitSuffix = when (temperatureUnit) {
+        TemperatureUnit.CELSIUS -> "°C"
+        TemperatureUnit.FAHRENHEIT -> "°F"
     }
-    val parsedWindMs = remember(windSpeedInput, isMetric) {
-        parseWindSpeedToMs(windSpeedInput, isMetric)
+    val windUnitSuffix = when (windSpeedUnit) {
+        WindSpeedUnit.MS -> "m/s"
+        WindSpeedUnit.KMH -> "km/h"
+        WindSpeedUnit.MPH -> "mph"
+    }
+    val parsedTempC = remember(temperatureInput, temperatureUnit) {
+        parseTemperatureToCelsius(temperatureInput, temperatureUnit)
+    }
+    val parsedWindMs = remember(windSpeedInput, windSpeedUnit) {
+        parseWindSpeedToMs(windSpeedInput, windSpeedUnit)
     }
     val hasAnyValue = selectedWeather != null || parsedTempC != null || parsedWindMs != null || notesInput.isNotBlank()
 
@@ -272,7 +297,7 @@ fun WorkoutWeatherNotesCard(
                             parsedTempC?.let { tempC ->
                                 AssistChip(
                                     onClick = onStartEdit,
-                                    label = { Text("${formatTemperatureInput(tempC, isMetric)}$tempUnitSuffix") },
+                                    label = { Text("${formatTemperatureInput(tempC, temperatureUnit)}$tempUnitSuffix") },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Default.Thermostat,
@@ -285,7 +310,7 @@ fun WorkoutWeatherNotesCard(
                             parsedWindMs?.let { speedMs ->
                                 AssistChip(
                                     onClick = onStartEdit,
-                                    label = { Text("${formatWindSpeedInput(speedMs, isMetric)} $windUnitSuffix") },
+                                    label = { Text("${formatWindSpeedInput(speedMs, windSpeedUnit)} $windUnitSuffix") },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Default.Air,

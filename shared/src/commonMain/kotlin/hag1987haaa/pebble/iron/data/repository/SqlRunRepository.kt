@@ -42,6 +42,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                     cadence = point.cadence?.toLong(),
                     power = point.power?.toLong(),
                     timestamp = point.timestamp.toString(),
+                    isSegmentStart = if (point.isSegmentStart) 1L else 0L,
                 )
             }
 
@@ -137,6 +138,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                     cadence = it.cadence?.toInt(),
                     power = it.power?.toInt(),
                     timestamp = Instant.parse(it.timestamp),
+                    isSegmentStart = it.isSegmentStart != 0L,
                 )
             }
 
@@ -199,6 +201,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                         cadence = point.cadence?.toLong(),
                         power = point.power?.toLong(),
                         timestamp = point.timestamp.toString(),
+                        isSegmentStart = if (point.isSegmentStart) 1L else 0L,
                     )
                 }
 
@@ -243,6 +246,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 cadence = it.cadence?.toInt(),
                 power = it.power?.toInt(),
                 timestamp = Instant.parse(it.timestamp),
+                isSegmentStart = it.isSegmentStart != 0L,
             )
         }
 

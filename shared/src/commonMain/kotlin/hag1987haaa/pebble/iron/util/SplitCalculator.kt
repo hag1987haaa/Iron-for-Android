@@ -17,11 +17,12 @@ data class SplitItem(
 object SplitCalculator {
     const val METERS_PER_KM = 1000.0
     const val METERS_PER_MILE = 1609.344
+    const val PAUSE_GAP_MS = 10_000L
 
     /**
      * GPSルートから指定単位（1kmまたは1マイル）ごとのスプリット（ラップタイム一覧）を計算します。
-     * 一時停止（isSegmentStart）の期間はアクティブなラップタイムから除外され、
-     * 各ラップの一時停止時間（pausedDurationSeconds）として集計されます。
+     * 一時停止（isSegmentStart、または1秒〜数秒間隔の記録における10秒以上のギャップ）の期間は
+     * アクティブなラップタイムから除外され、各ラップの一時停止時間（pausedDurationSeconds）として集計されます。
      *
      * @param route 位置情報のリスト
      * @param isMetric trueなら1km単位、falseなら1マイル単位
@@ -38,6 +39,14 @@ object SplitCalculator {
         val unitMeters = if (isMetric) METERS_PER_KM else METERS_PER_MILE
         val splits = mutableListOf<SplitItem>()
 
+        // 過去データ（isSegmentStart 未保存のDBレコード）でも一時停止ギャップを正確に検出できるよう、
+        // ルート全体のサンプリング間隔（中央値）を算出する
+        val positiveIntervals = (1 until route.size)
+            .map { (route[it].timestamp.toEpochMilliseconds() - route[it - 1].timestamp.toEpochMilliseconds()).coerceAtLeast(0L) }
+            .filter { it > 0L }
+            .sorted()
+        val medianDtMs = if (positiveIntervals.isNotEmpty()) positiveIntervals[positiveIntervals.size / 2] else 0L
+
         var splitNumber = 1
         var currentSplitDist = 0.0
         var currentSplitDuration = 0.0
@@ -53,7 +62,9 @@ object SplitCalculator {
             val dtMs = (p2.timestamp.toEpochMilliseconds() - p1.timestamp.toEpochMilliseconds()).coerceAtLeast(0L)
             val dt = dtMs / 1000.0
 
-            val isPaused = p2.isSegmentStart
+            val impliedSpeedMps = if (dt > 0.0) d / dt else 0.0
+            val isGapPause = dtMs >= PAUSE_GAP_MS && (impliedSpeedMps < 0.5 || medianDtMs in 1L..5_000L)
+            val isPaused = p2.isSegmentStart || isGapPause
             val activeDt = if (isPaused) 0.0 else dt
             val pausedDt = if (isPaused) dt else 0.0
 

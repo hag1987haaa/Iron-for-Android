@@ -77,6 +77,7 @@ class DatabaseDriverFactory(private val context: Context) {
             "ALTER TABLE RunEntity ADD COLUMN maxPower REAL;",
             "ALTER TABLE LocationEntity ADD COLUMN cadence INTEGER;",
             "ALTER TABLE LocationEntity ADD COLUMN power INTEGER;",
+            "ALTER TABLE LocationEntity ADD COLUMN isSegmentStart INTEGER NOT NULL DEFAULT 0;",
             "ALTER TABLE RunEntity ADD COLUMN weatherCondition TEXT;",
             "ALTER TABLE RunEntity ADD COLUMN temperatureC REAL;",
             "ALTER TABLE RunEntity ADD COLUMN windSpeedMs REAL;",
