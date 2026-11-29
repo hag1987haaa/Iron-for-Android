@@ -31,18 +31,19 @@ class PebbleCommandService : BasePebbleListenerService() {
         private var lastCommandVal = -1
         private const val DEBOUNCE_MS = 200L
 
-        private const val KEY_CMD = 10000u
-        private const val KEY_HR = 10007u
-        private const val KEY_MEDIA_CMD = 10008u
-        private const val KEY_STEPS = 10010u
-        private const val KEY_ACTIVITY_TYPE = 10012u
-        private const val KEY_MID_ID = 10015u
-        private const val KEY_LOWER_ID = 10016u
-        private const val KEY_EVENT = 10018u
-        private const val KEY_MAP_STATE = 10022u
-        private const val KEY_PAN_DX = 10023u
-        private const val KEY_PAN_DY = 10024u
-        private const val KEY_COURSES_DATA = 10025u
+        private const val KEY_CMD = PebbleProtocolKeys.KEY_CMD
+        private const val KEY_HR = PebbleProtocolKeys.KEY_HR
+        private const val KEY_MEDIA_CMD = PebbleProtocolKeys.KEY_MEDIA_CMD
+        private const val KEY_STEPS = PebbleProtocolKeys.KEY_STEPS
+        private const val KEY_ACTIVITY_TYPE = PebbleProtocolKeys.KEY_ACTIVITY_TYPE
+        private const val KEY_MID_ID = PebbleProtocolKeys.KEY_MID_ID
+        private const val KEY_LOWER_ID = PebbleProtocolKeys.KEY_LOWER_ID
+        private const val KEY_EVENT = PebbleProtocolKeys.KEY_EVENT
+        private const val KEY_MAP_STATE = PebbleProtocolKeys.KEY_MAP_STATE
+        private const val KEY_PAN_DX = PebbleProtocolKeys.KEY_PAN_DX
+        private const val KEY_PAN_DY = PebbleProtocolKeys.KEY_PAN_DY
+        private const val KEY_COURSES_DATA = PebbleProtocolKeys.KEY_COURSES_DATA
+        private const val KEY_TELEMETRY_BATCH = PebbleProtocolKeys.KEY_TELEMETRY_BATCH
     }
 
     override fun onCreate() {
@@ -96,7 +97,21 @@ class PebbleCommandService : BasePebbleListenerService() {
             }
         }
 
-        // Heart Rate (10007 or 100)
+        // Telemetry Batch (10029): unified real-time + offline buffered HR & steps
+        (data[KEY_TELEMETRY_BATCH] as? PebbleDictionaryItem.Bytes)?.let { item ->
+            val batch = hag1987haaa.pebble.iron.domain.tracker.PebbleTelemetryBatchDecoder.decode(item.value)
+            if (batch != null) {
+                Log.i(
+                    "PebbleCommand",
+                    "Telemetry Batch: count=${batch.samples.size}, interval=${batch.intervalSeconds}s, live=${batch.isLive}, hasMore=${batch.hasMore}, persist=${batch.isFromPersist}"
+                )
+                engine.ingestPebbleTelemetryBatch(batch)
+            } else {
+                Log.w("PebbleCommand", "Failed to decode Telemetry Batch (${item.value.size} bytes)")
+            }
+        }
+
+        // Heart Rate (10007 or 100) - legacy compatibility
         (data[KEY_HR] ?: data[100u])?.let { parsePebbleItemToInt(it) }?.let { hr ->
             Log.i("PebbleCommand", "Data: Heart Rate ($hr)")
             engine.addHeartRate(hr, source = "PEBBLE")

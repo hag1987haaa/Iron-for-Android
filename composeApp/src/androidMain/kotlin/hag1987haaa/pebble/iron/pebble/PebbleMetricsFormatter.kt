@@ -1,0 +1,163 @@
+package hag1987haaa.pebble.iron.pebble
+
+import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
+import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
+import hag1987haaa.pebble.iron.domain.settings.AppSettings
+import hag1987haaa.pebble.iron.domain.tracker.RunStatistics
+import hag1987haaa.pebble.iron.domain.tracker.RunStatus
+import hag1987haaa.pebble.iron.util.LocationUtils
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+internal object PebbleMetricsFormatter {
+
+    fun mapToPebbleState(status: RunStatus): Int = when (status) {
+        RunStatus.PREPARING -> 1
+        RunStatus.READY -> 2
+        RunStatus.ACTIVE -> 3
+        RunStatus.PAUSED -> 4
+        RunStatus.FINISHED -> 5
+        RunStatus.RESULT -> 6
+        else -> 0
+    }
+
+    fun generateLowerPageString(typeId: Int, stats: RunStatistics, settings: AppSettings): String? {
+        if (typeId >= 100) {
+            val graphName = when (typeId) {
+                100 -> "PACE"
+                101 -> "DIST"
+                102 -> "STEPS"
+                103 -> "ALT"
+                104 -> "HR"
+                105 -> "CAL"
+                106 -> "CAD"
+                107 -> "PWR"
+                else -> "GRAPH"
+            }
+            return "$typeId,GRAPH,$graphName,"
+        }
+        return generateMidPageString(typeId, stats, settings)
+    }
+
+    fun generateMidPageString(typeId: Int, stats: RunStatistics, settings: AppSettings): String? {
+        val unitStr = if (settings.isMetric) "/km" else "/mi"
+        val (name, value, unit) = when (typeId) {
+            0 -> Triple("30s PACE", calculateWindowedPace(stats, 30, settings.isMetric), unitStr)
+            1 -> Triple("DIST", formatDistance(stats.totalDistanceMeters, settings.isMetric), if (settings.isMetric) "km" else "mi")
+            2 -> Triple("STEPS", stats.steps.toString(), "steps")
+            3 -> {
+                val alt = if (settings.isMetric) (stats.route.lastOrNull()?.altitude ?: 0.0).toInt()
+                          else ((stats.route.lastOrNull()?.altitude ?: 0.0) * 3.28084).toInt()
+                Triple("ALT", alt.toString(), if (settings.isMetric) "m" else "ft")
+            }
+            4 -> {
+                val hr = stats.currentHeartRate?.toString() ?: "--"
+                Triple("HEART", hr, "bpm")
+            }
+            5 -> Triple("CAL", stats.calories.toInt().toString(), "kcal")
+            7 -> Triple("AVG PACE", formatPace(stats.totalDistanceMeters, stats.totalSeconds, settings.isMetric), unitStr)
+            8 -> Triple("SPEED", formatSpeed(stats.totalDistanceMeters, stats.totalSeconds, settings.isMetric), if (settings.isMetric) "km/h" else "mph")
+            9 -> {
+                val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                Triple("CLOCK", "${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}", "")
+            }
+            10 -> {
+                val gain = if (settings.isMetric) stats.totalElevationGain.toInt() else (stats.totalElevationGain * 3.28084).toInt()
+                Triple("GAIN", gain.toString(), if (settings.isMetric) "m" else "ft")
+            }
+            11 -> {
+                val cad = calculateCurrentCadence(stats)
+                val unit = WorkoutTypeRegistry.getDefinition(stats.activityType).cadenceUnit
+                Triple("CADENCE", cad.toString(), unit)
+            }
+            18 -> Triple("POWER", stats.currentPower?.toString() ?: "--", "W")
+            19 -> Triple("3s PWR", stats.power3s?.toString() ?: "--", "W")
+            20 -> Triple("10s PWR", stats.power10s?.toString() ?: "--", "W")
+            21 -> Triple("30s PWR", stats.power30s?.toString() ?: "--", "W")
+            22 -> Triple("5m PWR", stats.power5m?.toString() ?: "--", "W")
+            23 -> Triple("AVG PWR", stats.avgPower?.toInt()?.toString() ?: "--", "W")
+            24 -> Triple("NZ CAD", stats.nonZeroAvgCadence?.toInt()?.toString() ?: "--", "rpm")
+            12 -> Triple("BLE HR", stats.latestBleHeartRate?.toString() ?: "--", "bpm")
+            13 -> Triple("WATCH HR", stats.latestPebbleHeartRate?.toString() ?: "--", "bpm")
+            14 -> Triple("1m PACE", calculateWindowedPace(stats, 60, settings.isMetric), unitStr)
+            15 -> Triple("2m PACE", calculateWindowedPace(stats, 120, settings.isMetric), unitStr)
+            16 -> Triple("5m PACE", calculateWindowedPace(stats, 300, settings.isMetric), unitStr)
+            17 -> Triple("10m PACE", calculateWindowedPace(stats, 600, settings.isMetric), unitStr)
+            99 -> Triple("", "DETAIL", "")
+            else -> return null
+        }
+        return "$typeId,$name,$value,$unit"
+    }
+
+    fun formatDistance(meters: Double, isMetric: Boolean): String {
+        val value = if (isMetric) meters / 1000.0 else meters / 1609.344
+        return if (value >= 100.0) {
+            val integerPart = value.toInt()
+            val fractionalPart = ((value - integerPart.toDouble()) * 10).toInt().coerceIn(0, 9)
+            "$integerPart.$fractionalPart"
+        } else {
+            val integerPart = value.toInt()
+            val fractionalPart = ((value - integerPart.toDouble()) * 100).toInt().coerceIn(0, 99)
+            val ff = if (fractionalPart < 10) "0$fractionalPart" else fractionalPart.toString()
+            "$integerPart.$ff"
+        }
+    }
+
+    fun formatPace(meters: Double, seconds: Long, isMetric: Boolean): String {
+        if (meters <= 0 || seconds <= 0) return "--:--"
+        val distance = if (isMetric) meters / 1000.0 else meters / 1609.344
+        val paceSeconds = (seconds / distance).toInt()
+        if (paceSeconds > 3600) return "60:00"
+        val m = paceSeconds / 60
+        val s = paceSeconds % 60
+        return "$m:${s.toString().padStart(2, '0')}"
+    }
+
+    fun formatSpeed(meters: Double, seconds: Long, isMetric: Boolean): String {
+        if (seconds <= 0) return "0.0"
+        val distance = if (isMetric) meters / 1000.0 else meters / 1609.344
+        val speed = distance / (seconds / 3600.0)
+        return ((speed * 10).toInt() / 10.0).toString()
+    }
+
+    private fun calculateCurrentCadence(stats: RunStatistics): Int {
+        val sensorCadence = stats.currentCadence
+        if (sensorCadence != null) return sensorCadence
+        if (stats.route.size < 5) return 0
+        val last = stats.route.last()
+        val maxWindowSec = WorkoutTypeRegistry
+            .getDefinition(stats.activityType).stepCadenceWindowSec
+        if (maxWindowSec == 0) return 0
+        val firstTs = stats.route.first().timestamp.epochSeconds
+        val elapsedFromStart = last.timestamp.epochSeconds - firstTs
+        val currentWindowSec = elapsedFromStart.coerceIn(5, maxWindowSec.toLong()).toInt()
+        var prevIndex = stats.route.size - 2
+        val targetTs = last.timestamp.epochSeconds - currentWindowSec
+        if (stats.route[prevIndex].timestamp.epochSeconds < (last.timestamp.epochSeconds - 30)) return 0
+        while (prevIndex > 0 && stats.route[prevIndex].timestamp.epochSeconds > targetTs) prevIndex--
+        val prev = stats.route[prevIndex]
+        val stepDiff = (last.steps ?: 0) - (prev.steps ?: 0)
+        val timeDiffSec = (last.timestamp.epochSeconds - prev.timestamp.epochSeconds).coerceAtLeast(1)
+        if (timeDiffSec < 5 && elapsedFromStart < maxWindowSec) return 0
+        return (stepDiff.toDouble() / timeDiffSec.toDouble() * 60.0).toInt().coerceIn(0, 250)
+    }
+
+    private fun calculateWindowedPace(stats: RunStatistics, windowSeconds: Long, isMetric: Boolean): String {
+        if (stats.route.size < 2) return "--:--"
+        val last = stats.route.last()
+        val targetTime = last.timestamp.epochSeconds - windowSeconds
+        var distSum = 0.0
+        var timeSum = 0L
+        for (i in stats.route.size - 1 downTo 1) {
+            val p1 = stats.route[i]
+            val p2 = stats.route[i - 1]
+            if (p2.timestamp.epochSeconds < targetTime) break
+            if (!p1.hasValidGpsCoordinate() || !p2.hasValidGpsCoordinate()) continue
+            distSum += LocationUtils.calculateDistance(p1.latitude, p1.longitude, p2.latitude, p2.longitude)
+            timeSum += (p1.timestamp.epochSeconds - p2.timestamp.epochSeconds)
+        }
+        if (distSum <= 1.0 || timeSum <= 0) return "--:--"
+        return formatPace(distSum, timeSum, isMetric)
+    }
+}
