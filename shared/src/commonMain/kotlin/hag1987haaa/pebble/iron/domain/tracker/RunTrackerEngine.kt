@@ -469,6 +469,9 @@ class RunTrackerEngine(
         if (usesGps && !_statistics.value.hasGpsFix) { isStartPending = true; pebbleMessenger?.sendState(RunStatus.PREPARING, _statistics.value); return }
         isStartPending = false
         isResumePending = false; timeoutJob?.cancel()
+        lastAppliedPebbleStepTs = -1L
+        totalAccumulatedSteps = 0
+        workoutEndTime = null
 
         _statistics.update { it.copy(startTime = Clock.System.now(), status = RunStatus.ACTIVE) }
         RunState.updateStats(_statistics.value)
