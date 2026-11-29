@@ -1,6 +1,7 @@
 package hag1987haaa.pebble.iron.util
 
 import hag1987haaa.pebble.iron.domain.model.LocationPoint
+import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
 import kotlin.math.roundToLong
 
 data class SplitItem(
@@ -34,15 +35,16 @@ object SplitCalculator {
         isMetric: Boolean = true,
         minPartialDistanceMeters: Double = 30.0
     ): List<SplitItem> {
-        if (route.size < 2) return emptyList()
+        val gpsRoute = route.filter { it.hasValidGpsCoordinate() }
+        if (gpsRoute.size < 2) return emptyList()
 
         val unitMeters = if (isMetric) METERS_PER_KM else METERS_PER_MILE
         val splits = mutableListOf<SplitItem>()
 
         // 過去データ（isSegmentStart 未保存のDBレコード）でも一時停止ギャップを正確に検出できるよう、
         // ルート全体のサンプリング間隔（中央値）を算出する
-        val positiveIntervals = (1 until route.size)
-            .map { (route[it].timestamp.toEpochMilliseconds() - route[it - 1].timestamp.toEpochMilliseconds()).coerceAtLeast(0L) }
+        val positiveIntervals = (1 until gpsRoute.size)
+            .map { (gpsRoute[it].timestamp.toEpochMilliseconds() - gpsRoute[it - 1].timestamp.toEpochMilliseconds()).coerceAtLeast(0L) }
             .filter { it > 0L }
             .sorted()
         val medianDtMs = if (positiveIntervals.isNotEmpty()) positiveIntervals[positiveIntervals.size / 2] else 0L
@@ -53,10 +55,11 @@ object SplitCalculator {
         var currentSplitPausedDuration = 0.0
         var currentSplitElevationGain = 0.0
         val currentSplitHeartRates = mutableListOf<Int>()
+        var allRouteIdx = 0
 
-        for (i in 1 until route.size) {
-            val p1 = route[i - 1]
-            val p2 = route[i]
+        for (i in 1 until gpsRoute.size) {
+            val p1 = gpsRoute[i - 1]
+            val p2 = gpsRoute[i]
 
             val d = LocationUtils.calculateDistance(p1.latitude, p1.longitude, p2.latitude, p2.longitude)
             val dtMs = (p2.timestamp.toEpochMilliseconds() - p1.timestamp.toEpochMilliseconds()).coerceAtLeast(0L)
@@ -72,7 +75,12 @@ object SplitCalculator {
             val alt2 = p2.altitude
             val stepElev = if (alt1 != null && alt2 != null && alt2 > alt1) alt2 - alt1 else 0.0
 
-            p2.heartRate?.let { currentSplitHeartRates.add(it) }
+            // GPS欠損区間（オフライン補完点など）の心拍もタイムスタンプ範囲でスプリット平均に含める
+            val p2TsMs = p2.timestamp.toEpochMilliseconds()
+            while (allRouteIdx < route.size && route[allRouteIdx].timestamp.toEpochMilliseconds() <= p2TsMs) {
+                route[allRouteIdx].heartRate?.let { currentSplitHeartRates.add(it) }
+                allRouteIdx++
+            }
 
             // 今回の区間を進める
             var remainingD = d

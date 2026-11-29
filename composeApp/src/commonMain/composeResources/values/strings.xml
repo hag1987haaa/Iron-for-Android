@@ -465,8 +465,8 @@
     <!-- Backup & Restore -->
     <string name="settings_backup_title">Backup &amp; Restore</string>
     <string name="settings_backup_desc">Export all workout history (including weather &amp; notes) and app settings to a single JSON file for device migration.</string>
-    <string name="settings_backup_export_btn">Export Backup</string>
-    <string name="settings_backup_import_btn">Restore Backup</string>
+    <string name="settings_backup_export_btn">Export</string>
+    <string name="settings_backup_import_btn">Import</string>
 
     <!-- Indoor GPX export notes -->
     <string name="export_dialog_gpx_indoor_note">GPX export is unavailable because this workout has no GPS route. Use FIT or TCX to export heart rate, calories, and duration.</string>

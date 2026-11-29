@@ -105,7 +105,12 @@ class PebbleCommandService : BasePebbleListenerService() {
                     "PebbleCommand",
                     "Telemetry Batch: count=${batch.samples.size}, interval=${batch.intervalSeconds}s, live=${batch.isLive}, hasMore=${batch.hasMore}, persist=${batch.isFromPersist}"
                 )
-                engine.ingestPebbleTelemetryBatch(batch)
+                val status = engine.statistics.value.status
+                if (status == RunStatus.IDLE || status == RunStatus.RESULT) {
+                    PebbleSavedRunBackfillManager.enqueue(applicationContext, batch)
+                } else {
+                    engine.ingestPebbleTelemetryBatch(batch)
+                }
             } else {
                 Log.w("PebbleCommand", "Failed to decode Telemetry Batch (${item.value.size} bytes)")
             }

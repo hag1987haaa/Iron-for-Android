@@ -7,6 +7,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import hag1987haaa.pebble.iron.domain.model.LocationPoint
+import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.BoundingBox
@@ -67,11 +68,13 @@ actual fun PlatformMapView(
         mapView.mapOrientation = -mapRotation // osmdroidは時計回りの負値を期待する場合があるため調整
     }
 
+    val validPoints = remember(points) { points.filter { it.hasValidGpsCoordinate() } }
+
     // ズーム要求の監視
-    LaunchedEffect(zoomToTrackKey) {
-        if (points.isNotEmpty()) {
+    LaunchedEffect(zoomToTrackKey, validPoints) {
+        if (validPoints.isNotEmpty()) {
             try {
-                val geoPoints = points.map { GeoPoint(it.latitude, it.longitude) }
+                val geoPoints = validPoints.map { GeoPoint(it.latitude, it.longitude) }
                 val boundingBox = BoundingBox.fromGeoPoints(geoPoints)
                 mapView.zoomToBoundingBox(boundingBox, true, 120)
             } catch (_: Exception) {}
@@ -145,18 +148,18 @@ actual fun PlatformMapView(
                 }
             }
 
-            // 2. 走行実績ルートの描画
-            if (points.isNotEmpty()) {
-                val geoPoints = points.map { GeoPoint(it.latitude, it.longitude) }
+            // 2. 走行実績ルートの描画（GPS座標が有効な点のみ使用し、オフライン心拍補完点 (0,0) を除外）
+            if (validPoints.isNotEmpty()) {
+                val geoPoints = validPoints.map { GeoPoint(it.latitude, it.longitude) }
 
                 val PAUSE_GAP_MS = 10_000L
                 val currentSegment = mutableListOf<GeoPoint>()
 
-                points.forEachIndexed { i, pt ->
+                validPoints.forEachIndexed { i, pt ->
                     val geoPoint = GeoPoint(pt.latitude, pt.longitude)
 
                     if (i > 0) {
-                        val prevPt = points[i - 1]
+                        val prevPt = validPoints[i - 1]
                         val timeDiffMs = pt.timestamp.toEpochMilliseconds() - prevPt.timestamp.toEpochMilliseconds()
                         val isPauseGap = pt.isSegmentStart || timeDiffMs >= PAUSE_GAP_MS
 
@@ -195,7 +198,7 @@ actual fun PlatformMapView(
                 }
 
                 // スタートマーカー（2点以上記録されている場合）
-                if (points.size >= 2 && view.repository != null) {
+                if (validPoints.size >= 2 && view.repository != null) {
                     try {
                         view.overlays.add(Marker(view).apply {
                             position = geoPoints.first()
@@ -207,13 +210,21 @@ actual fun PlatformMapView(
                     }
                 }
 
-                val lastIdx = selectedIndex ?: (geoPoints.size - 1)
+                // selectedIndex は元の points 配列のインデックスのため、最寄りの有効GPS点へ安全にマッピング
+                val lastIdx = if (selectedIndex != null && points.isNotEmpty()) {
+                    val clampedRaw = selectedIndex.coerceIn(0, points.size - 1)
+                    val targetTs = points[clampedRaw].timestamp.toEpochMilliseconds()
+                    val mapped = validPoints.indexOfLast { it.timestamp.toEpochMilliseconds() <= targetTs }
+                    if (mapped >= 0) mapped else 0
+                } else {
+                    geoPoints.size - 1
+                }
                 val targetPoint = geoPoints[lastIdx]
 
                 val bearing = if (selectedIndex != null) {
-                    (360f - (points[lastIdx].bearing?.toFloat() ?: 0f)) % 360f
+                    (360f - (validPoints[lastIdx].bearing?.toFloat() ?: 0f)) % 360f
                 } else {
-                    calculateStableBearing(points, lastIdx)
+                    calculateStableBearing(validPoints, lastIdx)
                 }
 
                 if (view.zoomLevelDouble < 10.0 && selectedIndex == null) {
@@ -252,9 +263,9 @@ actual fun PlatformMapView(
                     try {
                         // まず総距離を概算
                         var totalDistance = 0.0
-                        for (i in 1 until points.size) {
-                            val prev = points[i - 1]
-                            val cur = points[i]
+                        for (i in 1 until validPoints.size) {
+                            val prev = validPoints[i - 1]
+                            val cur = validPoints[i]
                             val timeDiffMs = cur.timestamp.toEpochMilliseconds() - prev.timestamp.toEpochMilliseconds()
                             if (!cur.isSegmentStart && timeDiffMs < PAUSE_GAP_MS) {
                                 totalDistance += GeoPoint(prev.latitude, prev.longitude).distanceToAsDouble(GeoPoint(cur.latitude, cur.longitude))
@@ -271,9 +282,9 @@ actual fun PlatformMapView(
                         var accumulatedDistance = 0.0
                         var nextLapDistance = lapStep
 
-                        points.forEachIndexed { i, pt ->
+                        validPoints.forEachIndexed { i, pt ->
                             if (i > 0) {
-                                val prevPt = points[i - 1]
+                                val prevPt = validPoints[i - 1]
                                 val timeDiffMs = pt.timestamp.toEpochMilliseconds() - prevPt.timestamp.toEpochMilliseconds()
                                 val isPauseGap = pt.isSegmentStart || timeDiffMs >= PAUSE_GAP_MS
 

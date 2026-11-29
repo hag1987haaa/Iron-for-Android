@@ -157,7 +157,8 @@ class HealthConnectManager(private val context: Context) {
                 ActivityType.OTHER -> ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
             }
 
-            val metadata = HealthMetadata(clientRecordId = "iron_session_$startTimeMillis")
+            val recordVersion = System.currentTimeMillis()
+            val metadata = HealthMetadata(clientRecordId = "iron_session_$startTimeMillis", clientRecordVersion = recordVersion)
 
             @Suppress("RestrictedApi")
             fun buildSessionRecord(route: ExerciseRoute?): ExerciseSessionRecord {
@@ -194,7 +195,7 @@ class HealthConnectManager(private val context: Context) {
                             endTime = endTime,
                             endZoneOffset = zoneOffset,
                             elevation = Length.meters(it),
-                            metadata = HealthMetadata(clientRecordId = "iron_elev_$startTimeMillis")
+                            metadata = HealthMetadata(clientRecordId = "iron_elev_$startTimeMillis", clientRecordVersion = recordVersion)
                         )
                     } catch (e: Exception) {
                         Log.w("HealthConnect", "Skipping invalid ElevationGainedRecord: ${e.message}")
@@ -215,7 +216,7 @@ class HealthConnectManager(private val context: Context) {
                             endTime = endTime,
                             endZoneOffset = zoneOffset,
                             distance = Length.meters(distMeters),
-                            metadata = HealthMetadata(clientRecordId = "iron_dist_$startTimeMillis")
+                            metadata = HealthMetadata(clientRecordId = "iron_dist_$startTimeMillis", clientRecordVersion = recordVersion)
                         )
                         records.add(distanceRecord)
                     } catch (e: Exception) {
@@ -254,7 +255,7 @@ class HealthConnectManager(private val context: Context) {
                             endTime = endTime,
                             endZoneOffset = zoneOffset,
                             samples = samples,
-                            metadata = HealthMetadata(clientRecordId = "iron_hr_$startTimeMillis")
+                            metadata = HealthMetadata(clientRecordId = "iron_hr_$startTimeMillis", clientRecordVersion = recordVersion)
                         )
                     } catch (e: Exception) {
                         Log.w("HealthConnect", "Skipping invalid HeartRateRecord: ${e.message}")
@@ -275,7 +276,7 @@ class HealthConnectManager(private val context: Context) {
                             endTime = endTime,
                             endZoneOffset = zoneOffset,
                             energy = Energy.kilocalories(it),
-                            metadata = HealthMetadata(clientRecordId = "iron_cal_$startTimeMillis")
+                            metadata = HealthMetadata(clientRecordId = "iron_cal_$startTimeMillis", clientRecordVersion = recordVersion)
                         )
                     } catch (e: Exception) {
                         Log.w("HealthConnect", "Skipping invalid ActiveCaloriesBurnedRecord: ${e.message}")
@@ -296,7 +297,7 @@ class HealthConnectManager(private val context: Context) {
                             startZoneOffset = zoneOffset,
                             endTime = endTime,
                             endZoneOffset = zoneOffset,
-                            metadata = HealthMetadata(clientRecordId = "iron_steps_$startTimeMillis")
+                            metadata = HealthMetadata(clientRecordId = "iron_steps_$startTimeMillis", clientRecordVersion = recordVersion)
                         )
                     } catch (e: Exception) {
                         Log.w("HealthConnect", "Skipping invalid StepsRecord: ${e.message}")

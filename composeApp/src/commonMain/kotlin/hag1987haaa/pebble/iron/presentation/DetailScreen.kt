@@ -31,6 +31,7 @@ import hag1987haaa.pebble.iron.*
 import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.model.WeatherCondition
+import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
 import hag1987haaa.pebble.iron.domain.model.hasValidGpsRoute
 import hag1987haaa.pebble.iron.domain.tracker.RunStatus
 import hag1987haaa.pebble.iron.domain.tracker.RunState
@@ -838,13 +839,19 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                     val targetDist = i * step
                                     var accumulated = 0.0
                                     var bestPoint = run.route.first()
+                                    var prevValidPt = run.route.first().takeIf { it.hasValidGpsCoordinate() }
                                     for (j in 1 until run.route.size) {
-                                        val d = hag1987haaa.pebble.iron.util.LocationUtils.calculateDistance(
-                                            run.route[j-1].latitude, run.route[j-1].longitude,
-                                            run.route[j].latitude, run.route[j].longitude
-                                        )
-                                        accumulated += d
-                                        bestPoint = run.route[j]
+                                        val curPt = run.route[j]
+                                        if (curPt.hasValidGpsCoordinate()) {
+                                            prevValidPt?.let { p ->
+                                                accumulated += hag1987haaa.pebble.iron.util.LocationUtils.calculateDistance(
+                                                    p.latitude, p.longitude,
+                                                    curPt.latitude, curPt.longitude
+                                                )
+                                            }
+                                            prevValidPt = curPt
+                                        }
+                                        bestPoint = curPt
                                         if (accumulated >= targetDist) break
                                     }
                                     bestPoint
@@ -876,10 +883,12 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 else {
                                     val prevPoint = displayRoute[index - 1]
                                     val duration = (point.timestamp.epochSeconds - prevPoint.timestamp.epochSeconds).coerceAtLeast(1)
-                                    val dist = hag1987haaa.pebble.iron.util.LocationUtils.calculateDistance(
-                                        prevPoint.latitude, prevPoint.longitude,
-                                        point.latitude, point.longitude
-                                    )
+                                    val dist = if (prevPoint.hasValidGpsCoordinate() && point.hasValidGpsCoordinate()) {
+                                        hag1987haaa.pebble.iron.util.LocationUtils.calculateDistance(
+                                            prevPoint.latitude, prevPoint.longitude,
+                                            point.latitude, point.longitude
+                                        )
+                                    } else 0.0
                                     val pAlt = point.altitude
                                     val prevAlt = prevPoint.altitude
                                     val elevGain = if (pAlt != null && prevAlt != null) {

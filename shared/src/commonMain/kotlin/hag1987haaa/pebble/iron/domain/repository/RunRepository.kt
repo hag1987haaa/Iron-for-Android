@@ -26,4 +26,5 @@ interface RunRepository {
     )
     suspend fun updateActivityType(runId: Long, type: hag1987haaa.pebble.iron.domain.model.ActivityType, profile: hag1987haaa.pebble.iron.domain.model.CalorieProfile? = null)
     suspend fun updateHealthConnectId(runId: Long, healthConnectId: String?)
+    suspend fun updateRunTelemetry(run: RunActivity)
 }

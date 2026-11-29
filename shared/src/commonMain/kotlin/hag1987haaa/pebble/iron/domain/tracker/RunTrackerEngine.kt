@@ -147,12 +147,7 @@ class RunTrackerEngine(
     private var lastIncomingSteps: Int = -1
     private var totalAccumulatedSteps: Int = 0
     private var lastAppliedPebbleStepTs: Long = -1L
-    private var lastNotifiedDistanceKm: Int = 0
-    private var lastNotifiedTimeCount: Int = 0
-
-    // 設定変更を検知するための記憶用
-    private var lastTimeStep: Int = -1
-    private var lastDistStep: Float = -1.0f
+    private var workoutEndTime: Instant? = null
 
     private var autoConnectJob: Job? = null
 
@@ -163,12 +158,8 @@ class RunTrackerEngine(
     private var lastPebbleHrTimestamp: Long = 0L // Pebbleの心拍データが最後に届いた時刻
     private var lastBpmValue: Int? = null // 表示に使用している直近の有効な心拍数
 
-    // 心拍ゾーン通知管理用
-    private enum class HrZoneState { INITIAL, IN_ZONE, TOO_HIGH, TOO_LOW }
-    private var hrZoneState: HrZoneState = HrZoneState.INITIAL
-    private var secondsInTargetZone: Int = 0
-    private var secondsTooHigh: Int = 0
-    private var secondsTooLow: Int = 0
+    // ワークアウト中通知判定（時間・距離・心拍ゾーン）
+    private val notificationEvaluator = WorkoutNotificationEvaluator()
 
     init {
         // 心拍センサー連携
@@ -463,12 +454,10 @@ class RunTrackerEngine(
 
         isStartPending = false
         isResumePending = false
-        lastIncomingSteps = -1; totalAccumulatedSteps = 0; lastAppliedPebbleStepTs = -1L
-        lastNotifiedDistanceKm = 0; lastNotifiedTimeCount = 0
-        lastTimeStep = -1; lastDistStep = -1.0f
+        lastIncomingSteps = -1; totalAccumulatedSteps = 0; lastAppliedPebbleStepTs = -1L; workoutEndTime = null
         lastHrTimestamp = 0L; lastBpmValue = null
         lastBleValueChangeTimestamp = 0L; lastBleBpm = null; lastPebbleHrTimestamp = 0L
-        resetHrZoneState()
+        notificationEvaluator.reset()
 
         bleHrManager?.close()
         bleCscManager?.close()
@@ -523,6 +512,7 @@ class RunTrackerEngine(
         locationTracker.stopTracking()
 
         val now = Clock.System.now(); val localTime = now.toLocalDateTime(TimeZone.currentSystemDefault())
+        workoutEndTime = now
         val defaultName = "${localTime.year}${localTime.monthNumber.toString().padStart(2, '0')}${localTime.dayOfMonth.toString().padStart(2, '0')}-${localTime.hour.toString().padStart(2, '0')}${localTime.minute.toString().padStart(2, '0')}"
 
         _statistics.update { it.copy(status = RunStatus.FINISHED, name = defaultName) }
@@ -670,8 +660,17 @@ class RunTrackerEngine(
         if (status == RunStatus.IDLE || status == RunStatus.RESULT) return
         if (batch.samples.isEmpty()) return
 
+        // If workout is FINISHED on phone, ignore any extra samples recorded on watch after finish()
+        val endCutoffSec = if (status == RunStatus.FINISHED) workoutEndTime?.epochSeconds?.plus(2L) else null
+        val eligibleSamples = if (endCutoffSec != null) {
+            batch.samples.filter { it.timestampSeconds <= endCutoffSec }
+        } else {
+            batch.samples
+        }
+        if (eligibleSamples.isEmpty()) return
+
         // 1. Live HR fast-path: immediately restore real-time HR on reconnect even while backfilling old chunks
-        val liveHr = batch.latestLiveHeartRate ?: batch.samples.lastOrNull { it.heartRate != null }?.heartRate
+        val liveHr = batch.latestLiveHeartRate ?: eligibleSamples.lastOrNull { it.heartRate != null }?.heartRate
         if (liveHr != null && (status == RunStatus.ACTIVE || status == RunStatus.PAUSED || status == RunStatus.PREPARING || status == RunStatus.READY)) {
             val nowMs = Clock.System.now().toEpochMilliseconds()
             lastBpmValue = liveHr
@@ -682,7 +681,7 @@ class RunTrackerEngine(
 
         // 2. Idempotent step accumulation (only apply deltas for timestamps strictly newer than last applied)
         var addedSteps = 0
-        for (sample in batch.samples) {
+        for (sample in eligibleSamples) {
             if (sample.timestampSeconds > lastAppliedPebbleStepTs) {
                 if (sample.stepDelta > 0 && (status == RunStatus.ACTIVE || status == RunStatus.PAUSED || status == RunStatus.FINISHED)) {
                     addedSteps += sample.stepDelta
@@ -708,7 +707,7 @@ class RunTrackerEngine(
             val workoutStartSec = stats.startTime?.epochSeconds
             var routeSearchStart = 0
 
-            for (sample in batch.samples) {
+            for (sample in eligibleSamples) {
                 val sampleStartSec = sample.timestampSeconds
                 val sampleEndSec = sampleStartSec + intervalSec
                 var matchedExistingPoint = false
@@ -867,9 +866,6 @@ class RunTrackerEngine(
 
                 reEvaluateHeartRateSource()
 
-                var triggerTimeNotif = false
-                var triggerDistNotif = false
-
                 _statistics.update { stats ->
                     if (stats.status != RunStatus.ACTIVE) return@update stats
 
@@ -920,7 +916,7 @@ class RunTrackerEngine(
                         stats.route
                     }
 
-                    val updatedStats = stats.copy(
+                    stats.copy(
                         totalSeconds = nextSeconds,
                         totalDistanceMeters = nextDistanceMeters,
                         calories = currentCalories,
@@ -928,99 +924,15 @@ class RunTrackerEngine(
                         cadences = updatedCadences,
                         route = updatedRoute,
                     )
-
-                    val timeStep = appSettings?.notificationTimeSeconds ?: 0
-                    if (timeStep > 0) {
-                        val currentIntervalCount = (nextSeconds / timeStep).toInt()
-
-                        if (lastTimeStep != -1 && lastTimeStep != timeStep) {
-                            lastNotifiedTimeCount = currentIntervalCount
-                        }
-                        lastTimeStep = timeStep
-
-                        if (currentIntervalCount > lastNotifiedTimeCount) {
-                            triggerTimeNotif = true
-                        } else if (currentIntervalCount < lastNotifiedTimeCount) {
-                            lastNotifiedTimeCount = currentIntervalCount
-                        }
-                    }
-
-                    val distStep = appSettings?.notificationDistanceStep ?: 0.0f
-                    if (distStep > 0.0f) {
-                        val unitMeters = if (appSettings?.isMetric == true) 1000.0 else 1609.344
-                        val threshold = distStep * unitMeters
-                        val currentLapIdx = (updatedStats.totalDistanceMeters / threshold).toInt()
-
-                        if (lastDistStep != -1.0f && lastDistStep != distStep) {
-                            lastNotifiedDistanceKm = currentLapIdx
-                        }
-                        lastDistStep = distStep
-
-                        if (currentLapIdx > lastNotifiedDistanceKm) {
-                            triggerDistNotif = true
-                        } else if (currentLapIdx < lastNotifiedDistanceKm) {
-                            lastNotifiedDistanceKm = currentLapIdx
-                        }
-                    }
-
-                    updatedStats
                 }
 
                 val s = _statistics.value
                 if (s.status != RunStatus.ACTIVE) continue
 
-                if (triggerTimeNotif) {
-                    val timeStep = appSettings?.notificationTimeSeconds ?: 0
-                    lastNotifiedTimeCount = (s.totalSeconds / timeStep).toInt()
-                    println("RunTrackerEngine: Triggering Time Notification at ${s.totalSeconds}s")
-                    if (appSettings?.isAutoLaunchOnTimeNotificationEnabled == true) pebbleMessenger?.launchWatchApp()
-                    if (appSettings?.isTimeNotificationVibrationEnabled != false) {
-                        pebbleMessenger?.sendNotification(1)
+                appSettings?.let { settings ->
+                    notificationEvaluator.evaluateTick(s, settings).forEach { event ->
+                        dispatchWorkoutNotification(event)
                     }
-                    val timeMapDelay = appSettings?.autoShowMapAfterTimeNotificationSeconds ?: 0
-                    val usesGpsForTimeMap = WorkoutTypeRegistry.getDefinition(s.activityType).usesGps
-                    if (usesGpsForTimeMap && timeMapDelay > 0) {
-                        scope.launch {
-                            delay(timeMapDelay * 1000L)
-                            if (_statistics.value.status == RunStatus.ACTIVE &&
-                                WorkoutTypeRegistry.getDefinition(_statistics.value.activityType).usesGps
-                            ) {
-                                println("RunTrackerEngine: Auto-opening map $timeMapDelay s after time notification")
-                                openMap()
-                            }
-                        }
-                    }
-                }
-
-                if (triggerDistNotif) {
-                    val distStep = appSettings?.notificationDistanceStep ?: 0.0f
-                    val unitMeters = if (appSettings?.isMetric == true) 1000.0 else 1609.344
-                    val threshold = distStep * unitMeters
-                    lastNotifiedDistanceKm = (s.totalDistanceMeters / threshold).toInt()
-                    println("RunTrackerEngine: Triggering Distance Notification at ${s.totalDistanceMeters}m")
-                    if (appSettings?.isAutoLaunchOnDistanceNotificationEnabled == true) pebbleMessenger?.launchWatchApp()
-                    if (appSettings?.isDistNotificationVibrationEnabled != false) {
-                        pebbleMessenger?.sendNotification(0)
-                    }
-                    val distMapDelay = appSettings?.autoShowMapAfterDistNotificationSeconds ?: 0
-                    val usesGpsForDistMap = WorkoutTypeRegistry.getDefinition(s.activityType).usesGps
-                    if (usesGpsForDistMap && distMapDelay > 0) {
-                        scope.launch {
-                            delay(distMapDelay * 1000L)
-                            if (_statistics.value.status == RunStatus.ACTIVE &&
-                                WorkoutTypeRegistry.getDefinition(_statistics.value.activityType).usesGps
-                            ) {
-                                println("RunTrackerEngine: Auto-opening map $distMapDelay s after dist notification")
-                                openMap()
-                            }
-                        }
-                    }
-                }
-
-                if (appSettings?.isHrZoneNotificationEnabled(s.activityType) == true) {
-                    checkHeartRateZoneNotification(s.currentHeartRate)
-                } else {
-                    resetHrZoneState()
                 }
 
                 if (s.totalSeconds % 10 == 0L) {
@@ -1033,79 +945,58 @@ class RunTrackerEngine(
         }
     }
 
-    internal fun checkHeartRateZoneNotification(currentHr: Int?) {
-        val settings = appSettings ?: return
-        val currentType = _statistics.value.activityType
-        if (!settings.isHrZoneNotificationEnabled(currentType)) {
-            resetHrZoneState()
-            return
-        }
-
-        if (currentHr == null || currentHr <= 0) {
-            secondsInTargetZone = 0
-            secondsTooHigh = 0
-            secondsTooLow = 0
-            return
-        }
-
-        val minBpm = settings.getHrZoneMin(currentType)
-        val maxBpm = settings.getHrZoneMax(currentType)
-        val outDuration = settings.hrZoneOutDurationSeconds.coerceAtLeast(3)
-        val repeatInterval = settings.hrZoneRepeatIntervalSeconds
-
-        when {
-            currentHr > maxBpm -> {
-                secondsTooHigh++
-                secondsTooLow = 0
-                secondsInTargetZone = 0
-
-                if (hrZoneState != HrZoneState.TOO_HIGH && secondsTooHigh >= outDuration) {
-                    hrZoneState = HrZoneState.TOO_HIGH
-                    secondsTooHigh = 0
-                    println("RunTrackerEngine: HR too high ($currentHr bpm > $maxBpm bpm for ${outDuration}s)")
-                    pebbleMessenger?.sendNotification(21)
-                } else if (hrZoneState == HrZoneState.TOO_HIGH && repeatInterval > 0 && secondsTooHigh >= repeatInterval) {
-                    secondsTooHigh = 0
-                    println("RunTrackerEngine: HR still too high ($currentHr bpm > $maxBpm bpm, repeated after ${repeatInterval}s)")
-                    pebbleMessenger?.sendNotification(21)
-                }
+    private fun dispatchWorkoutNotification(event: WorkoutNotificationEvent) {
+        when (event) {
+            is WorkoutNotificationEvent.TimeIntervalReached -> {
+                println("RunTrackerEngine: Triggering Time Notification at ${event.elapsedSeconds}s")
+                if (event.shouldAutoLaunchWatchApp) pebbleMessenger?.launchWatchApp()
+                if (event.shouldVibrate) pebbleMessenger?.sendNotification(event.pebbleNotificationType)
+                scheduleDelayedAutoShowMap(event.autoShowMapDelaySeconds, "time")
             }
-            currentHr < minBpm -> {
-                secondsTooLow++
-                secondsTooHigh = 0
-                secondsInTargetZone = 0
-
-                if (hrZoneState != HrZoneState.TOO_LOW && secondsTooLow >= outDuration) {
-                    hrZoneState = HrZoneState.TOO_LOW
-                    secondsTooLow = 0
-                    println("RunTrackerEngine: HR too low ($currentHr bpm < $minBpm bpm for ${outDuration}s)")
-                    pebbleMessenger?.sendNotification(22)
-                } else if (hrZoneState == HrZoneState.TOO_LOW && repeatInterval > 0 && secondsTooLow >= repeatInterval) {
-                    secondsTooLow = 0
-                    println("RunTrackerEngine: HR still too low ($currentHr bpm < $minBpm bpm, repeated after ${repeatInterval}s)")
-                    pebbleMessenger?.sendNotification(22)
-                }
+            is WorkoutNotificationEvent.DistanceIntervalReached -> {
+                println("RunTrackerEngine: Triggering Distance Notification at ${event.totalDistanceMeters}m")
+                if (event.shouldAutoLaunchWatchApp) pebbleMessenger?.launchWatchApp()
+                if (event.shouldVibrate) pebbleMessenger?.sendNotification(event.pebbleNotificationType)
+                scheduleDelayedAutoShowMap(event.autoShowMapDelaySeconds, "dist")
             }
-            else -> {
-                secondsInTargetZone++
-                secondsTooHigh = 0
-                secondsTooLow = 0
-
-                if (hrZoneState != HrZoneState.IN_ZONE && secondsInTargetZone >= 3) {
-                    hrZoneState = HrZoneState.IN_ZONE
-                    secondsInTargetZone = 0
-                    println("RunTrackerEngine: HR in zone ($currentHr bpm in $minBpm..$maxBpm for 3s)")
-                    pebbleMessenger?.sendNotification(20)
-                }
+            is WorkoutNotificationEvent.HeartRateInZone -> {
+                println("RunTrackerEngine: HR in zone (${event.currentBpm} bpm in ${event.minBpm}..${event.maxBpm} for 3s)")
+                pebbleMessenger?.sendNotification(event.pebbleNotificationType)
+            }
+            is WorkoutNotificationEvent.HeartRateTooHigh -> {
+                println("RunTrackerEngine: HR too high (${event.currentBpm} bpm > ${event.maxBpm} bpm, repeat=${event.isRepeat})")
+                pebbleMessenger?.sendNotification(event.pebbleNotificationType)
+            }
+            is WorkoutNotificationEvent.HeartRateTooLow -> {
+                println("RunTrackerEngine: HR too low (${event.currentBpm} bpm < ${event.minBpm} bpm, repeat=${event.isRepeat})")
+                pebbleMessenger?.sendNotification(event.pebbleNotificationType)
             }
         }
     }
 
+    private fun scheduleDelayedAutoShowMap(delaySeconds: Int, reason: String) {
+        if (delaySeconds <= 0) return
+        scope.launch {
+            delay(delaySeconds * 1000L)
+            if (_statistics.value.status == RunStatus.ACTIVE &&
+                WorkoutTypeRegistry.getDefinition(_statistics.value.activityType).usesGps
+            ) {
+                println("RunTrackerEngine: Auto-opening map ${delaySeconds}s after $reason notification")
+                openMap()
+            }
+        }
+    }
+
+    internal fun checkHeartRateZoneNotification(currentHr: Int?) {
+        val settings = appSettings ?: return
+        val event = notificationEvaluator.evaluateHeartRateZone(currentHr, _statistics.value.activityType, settings)
+        if (event != null) {
+            dispatchWorkoutNotification(event)
+        }
+    }
+
     internal fun resetHrZoneState() {
-        hrZoneState = HrZoneState.INITIAL
-        secondsInTargetZone = 0
-        secondsTooHigh = 0
-        secondsTooLow = 0
+        notificationEvaluator.resetHrZoneState()
     }
 
     private fun handleNewLocation(location: LocationPoint) {

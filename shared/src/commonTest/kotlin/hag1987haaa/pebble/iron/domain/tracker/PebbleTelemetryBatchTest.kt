@@ -382,9 +382,129 @@ class PebbleTelemetryBatchTest {
             startTimestampSeconds = baseTs + 1,
             intervalSeconds = 1,
             latestLiveHeartRate = 130,
-            samples = listOf(PebbleTelemetrySample(baseTs + 1, 130, 5))
+            samples = listOf(
+                PebbleTelemetrySample(baseTs + 1, 130, 5),     // within workout -> accepted
+                PebbleTelemetrySample(baseTs + 120, 125, 50)   // 2 min after finish() -> must be ignored!
+            )
         )
         engine.ingestPebbleTelemetryBatch(finishedBatch)
         assertEquals(15, engine.statistics.value.steps)
+    }
+
+    @Test
+    fun testSplitCalculatorIgnoresGpsLessOfflineGapPoints() {
+        val baseTs = 1700000000L
+        // ~1.5 km run along latitude 35.68..35.6935 (~111m per 0.001 deg) with (0.0, 0.0) offline HR gap points interleaved
+        val route = listOf(
+            LocationPoint(35.6800, 139.7671, heartRate = 140, timestamp = Instant.fromEpochSeconds(baseTs)),
+            LocationPoint(0.0, 0.0, heartRate = 145, timestamp = Instant.fromEpochSeconds(baseTs + 100)),
+            LocationPoint(35.6850, 139.7671, heartRate = 150, timestamp = Instant.fromEpochSeconds(baseTs + 200)),
+            LocationPoint(0.0, 0.0, heartRate = 155, timestamp = Instant.fromEpochSeconds(baseTs + 300)),
+            LocationPoint(35.6900, 139.7671, heartRate = 160, timestamp = Instant.fromEpochSeconds(baseTs + 400)),
+            LocationPoint(35.6935, 139.7671, heartRate = 165, timestamp = Instant.fromEpochSeconds(baseTs + 540))
+        )
+
+        val splits = hag1987haaa.pebble.iron.util.SplitCalculator.calculateSplits(route, isMetric = true)
+        // Must NOT produce 14,000+ bogus splits from (0.0, 0.0) jumps! Should be 2 splits (1km + ~0.5km partial)
+        assertEquals(2, splits.size)
+        assertEquals(1000.0, splits[0].distanceMeters)
+        assertTrue(splits[1].isLastPartial)
+        assertTrue(splits[0].avgHeartRate != null && splits[0].avgHeartRate!! in 140.0..160.0)
+    }
+
+    @Test
+    fun testOneWeekLaterAutoMergeIntoSavedWorkoutAndExporters() {
+        val nowSec = 1764430000L
+        val oneWeekAgoStart = nowSec - (7L * 86400L)
+        val oneWeekAgoEnd = oneWeekAgoStart + 600L // 10-minute workout
+
+        // Workout saved 1 week ago while BT was disconnected (no HR, no steps)
+        val oldRun = hag1987haaa.pebble.iron.domain.model.RunActivity(
+            id = 42L,
+            name = "Last Week Run",
+            type = ActivityType.RUNNING,
+            startTime = Instant.fromEpochSeconds(oneWeekAgoStart),
+            endTime = Instant.fromEpochSeconds(oneWeekAgoEnd),
+            distanceMeters = 1600.0,
+            durationSeconds = 600L,
+            averagePaceSecondsPerKm = 375.0,
+            calories = 100.0,
+            steps = 0,
+            avgHeartRate = null,
+            maxHeartRate = null,
+            route = listOf(
+                LocationPoint(35.6800, 139.7671, heartRate = null, timestamp = Instant.fromEpochSeconds(oneWeekAgoStart + 10)),
+                LocationPoint(35.6850, 139.7671, heartRate = null, timestamp = Instant.fromEpochSeconds(oneWeekAgoStart + 300)),
+                LocationPoint(35.6944, 139.7671, heartRate = null, timestamp = Instant.fromEpochSeconds(oneWeekAgoStart + 590)),
+            )
+        )
+        // A newer workout from today (must NOT be matched!)
+        val todayRun = hag1987haaa.pebble.iron.domain.model.RunActivity(
+            id = 99L,
+            name = "Today Run",
+            type = ActivityType.RUNNING,
+            startTime = Instant.fromEpochSeconds(nowSec - 1800L),
+            endTime = Instant.fromEpochSeconds(nowSec - 1200L),
+            distanceMeters = 1000.0,
+            durationSeconds = 600L,
+            averagePaceSecondsPerKm = 600.0,
+            route = emptyList(),
+        )
+
+        // 1 week later, Pebble flushes persisted chunks from last week's workout + extra post-finish samples
+        val chunk1 = PebbleTelemetryBatch(
+            version = 1,
+            flags = 0x05, // HAS_MORE | FROM_PERSIST
+            startTimestampSeconds = oneWeekAgoStart + 10,
+            intervalSeconds = 2,
+            latestLiveHeartRate = 155,
+            samples = listOf(
+                PebbleTelemetrySample(oneWeekAgoStart + 10, 142, 40),
+                PebbleTelemetrySample(oneWeekAgoStart + 150, 152, 200), // GPS-gap HR point!
+            )
+        )
+        val chunk2 = PebbleTelemetryBatch(
+            version = 1,
+            flags = 0x04, // FROM_PERSIST (final chunk, hasMore=false)
+            startTimestampSeconds = oneWeekAgoStart + 300,
+            intervalSeconds = 2,
+            latestLiveHeartRate = 162,
+            samples = listOf(
+                PebbleTelemetrySample(oneWeekAgoStart + 300, 158, 350),
+                PebbleTelemetrySample(oneWeekAgoStart + 590, 162, 410),
+                PebbleTelemetrySample(oneWeekAgoEnd + 120, 110, 999), // 2 min after finish -> must be ignored!
+            )
+        )
+
+        val matched = SavedRunTelemetryMerger.findMatchingRun(listOf(todayRun, oldRun), listOf(chunk1, chunk2))
+        assertEquals(42L, matched?.id)
+
+        val result = SavedRunTelemetryMerger.merge(oldRun, listOf(chunk1, chunk2))
+        assertTrue(result.modified)
+        assertEquals(1000, result.updatedRun.steps) // 40 + 200 + 350 + 410 (999 ignored!)
+        assertEquals(162.0, result.updatedRun.maxHeartRate)
+        assertTrue(result.updatedRun.avgHeartRate != null && result.updatedRun.avgHeartRate!! in 150.0..156.0)
+        assertEquals(4, result.updatedRun.route.size) // 3 GPS + 1 GPS-less gap point
+
+        // Idempotency check: re-merging the same batches must not double-count steps or add duplicate points
+        val secondMerge = SavedRunTelemetryMerger.merge(result.updatedRun, listOf(chunk1, chunk2))
+        assertFalse(secondMerge.modified)
+        assertEquals(1000, secondMerge.updatedRun.steps)
+        assertEquals(4, secondMerge.updatedRun.route.size)
+
+        // Verify exporters & SplitCalculator all succeed cleanly on the merged workout
+        val tcx = hag1987haaa.pebble.iron.util.TcxExporter.export(result.updatedRun)
+        assertTrue(tcx.contains("<Value>152</Value>"))
+        assertTrue(tcx.contains("<Value>162</Value>"))
+
+        val gpx = hag1987haaa.pebble.iron.util.GpxExporter.export(result.updatedRun)
+        assertTrue(gpx.contains("<gpxtpx:hr>142</gpxtpx:hr>"))
+        assertFalse(gpx.contains("lat=\"0.0\""))
+
+        val fit = hag1987haaa.pebble.iron.util.FitExporter.export(result.updatedRun)
+        assertTrue(fit.size > 100)
+
+        val splits = hag1987haaa.pebble.iron.util.SplitCalculator.calculateSplits(result.updatedRun.route, isMetric = true)
+        assertEquals(2, splits.size)
     }
 }

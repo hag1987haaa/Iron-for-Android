@@ -337,4 +337,48 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
     override suspend fun updateHealthConnectId(runId: Long, healthConnectId: String?) = withContext(Dispatchers.IO) {
         queries.updateHealthConnectId(healthConnectId, runId)
     }
+
+    override suspend fun updateRunTelemetry(run: RunActivity) = withContext(Dispatchers.IO) {
+        if (run.id == 0L) return@withContext
+        queries.transaction {
+            queries.deleteLocationsForRun(run.id)
+            run.route.forEach { point ->
+                queries.insertLocation(
+                    runId = run.id,
+                    latitude = point.latitude,
+                    longitude = point.longitude,
+                    altitude = point.altitude,
+                    speed = point.speed,
+                    heartRate = point.heartRate?.toLong(),
+                    steps = point.steps?.toLong(),
+                    cadence = point.cadence?.toLong(),
+                    power = point.power?.toLong(),
+                    timestamp = point.timestamp.toString(),
+                    isSegmentStart = if (point.isSegmentStart) 1L else 0L,
+                )
+            }
+            queries.updateRun(
+                name = run.name,
+                endTime = run.endTime?.toString(),
+                distanceMeters = run.distanceMeters,
+                durationSeconds = run.durationSeconds,
+                averagePaceSecondsPerKm = run.averagePaceSecondsPerKm,
+                calories = run.calories,
+                steps = run.steps?.toLong(),
+                avgHeartRate = run.avgHeartRate,
+                maxHeartRate = run.maxHeartRate,
+                avgCadence = run.avgCadence,
+                maxCadence = run.maxCadence,
+                avgPower = run.avgPower,
+                maxPower = run.maxPower,
+                elevationGain = run.elevationGain,
+                healthConnectId = run.healthConnectId,
+                weatherCondition = run.weatherCondition,
+                temperatureC = run.temperatureC,
+                windSpeedMs = run.windSpeedMs,
+                notes = run.notes,
+                id = run.id,
+            )
+        }
+    }
 }

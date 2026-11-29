@@ -1,6 +1,7 @@
 package hag1987haaa.pebble.iron.pebble
 
 import android.util.Log
+import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
 import hag1987haaa.pebble.iron.domain.tracker.RunStatistics
 import hag1987haaa.pebble.iron.util.HealthUtils
 import hag1987haaa.pebble.iron.util.LocationUtils
@@ -131,13 +132,20 @@ object GraphDataGenerator {
             val isSumType: Boolean
 
             when (typeId) {
-                1 -> { valDiff = LocationUtils.calculateDistance(p1.latitude, p1.longitude, p2.latitude, p2.longitude); isSumType = true }
+                1 -> {
+                    valDiff = if (p1.hasValidGpsCoordinate() && p2.hasValidGpsCoordinate()) {
+                        LocationUtils.calculateDistance(p1.latitude, p1.longitude, p2.latitude, p2.longitude)
+                    } else 0.0
+                    isSumType = true
+                }
                 2 -> { valDiff = ((p2.steps ?: 0) - (p1.steps ?: 0)).toDouble(); isSumType = true }
                 3 -> { valDiff = (p2.altitude ?: p1.altitude ?: 0.0); isSumType = false }
                 4 -> { valDiff = (p2.heartRate ?: p1.heartRate ?: 0).toDouble(); isSumType = false }
                 5 -> { 
                     val duration = (p2.timestamp.epochSeconds - p1.timestamp.epochSeconds).coerceAtLeast(1)
-                    val dist = LocationUtils.calculateDistance(p1.latitude, p1.longitude, p2.latitude, p2.longitude)
+                    val dist = if (p1.hasValidGpsCoordinate() && p2.hasValidGpsCoordinate()) {
+                        LocationUtils.calculateDistance(p1.latitude, p1.longitude, p2.latitude, p2.longitude)
+                    } else 0.0
                     valDiff = HealthUtils.calculateCalories(
                         type = stats.activityType,
                         profile = settings.calorieProfile(),
@@ -201,15 +209,16 @@ object GraphDataGenerator {
             bucketStepMeters = scaleKm * 1000.0
         }
 
-        if (stats.route.isEmpty()) return scaleValue to "0"
+        val gpsRoute = stats.route.filter { it.hasValidGpsCoordinate() }
+        if (gpsRoute.isEmpty()) return scaleValue to "0"
 
         val buckets = mutableListOf<Int>()
         var currentBucketDist = 0.0
-        var currentBucketStartTime = stats.route.first().timestamp.toEpochMilliseconds()
+        var currentBucketStartTime = gpsRoute.first().timestamp.toEpochMilliseconds()
         
-        var prevLoc = stats.route.first()
-        for (i in 1 until stats.route.size) {
-            val currLoc = stats.route[i]
+        var prevLoc = gpsRoute.first()
+        for (i in 1 until gpsRoute.size) {
+            val currLoc = gpsRoute[i]
             val d = LocationUtils.calculateDistance(prevLoc.latitude, prevLoc.longitude, currLoc.latitude, currLoc.longitude)
             // NaN/Infinity チェックを追加
             val validD = if (d.isFinite() && d > 0.0) d else 0.0
