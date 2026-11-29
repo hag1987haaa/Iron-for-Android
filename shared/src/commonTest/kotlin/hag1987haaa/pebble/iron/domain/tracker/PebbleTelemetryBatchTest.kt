@@ -254,4 +254,137 @@ class PebbleTelemetryBatchTest {
 
         engine.pause()
     }
+
+    @Test
+    fun test60Minute36PacketFullBackfillConsistency() {
+        val locationFlow = MutableSharedFlow<LocationPoint>(extraBufferCapacity = 4096)
+        val tracker = object : LocationTracker {
+            override fun startTracking(): Flow<LocationPoint> = locationFlow
+            override fun stopTracking() {}
+        }
+        val engine = RunTrackerEngine(
+            locationTracker = tracker,
+            pebbleMessenger = FakePebbleMessenger(),
+            appSettings = AppSettings(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        )
+
+        engine.setActivityType(ActivityType.RUNNING)
+        engine.prepare()
+
+        val baseTs = kotlinx.datetime.Clock.System.now().epochSeconds
+        locationFlow.tryEmit(
+            LocationPoint(35.6812, 139.7671, accuracy = 5.0, timestamp = Instant.fromEpochSeconds(baseTs))
+        )
+        engine.start()
+
+        // Simulate 60 minutes (3600s) of GPS points with null HR (BT disconnected entire time)
+        for (sec in 1..3600) {
+            locationFlow.tryEmit(
+                LocationPoint(
+                    latitude = 35.6812 + sec * 0.00001,
+                    longitude = 139.7671,
+                    accuracy = 5.0,
+                    heartRate = null,
+                    timestamp = Instant.fromEpochSeconds(baseTs + sec)
+                )
+            )
+        }
+        assertEquals(3600, engine.statistics.value.route.size)
+
+        // Simulate Pebble reconnecting and flushing 36 packets of 100 samples each
+        for (pktIdx in 0 until 36) {
+            val startSec = baseTs + 1 + pktIdx * 100
+            val samples = (0 until 100).map { j ->
+                PebbleTelemetrySample(
+                    timestampSeconds = startSec + j,
+                    heartRate = 140 + (j % 20),
+                    stepDelta = 2
+                )
+            }
+            val batch = PebbleTelemetryBatch(
+                version = 1,
+                flags = if (pktIdx < 35) PebbleTelemetryBatch.FLAG_HAS_MORE else 0,
+                startTimestampSeconds = startSec,
+                intervalSeconds = 1,
+                latestLiveHeartRate = 159,
+                samples = samples
+            )
+            engine.ingestPebbleTelemetryBatch(batch)
+        }
+
+        val stats = engine.statistics.value
+        assertEquals(7200, stats.steps)
+        assertEquals(3600, stats.route.size)
+        assertTrue(stats.route.all { it.heartRate != null })
+        assertEquals(159, stats.latestPebbleHeartRate)
+
+        engine.pause()
+    }
+
+    @Test
+    fun testClockSkewAndPost2038TimestampAndMalformedBytes() {
+        // Post-2038 unsigned 32-bit timestamp (bit 31 set: 0x90000000 = 2415919104)
+        val futureTs = 0x90000000L
+        val packet = buildWirePacket(
+            flags = PebbleTelemetryBatch.FLAG_FROM_PERSIST,
+            startTs = futureTs,
+            intervalSec = 4,
+            latestHr = 255, // out of valid 30..250 -> null
+            samples = listOf(255 to 255, 29 to 0, 120 to 10)
+        )
+        val decoded = PebbleTelemetryBatchDecoder.decode(packet)
+        assertNotNull(decoded)
+        assertEquals(futureTs, decoded.startTimestampSeconds)
+        assertNull(decoded.latestLiveHeartRate)
+        assertNull(decoded.samples[0].heartRate)
+        assertEquals(255, decoded.samples[0].stepDelta)
+        assertNull(decoded.samples[1].heartRate)
+        assertEquals(120, decoded.samples[2].heartRate)
+
+        // Odd trailing byte should still safely decode complete 2-byte samples without crashing
+        val oddPacket = packet + byteArrayOf(0x7F)
+        val oddDecoded = PebbleTelemetryBatchDecoder.decode(oddPacket)
+        assertNotNull(oddDecoded)
+        assertEquals(3, oddDecoded.samples.size)
+    }
+
+    @Test
+    fun testBackfillAcceptedWhilePausedAndFinished() {
+        val engine = RunTrackerEngine(
+            locationTracker = FakeLocationTracker(),
+            pebbleMessenger = FakePebbleMessenger(),
+            appSettings = AppSettings(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        )
+
+        engine.setActivityType(ActivityType.TREADMILL)
+        engine.prepare()
+        engine.start()
+        engine.pause()
+
+        val baseTs = kotlinx.datetime.Clock.System.now().epochSeconds
+        val pausedBatch = PebbleTelemetryBatch(
+            version = 1,
+            flags = 0,
+            startTimestampSeconds = baseTs,
+            intervalSeconds = 1,
+            latestLiveHeartRate = 135,
+            samples = listOf(PebbleTelemetrySample(baseTs, 135, 10))
+        )
+        engine.ingestPebbleTelemetryBatch(pausedBatch)
+        assertEquals(10, engine.statistics.value.steps)
+
+        engine.finish()
+        val finishedBatch = PebbleTelemetryBatch(
+            version = 1,
+            flags = 0,
+            startTimestampSeconds = baseTs + 1,
+            intervalSeconds = 1,
+            latestLiveHeartRate = 130,
+            samples = listOf(PebbleTelemetrySample(baseTs + 1, 130, 5))
+        )
+        engine.ingestPebbleTelemetryBatch(finishedBatch)
+        assertEquals(15, engine.statistics.value.steps)
+    }
 }
