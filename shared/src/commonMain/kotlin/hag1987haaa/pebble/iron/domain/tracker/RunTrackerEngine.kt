@@ -401,10 +401,51 @@ class RunTrackerEngine(
         pebbleMessenger?.sendActivitiesData(WorkoutTypeRegistry.toPebbleProtocolString(orderedDefs))
     }
 
+    // ---- Low watch battery warning -----------------------------------------------------
+    // A flat watch battery stops heart-rate tracking mid-workout, so warn while preparing.
+    companion object {
+        /** Warn at or below this watch charge (Pebble reports it in 10% steps). */
+        const val LOW_WATCH_BATTERY_PERCENT = 20
+        /** Ignore reports older than this (e.g. the watch app hasn't been open for a while). */
+        const val WATCH_BATTERY_MAX_AGE_MS = 30 * 60 * 1000L
+    }
+
+    private var lowWatchBatteryAlertSent = false
+
+    /** Battery report from the watch app (it reports at startup, on change, and when preparing). */
+    fun updateWatchBattery(battery: WatchBattery) {
+        RunState.setWatchBattery(battery)
+        checkWatchBattery(alertWatch = true)
+    }
+
+    /**
+     * Shows the phone warning while preparing if the latest report is low and not charging. The watch
+     * alert is only sent when a report arrives (so the watch app is open to show it), once per prepare.
+     */
+    private fun checkWatchBattery(alertWatch: Boolean) {
+        val status = _statistics.value.status
+        val battery = RunState.watchBattery.value
+        val nowMs = Clock.System.now().toEpochMilliseconds()
+        val low = battery != null && !battery.charging &&
+            battery.percent <= LOW_WATCH_BATTERY_PERCENT &&
+            nowMs - battery.receivedAtMs <= WATCH_BATTERY_MAX_AGE_MS
+        val preWorkout = status == RunStatus.PREPARING || status == RunStatus.READY
+        if (!preWorkout || !low) {
+            RunState.setLowWatchBatteryPercent(null)
+            return
+        }
+        RunState.setLowWatchBatteryPercent(battery!!.percent)
+        if (alertWatch && !lowWatchBatteryAlertSent) {
+            lowWatchBatteryAlertSent = true
+            pebbleMessenger?.sendAlert("WATCH BATTERY ${battery.percent}%")
+        }
+    }
+
     fun prepare() {
         clearWorkoutData()
 
         if (trackingJob != null) return
+        lowWatchBatteryAlertSent = false
         startSmartAutoConnect()
 
         val usesGps = WorkoutTypeRegistry.getDefinition(_statistics.value.activityType).usesGps
@@ -419,6 +460,9 @@ class RunTrackerEngine(
         pebbleMessenger?.requestWatchInfo()
         pebbleMessenger?.sendState(initialStatus, _statistics.value)
         pebbleMessenger?.sendGraphData(_statistics.value)
+        // Phone warning straight away from the last report; the watch reports again on entering
+        // the pre-workout state, which also triggers the alert on the watch.
+        checkWatchBattery(alertWatch = false)
 
         if (usesGps) {
             scope.launch {

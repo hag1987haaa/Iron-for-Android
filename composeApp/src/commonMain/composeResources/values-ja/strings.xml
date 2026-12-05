@@ -495,4 +495,6 @@
     <string name="settings_unit_body_label">体重・身長</string>
     <string name="settings_unit_temp_label">気温</string>
     <string name="settings_unit_wind_label">風速</string>
+    <string name="watch_battery_low_title">ウォッチのバッテリー残量が少なくなっています: %1$d%</string>
+    <string name="watch_battery_low_desc">ワークアウト中にバッテリーが切れると心拍数の記録が止まります。可能であれば先に充電してください。</string>
 </resources>
