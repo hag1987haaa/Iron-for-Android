@@ -222,7 +222,8 @@ fun WorkoutWeatherNotesCard(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Temperature & Wind Speed side by side
+                // Temperature & Wind Speed (with compact Wind Direction dropdown) side by side
+                var windDirMenuExpanded by remember { mutableStateOf(false) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -242,6 +243,10 @@ fun WorkoutWeatherNotesCard(
                         modifier = Modifier.weight(1f)
                     )
 
+                    val windFieldLabel = selectedWindDirection?.let { dir ->
+                        "${stringResource(Res.string.detail_weather_wind_label)} (${dir.displayLabel()})"
+                    } ?: stringResource(Res.string.detail_weather_wind_label)
+
                     OutlinedTextField(
                         value = windSpeedInput,
                         onValueChange = { raw ->
@@ -250,35 +255,63 @@ fun WorkoutWeatherNotesCard(
                                 onWindSpeedInputChange(filtered)
                             }
                         },
-                        label = { Text(stringResource(Res.string.detail_weather_wind_label)) },
+                        label = { Text(windFieldLabel, maxLines = 1) },
                         suffix = { Text(windUnitSuffix) },
+                        trailingIcon = {
+                            Box {
+                                IconButton(onClick = { windDirMenuExpanded = true }) {
+                                    if (windDirectionDeg != null) {
+                                        Icon(
+                                            imageVector = Icons.Default.Navigation,
+                                            contentDescription = stringResource(Res.string.detail_weather_wind_direction_label),
+                                            modifier = Modifier
+                                                .size(18.dp)
+                                                .rotate((windDirectionDeg + 180).toFloat())
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDropDown,
+                                            contentDescription = stringResource(Res.string.detail_weather_wind_direction_label),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = windDirMenuExpanded,
+                                    onDismissRequest = { windDirMenuExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("--") },
+                                        onClick = {
+                                            onWindDirectionDegChange(null)
+                                            windDirMenuExpanded = false
+                                        }
+                                    )
+                                    WindDirection.entries.forEach { dir ->
+                                        DropdownMenuItem(
+                                            text = { Text(dir.displayLabel()) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Navigation,
+                                                    contentDescription = null,
+                                                    modifier = Modifier
+                                                        .size(16.dp)
+                                                        .rotate((dir.degrees + 180).toFloat())
+                                                )
+                                            },
+                                            onClick = {
+                                                onWindDirectionDegChange(dir.degrees)
+                                                windDirMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1.2f)
                     )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Wind Direction chips (8-point compass)
-                Text(
-                    text = stringResource(Res.string.detail_weather_wind_direction_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    WindDirection.entries.forEach { dir ->
-                        val selected = selectedWindDirection == dir
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onWindDirectionDegChange(if (selected) null else dir.degrees) },
-                            label = { Text(dir.displayLabel()) }
-                        )
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
