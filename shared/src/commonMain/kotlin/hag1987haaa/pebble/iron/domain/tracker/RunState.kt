@@ -15,6 +15,17 @@ enum class RunStatus {
     RESULT      // リザルト表示
 }
 
+/**
+ * Battery report from the Iron watch app (PebbleKit2 doesn't expose the watch battery).
+ * The watch sends the charge percent in the low byte and sets bit 8 while charging or plugged in.
+ */
+data class WatchBattery(val percent: Int, val charging: Boolean, val receivedAtMs: Long) {
+    companion object {
+        fun decode(value: Int, nowMs: Long) =
+            WatchBattery(percent = (value and 0xFF).coerceIn(0, 100), charging = (value and 0x100) != 0, receivedAtMs = nowMs)
+    }
+}
+
 object RunState {
     private val _currentStats = MutableStateFlow(RunStatistics())
     val currentStats: StateFlow<RunStatistics> = _currentStats.asStateFlow()
@@ -28,5 +39,21 @@ object RunState {
 
     fun setStatus(newStatus: RunStatus) {
         _status.value = newStatus
+    }
+
+    private val _watchBattery = MutableStateFlow<WatchBattery?>(null)
+    /** Last battery report from the watch, or null if none has arrived yet. */
+    val watchBattery: StateFlow<WatchBattery?> = _watchBattery.asStateFlow()
+
+    private val _lowWatchBatteryPercent = MutableStateFlow<Int?>(null)
+    /** Set while preparing a workout with a low watch battery: the percent to warn about. */
+    val lowWatchBatteryPercent: StateFlow<Int?> = _lowWatchBatteryPercent.asStateFlow()
+
+    fun setWatchBattery(battery: WatchBattery?) {
+        _watchBattery.value = battery
+    }
+
+    fun setLowWatchBatteryPercent(percent: Int?) {
+        _lowWatchBatteryPercent.value = percent
     }
 }

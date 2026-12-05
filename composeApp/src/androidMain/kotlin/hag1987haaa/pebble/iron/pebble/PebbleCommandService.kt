@@ -45,6 +45,7 @@ class PebbleCommandService : BasePebbleListenerService() {
         private const val KEY_COURSES_DATA = PebbleProtocolKeys.KEY_COURSES_DATA
         private const val KEY_TELEMETRY_BATCH = PebbleProtocolKeys.KEY_TELEMETRY_BATCH
         private const val KEY_OFFLINE_SESSION = PebbleProtocolKeys.KEY_OFFLINE_SESSION
+        private const val KEY_WATCH_BATTERY = PebbleProtocolKeys.KEY_WATCH_BATTERY
     }
 
     override fun onCreate() {
@@ -170,6 +171,13 @@ class PebbleCommandService : BasePebbleListenerService() {
             val isActive = mapState == 1
             Log.i("PebbleCommand", "Sync: Map State ($isActive)")
             engine.setMapState(isActive)
+        }
+
+        // Watch battery (10031): warn before a workout if it's low
+        data[KEY_WATCH_BATTERY]?.let { parsePebbleItemToInt(it) }?.let { value ->
+            val battery = hag1987haaa.pebble.iron.domain.tracker.WatchBattery.decode(value, System.currentTimeMillis())
+            Log.i("PebbleCommand", "Data: Watch battery ${battery.percent}%${if (battery.charging) " (charging)" else ""}")
+            engine.updateWatchBattery(battery)
         }
 
         // Courses Data / Toggle (10025)

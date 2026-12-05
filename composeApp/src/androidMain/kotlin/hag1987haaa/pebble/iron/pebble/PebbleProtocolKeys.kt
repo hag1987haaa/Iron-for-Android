@@ -34,4 +34,6 @@ object PebbleProtocolKeys {
     const val KEY_ACTIVITIES_DATA = 10028u
     const val KEY_TELEMETRY_BATCH = 10029u
     const val KEY_OFFLINE_SESSION = 10030u
+    /** Watch battery: charge percent in the low byte, bit 8 = charging (sent by the watch app). */
+    const val KEY_WATCH_BATTERY = 10031u
 }

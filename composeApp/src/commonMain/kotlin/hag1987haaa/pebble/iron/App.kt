@@ -466,6 +466,13 @@ fun RunScreen(actions: AppActions) {
                     Spacer(modifier = Modifier.weight(1f))
                     
                     val isOutdoorActivity = hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry.getDefinition(stats.activityType).usesGps
+                    // Low watch battery: heart rate stops if the watch runs flat mid-workout.
+                    val lowWatchBattery by RunState.lowWatchBatteryPercent.collectAsState()
+                    val lowBatteryPercent = lowWatchBattery
+                    if ((status == RunStatus.PREPARING || status == RunStatus.READY) && lowBatteryPercent != null) {
+                        LowWatchBatteryCard(lowBatteryPercent)
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                     when (status) {
                         RunStatus.IDLE -> Button(
                             onClick = { actions.prepareTracking() },
@@ -780,5 +787,27 @@ private fun SourceBadge(icon: ImageVector, label: String, value: String? = null,
             tint = if (isActive) activeColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
         )
         Text(text = label, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (isActive) activeColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+    }
+}
+
+@Composable
+private fun LowWatchBatteryCard(percent: Int) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(androidx.compose.material.icons.Icons.Default.BatteryAlert, contentDescription = null)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    stringResource(Res.string.watch_battery_low_title, percent),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(stringResource(Res.string.watch_battery_low_desc), style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }

@@ -427,6 +427,20 @@ class AndroidPebbleMessenger(
         )
     }
 
+    override fun sendAlert(message: String) {
+        // CMD 10 = long vibration; the watch shows KEY_ALERT_MSG as a banner.
+        commandQueue.trySend(
+            PebbleMessageRequest(
+                "ALERT",
+                mapOf(
+                    PebbleProtocolKeys.KEY_CMD to PebbleDictionaryItem.Int32(10),
+                    PebbleProtocolKeys.KEY_ALERT_MSG to PebbleDictionaryItem.Text(message),
+                ),
+                retryCount = 3,
+            )
+        )
+    }
+
     override fun sendLowerData(lowerDataString: String) {
         commandQueue.trySend(
             PebbleMessageRequest("LOWER_DATA", mapOf(PebbleProtocolKeys.KEY_LOWER_DATA to PebbleDictionaryItem.Text(lowerDataString)))

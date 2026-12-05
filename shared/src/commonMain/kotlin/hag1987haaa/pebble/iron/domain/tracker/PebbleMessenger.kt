@@ -51,6 +51,11 @@ interface PebbleMessenger {
     fun sendNotification(type: Int)
 
     /**
+     * Shows a short text alert on the watch with a long vibration (e.g. a low watch battery warning).
+     */
+    fun sendAlert(message: String) {}
+
+    /**
      * 下段の表示データ文字列を送信する
      */
     fun sendLowerData(lowerDataString: String)
