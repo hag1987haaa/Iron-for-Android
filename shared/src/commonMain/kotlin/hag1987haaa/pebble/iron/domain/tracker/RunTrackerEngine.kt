@@ -51,6 +51,7 @@ data class RunStatistics(
     val weatherCondition: String? = null,
     val temperatureC: Double? = null,
     val windSpeedMs: Double? = null,
+    val windDirectionDeg: Int? = null,
     val notes: String? = null,
 ) {
     val avgCadence: Double? get() = if (cadences.isNotEmpty()) cadences.average() else null
@@ -1169,6 +1170,7 @@ class RunTrackerEngine(
                     weatherCondition = stats.weatherCondition ?: snapshot.condition.name,
                     temperatureC = stats.temperatureC ?: snapshot.temperatureC,
                     windSpeedMs = stats.windSpeedMs ?: snapshot.windSpeedMs,
+                    windDirectionDeg = stats.windDirectionDeg ?: snapshot.windDirectionDeg,
                 )
             }
             RunState.updateStats(_statistics.value)

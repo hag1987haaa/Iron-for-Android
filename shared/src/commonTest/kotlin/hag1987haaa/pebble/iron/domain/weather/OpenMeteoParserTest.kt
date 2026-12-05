@@ -1,6 +1,7 @@
 package hag1987haaa.pebble.iron.domain.weather
 
 import hag1987haaa.pebble.iron.domain.model.WeatherCondition
+import hag1987haaa.pebble.iron.domain.model.WindDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -59,6 +60,37 @@ class OpenMeteoParserTest {
         assertTrue(url.startsWith("https://api.open-meteo.com/v1/forecast?"))
         assertTrue(url.contains("latitude=35.6895"))
         assertTrue(url.contains("longitude=139.6917"))
+        assertTrue(url.contains("wind_direction_10m"))
         assertTrue(url.contains("wind_speed_unit=ms"))
+    }
+
+    @Test
+    fun parsesWindDirectionAndMapsCompassSectors() {
+        val jsonWithDir = """
+            {
+              "current": {
+                "temperature_2m": 15.0,
+                "weather_code": 2,
+                "wind_speed_10m": 4.2,
+                "wind_direction_10m": 315.4
+              }
+            }
+        """.trimIndent()
+        val snapshot = OpenMeteoParser.parseCurrentWeather(jsonWithDir)
+        assertNotNull(snapshot)
+        assertEquals(315, snapshot.windDirectionDeg)
+        assertEquals(WindDirection.NW, WindDirection.fromDegrees(snapshot.windDirectionDeg))
+
+        // Compass sector boundary checks
+        assertEquals(WindDirection.N, WindDirection.fromDegrees(0))
+        assertEquals(WindDirection.N, WindDirection.fromDegrees(359))
+        assertEquals(WindDirection.N, WindDirection.fromDegrees(360))
+        assertEquals(WindDirection.NE, WindDirection.fromDegrees(45))
+        assertEquals(WindDirection.E, WindDirection.fromDegrees(90))
+        assertEquals(WindDirection.SE, WindDirection.fromDegrees(135))
+        assertEquals(WindDirection.S, WindDirection.fromDegrees(180))
+        assertEquals(WindDirection.SW, WindDirection.fromDegrees(225))
+        assertEquals(WindDirection.W, WindDirection.fromDegrees(270))
+        assertNull(WindDirection.fromDegrees(null))
     }
 }

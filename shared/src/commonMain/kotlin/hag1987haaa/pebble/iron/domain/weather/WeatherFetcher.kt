@@ -10,6 +10,7 @@ data class WeatherSnapshot(
     val condition: WeatherCondition,
     val temperatureC: Double,
     val windSpeedMs: Double,
+    val windDirectionDeg: Int? = null,
 )
 
 interface WeatherFetcher {
@@ -35,6 +36,8 @@ object OpenMeteoParser {
         val weatherCode: Int? = null,
         @SerialName("wind_speed_10m")
         val windSpeed10m: Double? = null,
+        @SerialName("wind_direction_10m")
+        val windDirection10m: Double? = null,
     )
 
     fun buildUrl(latitude: Double, longitude: Double): String {
@@ -42,7 +45,7 @@ object OpenMeteoParser {
         val lon = ((longitude * 10000.0).roundToInt()) / 10000.0
         return "https://api.open-meteo.com/v1/forecast" +
             "?latitude=$lat&longitude=$lon" +
-            "&current=temperature_2m,weather_code,wind_speed_10m" +
+            "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m" +
             "&wind_speed_unit=ms"
     }
 
@@ -54,10 +57,14 @@ object OpenMeteoParser {
             val code = current.weatherCode ?: return null
             val windMs = current.windSpeed10m ?: return null
             if (!tempC.isFinite() || !windMs.isFinite() || windMs < 0.0) return null
+            val windDir = current.windDirection10m?.takeIf { it.isFinite() }?.let {
+                ((it.roundToInt() % 360) + 360) % 360
+            }
             WeatherSnapshot(
                 condition = mapWmoCodeToCondition(code),
                 temperatureC = (tempC * 10.0).roundToInt() / 10.0,
                 windSpeedMs = (windMs * 10.0).roundToInt() / 10.0,
+                windDirectionDeg = windDir,
             )
         } catch (_: Exception) {
             null

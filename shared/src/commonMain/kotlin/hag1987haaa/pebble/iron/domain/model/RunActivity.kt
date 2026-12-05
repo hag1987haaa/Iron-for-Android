@@ -26,6 +26,7 @@ data class RunActivity(
     val weatherCondition: String? = null,
     val temperatureC: Double? = null,
     val windSpeedMs: Double? = null,
+    val windDirectionDeg: Int? = null,
     val notes: String? = null,
     val route: List<LocationPoint> = emptyList()
 ) {

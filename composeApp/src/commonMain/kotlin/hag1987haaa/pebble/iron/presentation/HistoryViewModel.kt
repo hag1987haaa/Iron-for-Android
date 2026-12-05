@@ -188,6 +188,7 @@ class HistoryViewModel(private val repository: RunRepository) : ViewModel() {
         weatherCondition: String?,
         temperatureC: Double?,
         windSpeedMs: Double?,
+        windDirectionDeg: Int? = null,
         notes: String?,
     ) {
         repository.updateRunWeatherAndNotes(
@@ -195,6 +196,7 @@ class HistoryViewModel(private val repository: RunRepository) : ViewModel() {
             weatherCondition = weatherCondition,
             temperatureC = temperatureC,
             windSpeedMs = windSpeedMs,
+            windDirectionDeg = windDirectionDeg,
             notes = notes,
         )
     }

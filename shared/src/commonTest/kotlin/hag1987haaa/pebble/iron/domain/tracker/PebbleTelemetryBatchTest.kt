@@ -507,4 +507,45 @@ class PebbleTelemetryBatchTest {
         val splits = hag1987haaa.pebble.iron.util.SplitCalculator.calculateSplits(result.updatedRun.route, isMetric = true)
         assertEquals(2, splits.size)
     }
+
+    @Test
+    fun testDecodeOfflineSessionMetaValidAndMalformed() {
+        fun putU32Le(buf: ByteArray, offset: Int, value: Long) {
+            buf[offset] = (value and 0xFF).toByte()
+            buf[offset + 1] = ((value shr 8) and 0xFF).toByte()
+            buf[offset + 2] = ((value shr 16) and 0xFF).toByte()
+            buf[offset + 3] = ((value shr 24) and 0xFF).toByte()
+        }
+
+        val startSec = 1765000000L
+        val endSec = startSec + 1800L
+        val packet = ByteArray(PebbleOfflineSessionMeta.PACKET_SIZE)
+        packet[0] = PebbleOfflineSessionMeta.VERSION.toByte()
+        packet[1] = PebbleOfflineSessionMeta.STATE_FINISHED.toByte()
+        packet[2] = 0 // RUNNING
+        packet[3] = PebbleOfflineSessionMeta.FLAG_HAS_TELEMETRY.toByte()
+        putU32Le(packet, 4, startSec)
+        putU32Le(packet, 8, endSec)
+        putU32Le(packet, 12, 1750L)
+        putU32Le(packet, 16, 4200L)
+        packet[20] = 148.toByte()
+        packet[21] = 172.toByte()
+
+        val decoded = PebbleOfflineSessionDecoder.decode(packet)
+        assertNotNull(decoded)
+        assertTrue(decoded.isFinished)
+        assertTrue(decoded.hasTelemetrySamples)
+        assertEquals(0, decoded.activityTypeId)
+        assertEquals(startSec, decoded.startEpochSeconds)
+        assertEquals(endSec, decoded.endEpochSeconds)
+        assertEquals(1750L, decoded.activeDurationSeconds)
+        assertEquals(4200, decoded.totalSteps)
+        assertEquals(148, decoded.avgHeartRate)
+        assertEquals(172, decoded.maxHeartRate)
+
+        // Malformed / truncated / wrong version packets are rejected cleanly
+        assertNull(PebbleOfflineSessionDecoder.decode(ByteArray(10)))
+        val wrongVer = packet.copyOf().also { it[0] = 99 }
+        assertNull(PebbleOfflineSessionDecoder.decode(wrongVer))
+    }
 }

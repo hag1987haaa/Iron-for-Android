@@ -77,11 +77,12 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
     var selectedWeather by remember { mutableStateOf<WeatherCondition?>(null) }
     var temperatureInput by remember { mutableStateOf("") }
     var windSpeedInput by remember { mutableStateOf("") }
+    var windDirectionDeg by remember { mutableStateOf<Int?>(null) }
     var notesInput by remember { mutableStateOf("") }
     var isEditingWeatherNotes by remember { mutableStateOf(false) }
 
     // If auto-fetched weather arrives right after finishing a GPS workout, populate empty fields automatically
-    LaunchedEffect(runId, liveStats.weatherCondition, liveStats.temperatureC, liveStats.windSpeedMs) {
+    LaunchedEffect(runId, liveStats.weatherCondition, liveStats.temperatureC, liveStats.windSpeedMs, liveStats.windDirectionDeg) {
         if (runId == -1L) {
             if (selectedWeather == null && liveStats.weatherCondition != null) {
                 selectedWeather = WeatherCondition.fromNameOrNull(liveStats.weatherCondition)
@@ -91,6 +92,9 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
             }
             if (windSpeedInput.isEmpty() && liveStats.windSpeedMs != null) {
                 windSpeedInput = formatWindSpeedInput(liveStats.windSpeedMs, windSpeedUnitSetting)
+            }
+            if (windDirectionDeg == null && liveStats.windDirectionDeg != null) {
+                windDirectionDeg = liveStats.windDirectionDeg
             }
         }
     }
@@ -126,6 +130,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                 weatherCondition = stats.weatherCondition,
                 temperatureC = stats.temperatureC,
                 windSpeedMs = stats.windSpeedMs,
+                windDirectionDeg = stats.windDirectionDeg,
                 notes = stats.notes,
                 route = stats.route
             )
@@ -134,6 +139,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
             selectedWeather = WeatherCondition.fromNameOrNull(stats.weatherCondition)
             temperatureInput = formatTemperatureInput(stats.temperatureC, temperatureUnitSetting)
             windSpeedInput = formatWindSpeedInput(stats.windSpeedMs, windSpeedUnitSetting)
+            windDirectionDeg = stats.windDirectionDeg
             notesInput = stats.notes ?: ""
         } else {
             val details = viewModel.getRunDetails(runId)
@@ -143,6 +149,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
             selectedWeather = WeatherCondition.fromNameOrNull(details?.weatherCondition)
             temperatureInput = formatTemperatureInput(details?.temperatureC, temperatureUnitSetting)
             windSpeedInput = formatWindSpeedInput(details?.windSpeedMs, windSpeedUnitSetting)
+            windDirectionDeg = details?.windDirectionDeg
             notesInput = details?.notes ?: ""
         }
     }
@@ -176,6 +183,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 weatherCondition = selectedWeather?.name,
                                 temperatureC = parseTemperatureToCelsius(temperatureInput, temperatureUnitSetting),
                                 windSpeedMs = parseWindSpeedToMs(windSpeedInput, windSpeedUnitSetting),
+                                windDirectionDeg = windDirectionDeg,
                                 notes = notesInput.trim().ifEmpty { null },
                             ))
                             actions.saveTracking()
@@ -761,6 +769,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 onTemperatureInputChange = { temperatureInput = it },
                                 windSpeedInput = windSpeedInput,
                                 onWindSpeedInputChange = { windSpeedInput = it },
+                                windDirectionDeg = windDirectionDeg,
+                                onWindDirectionDegChange = { windDirectionDeg = it },
                                 notesInput = notesInput,
                                 onNotesInputChange = { notesInput = it },
                                 temperatureUnit = temperatureUnitSetting,
@@ -772,6 +782,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                     selectedWeather = WeatherCondition.fromNameOrNull(run.weatherCondition)
                                     temperatureInput = formatTemperatureInput(run.temperatureC, temperatureUnitSetting)
                                     windSpeedInput = formatWindSpeedInput(run.windSpeedMs, windSpeedUnitSetting)
+                                    windDirectionDeg = run.windDirectionDeg
                                     notesInput = run.notes ?: ""
                                     isEditingWeatherNotes = false
                                 },
@@ -786,6 +797,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                                 weatherCondition = selectedWeather?.name,
                                                 temperatureC = parsedTemp,
                                                 windSpeedMs = parsedWind,
+                                                windDirectionDeg = windDirectionDeg,
                                                 notes = trimmedNotes,
                                             )
                                             val updatedRun = viewModel.getRunDetails(runId)
@@ -793,6 +805,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                             selectedWeather = WeatherCondition.fromNameOrNull(updatedRun?.weatherCondition)
                                             temperatureInput = formatTemperatureInput(updatedRun?.temperatureC, temperatureUnitSetting)
                                             windSpeedInput = formatWindSpeedInput(updatedRun?.windSpeedMs, windSpeedUnitSetting)
+                                            windDirectionDeg = updatedRun?.windDirectionDeg
                                             notesInput = updatedRun?.notes ?: ""
                                             isEditingWeatherNotes = false
                                         }

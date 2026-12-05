@@ -9,6 +9,12 @@
     <string name="notif_content_executing">実行中: %s</string>
     <string name="notif_content_current_state">現在の状態: %s</string>
     <string name="notif_channel_name">計測サービス</string>
+    <string name="notif_summary_channel_name">ワークアウト保存・エクスポート通知</string>
+    <string name="notif_workout_saved_title">ワークアウトを保存しました</string>
+    <string name="notif_offline_saved_title">オフライン記録を保存しました</string>
+    <string name="notif_offline_merged_title">オフラインデータを統合しました</string>
+    <string name="notif_summary_hc_synced">Health Connect連携済</string>
+    <string name="notif_summary_exported">%s出力済</string>
     <string name="share_gpx_chooser_title">ワークアウトファイルを共有</string>
     <string name="history_export_chooser_title">ワークアウトデータをエクスポート</string>
 

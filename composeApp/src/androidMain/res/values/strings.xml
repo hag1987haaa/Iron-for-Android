@@ -9,6 +9,12 @@
     <string name="notif_content_executing">Running: %s</string>
     <string name="notif_content_current_state">Current state: %s</string>
     <string name="notif_channel_name">Tracking Service</string>
+    <string name="notif_summary_channel_name">Workout Save &amp; Export</string>
+    <string name="notif_workout_saved_title">Workout Saved</string>
+    <string name="notif_offline_saved_title">Offline Workout Saved</string>
+    <string name="notif_offline_merged_title">Offline Data Merged</string>
+    <string name="notif_summary_hc_synced">Health Connect synced</string>
+    <string name="notif_summary_exported">Exported: %s</string>
     <string name="share_gpx_chooser_title">Share Workout File</string>
     <string name="history_export_chooser_title">Export Workout Data</string>
 

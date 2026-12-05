@@ -44,6 +44,7 @@ class PebbleCommandService : BasePebbleListenerService() {
         private const val KEY_PAN_DY = PebbleProtocolKeys.KEY_PAN_DY
         private const val KEY_COURSES_DATA = PebbleProtocolKeys.KEY_COURSES_DATA
         private const val KEY_TELEMETRY_BATCH = PebbleProtocolKeys.KEY_TELEMETRY_BATCH
+        private const val KEY_OFFLINE_SESSION = PebbleProtocolKeys.KEY_OFFLINE_SESSION
     }
 
     override fun onCreate() {
@@ -97,22 +98,46 @@ class PebbleCommandService : BasePebbleListenerService() {
             }
         }
 
+        // Offline Session Metadata (10030): optional envelope from newer watchapp for standalone offline workouts
+        val offlineSessionMeta = (data[KEY_OFFLINE_SESSION] as? PebbleDictionaryItem.Bytes)?.let { item ->
+            hag1987haaa.pebble.iron.domain.tracker.PebbleOfflineSessionDecoder.decode(item.value).also { decoded ->
+                if (decoded != null) {
+                    Log.i(
+                        "PebbleCommand",
+                        "Offline Session Meta: state=${decoded.sessionState}, type=${decoded.activityTypeId}, start=${decoded.startEpochSeconds}, end=${decoded.endEpochSeconds}, dur=${decoded.activeDurationSeconds}s, steps=${decoded.totalSteps}"
+                    )
+                } else {
+                    Log.w("PebbleCommand", "Failed to decode Offline Session Meta (${item.value.size} bytes)")
+                }
+            }
+        }
+
         // Telemetry Batch (10029): unified real-time + offline buffered HR & steps
+        var handledTelemetryBatch = false
         (data[KEY_TELEMETRY_BATCH] as? PebbleDictionaryItem.Bytes)?.let { item ->
             val batch = hag1987haaa.pebble.iron.domain.tracker.PebbleTelemetryBatchDecoder.decode(item.value)
             if (batch != null) {
+                handledTelemetryBatch = true
                 Log.i(
                     "PebbleCommand",
                     "Telemetry Batch: count=${batch.samples.size}, interval=${batch.intervalSeconds}s, live=${batch.isLive}, hasMore=${batch.hasMore}, persist=${batch.isFromPersist}"
                 )
                 val status = engine.statistics.value.status
                 if (status == RunStatus.IDLE || status == RunStatus.RESULT) {
-                    PebbleSavedRunBackfillManager.enqueue(applicationContext, batch)
+                    PebbleSavedRunBackfillManager.enqueue(applicationContext, batch, offlineSessionMeta)
                 } else {
                     engine.ingestPebbleTelemetryBatch(batch)
                 }
             } else {
                 Log.w("PebbleCommand", "Failed to decode Telemetry Batch (${item.value.size} bytes)")
+            }
+        }
+
+        // Standalone finished offline session metadata (e.g. 0-sample short workout)
+        if (!handledTelemetryBatch && offlineSessionMeta != null && offlineSessionMeta.isFinished) {
+            val status = engine.statistics.value.status
+            if (status == RunStatus.IDLE || status == RunStatus.RESULT) {
+                PebbleSavedRunBackfillManager.enqueueOfflineSession(applicationContext, offlineSessionMeta)
             }
         }
 

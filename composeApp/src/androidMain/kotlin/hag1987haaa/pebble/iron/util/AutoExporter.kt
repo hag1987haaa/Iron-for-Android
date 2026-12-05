@@ -14,7 +14,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 object AutoExporter {
-    suspend fun execute(context: Context, run: RunActivity) = withContext(Dispatchers.IO) {
+    suspend fun execute(context: Context, run: RunActivity): List<String> = withContext(Dispatchers.IO) {
+        val exportedFormats = mutableListOf<String>()
         // もしDBから読み込んだデータでなければ（routeが空など）、DBから最新版を取得し直す
         val finalRun = if (run.route.isEmpty() && run.id != 0L) {
             KmpDependencies.runRepository.getRunDetails(run.id) ?: run
@@ -26,34 +27,41 @@ object AutoExporter {
         
         if (settings.isAutoExportFitEnabled) {
             settings.autoExportFitUri?.let { uriString ->
-                exportFile(context, finalRun, "fit", uriString)
+                if (exportFile(context, finalRun, "fit", uriString)) {
+                    exportedFormats.add("FIT")
+                }
             }
         }
 
         if (settings.isAutoExportTcxEnabled) {
             settings.autoExportTcxUri?.let { uriString ->
-                exportFile(context, finalRun, "tcx", uriString)
+                if (exportFile(context, finalRun, "tcx", uriString)) {
+                    exportedFormats.add("TCX")
+                }
             }
         }
         
         if (settings.isAutoExportGpxEnabled) {
             if (finalRun.route.hasValidGpsRoute()) {
                 settings.autoExportGpxUri?.let { uriString ->
-                    exportFile(context, finalRun, "gpx", uriString)
+                    if (exportFile(context, finalRun, "gpx", uriString)) {
+                        exportedFormats.add("GPX")
+                    }
                 }
             } else {
                 Log.i("AutoExporter", "Skipping GPX auto-export for run ${finalRun.id}: no valid GPS route")
             }
         }
+        exportedFormats
     }
 
-    private fun exportFile(context: Context, run: RunActivity, format: String, folderUriString: String) {
+    private fun exportFile(context: Context, run: RunActivity, format: String, folderUriString: String): Boolean {
         try {
             val folderUri = Uri.parse(folderUriString)
             val rootFolder = DocumentFile.fromTreeUri(context, folderUri)
             if (rootFolder == null || !rootFolder.canWrite()) {
                 Log.e("AutoExporter", "Cannot write to folder: $folderUriString")
-                return
+                return false
             }
 
             // 1. 古いファイルの削除 (IDベース)
@@ -93,10 +101,11 @@ object AutoExporter {
                     os.write(bytes)
                 }
                 Log.i("AutoExporter", "Auto export successful: $fileName")
-                // 必要ならUIスレッドでToastを出すなどの処理
+                return true
             }
         } catch (e: Exception) {
             Log.e("AutoExporter", "Auto export failed ($format)", e)
         }
+        return false
     }
 }

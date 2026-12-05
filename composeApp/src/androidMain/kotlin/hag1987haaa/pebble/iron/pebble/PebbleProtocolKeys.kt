@@ -33,4 +33,5 @@ object PebbleProtocolKeys {
     const val KEY_COMPANION_TYPE = 10027u
     const val KEY_ACTIVITIES_DATA = 10028u
     const val KEY_TELEMETRY_BATCH = 10029u
+    const val KEY_OFFLINE_SESSION = 10030u
 }

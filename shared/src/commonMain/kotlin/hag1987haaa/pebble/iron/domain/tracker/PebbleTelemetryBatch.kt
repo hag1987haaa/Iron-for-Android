@@ -73,3 +73,66 @@ object PebbleTelemetryBatchDecoder {
         )
     }
 }
+
+data class PebbleOfflineSessionMeta(
+    val version: Int,
+    val sessionState: Int,
+    val activityTypeId: Int,
+    val flags: Int,
+    val startEpochSeconds: Long,
+    val endEpochSeconds: Long,
+    val activeDurationSeconds: Long,
+    val totalSteps: Int,
+    val avgHeartRate: Int?,
+    val maxHeartRate: Int?,
+) {
+    val isFinished: Boolean get() = sessionState == STATE_FINISHED
+    val hasTelemetrySamples: Boolean get() = (flags and FLAG_HAS_TELEMETRY) != 0
+
+    companion object {
+        const val VERSION = 1
+        const val PACKET_SIZE = 22
+        const val STATE_ACTIVE = 1
+        const val STATE_PAUSED = 2
+        const val STATE_FINISHED = 3
+        const val FLAG_HAS_TELEMETRY = 1 shl 0
+    }
+}
+
+object PebbleOfflineSessionDecoder {
+    private fun readUint32Le(bytes: ByteArray, offset: Int): Long {
+        return ((bytes[offset].toLong() and 0xFFL)) or
+            ((bytes[offset + 1].toLong() and 0xFFL) shl 8) or
+            ((bytes[offset + 2].toLong() and 0xFFL) shl 16) or
+            ((bytes[offset + 3].toLong() and 0xFFL) shl 24)
+    }
+
+    fun decode(bytes: ByteArray): PebbleOfflineSessionMeta? {
+        if (bytes.size < PebbleOfflineSessionMeta.PACKET_SIZE) return null
+        val version = bytes[0].toInt() and 0xFF
+        if (version != PebbleOfflineSessionMeta.VERSION) return null
+
+        val sessionState = bytes[1].toInt() and 0xFF
+        val activityTypeId = bytes[2].toInt() and 0xFF
+        val flags = bytes[3].toInt() and 0xFF
+        val startEpoch = readUint32Le(bytes, 4)
+        val endEpoch = readUint32Le(bytes, 8)
+        val activeDuration = readUint32Le(bytes, 12)
+        val totalSteps = readUint32Le(bytes, 16).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        val rawAvgHr = bytes[20].toInt() and 0xFF
+        val rawMaxHr = bytes[21].toInt() and 0xFF
+
+        return PebbleOfflineSessionMeta(
+            version = version,
+            sessionState = sessionState,
+            activityTypeId = activityTypeId,
+            flags = flags,
+            startEpochSeconds = startEpoch,
+            endEpochSeconds = endEpoch,
+            activeDurationSeconds = activeDuration,
+            totalSteps = totalSteps,
+            avgHeartRate = if (rawAvgHr in 30..250) rawAvgHr else null,
+            maxHeartRate = if (rawMaxHr in 30..250) rawMaxHr else null,
+        )
+    }
+}

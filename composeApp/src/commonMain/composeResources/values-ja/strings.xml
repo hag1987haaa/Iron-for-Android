@@ -454,6 +454,15 @@
     <string name="detail_weather_snowy">雪</string>
     <string name="detail_weather_temp_label">気温</string>
     <string name="detail_weather_wind_label">風速</string>
+    <string name="detail_weather_wind_direction_label">風向</string>
+    <string name="detail_wind_dir_n">北</string>
+    <string name="detail_wind_dir_ne">北東</string>
+    <string name="detail_wind_dir_e">東</string>
+    <string name="detail_wind_dir_se">南東</string>
+    <string name="detail_wind_dir_s">南</string>
+    <string name="detail_wind_dir_sw">南西</string>
+    <string name="detail_wind_dir_w">西</string>
+    <string name="detail_wind_dir_nw">北西</string>
     <string name="detail_wind_calm">弱い</string>
     <string name="detail_wind_moderate">普通</string>
     <string name="detail_wind_strong">強い</string>

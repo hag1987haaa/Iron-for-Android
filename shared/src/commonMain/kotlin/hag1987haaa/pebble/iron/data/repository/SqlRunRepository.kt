@@ -65,6 +65,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 weatherCondition = run.weatherCondition,
                 temperatureC = run.temperatureC,
                 windSpeedMs = run.windSpeedMs,
+                windDirectionDeg = run.windDirectionDeg?.toLong(),
                 notes = run.notes,
                 id = runId,
             )
@@ -115,6 +116,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                             weatherCondition = entity.weatherCondition,
                             temperatureC = entity.temperatureC,
                             windSpeedMs = entity.windSpeedMs,
+                            windDirectionDeg = entity.windDirectionDeg?.toInt(),
                             notes = entity.notes,
                         )
                     } catch (_: Exception) {
@@ -168,6 +170,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 weatherCondition = runEntity.weatherCondition,
                 temperatureC = runEntity.temperatureC,
                 windSpeedMs = runEntity.windSpeedMs,
+                windDirectionDeg = runEntity.windDirectionDeg?.toInt(),
                 notes = runEntity.notes,
                 route = locations,
             )
@@ -224,6 +227,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                     weatherCondition = run.weatherCondition,
                     temperatureC = run.temperatureC,
                     windSpeedMs = run.windSpeedMs,
+                    windDirectionDeg = run.windDirectionDeg?.toLong(),
                     notes = run.notes,
                     id = runId,
                 )
@@ -276,6 +280,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
             weatherCondition = runEntity.weatherCondition,
             temperatureC = runEntity.temperatureC,
             windSpeedMs = runEntity.windSpeedMs,
+            windDirectionDeg = runEntity.windDirectionDeg?.toInt(),
             notes = runEntity.notes,
             route = locations,
         )
@@ -297,12 +302,14 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
         weatherCondition: String?,
         temperatureC: Double?,
         windSpeedMs: Double?,
+        windDirectionDeg: Int?,
         notes: String?,
     ) = withContext(Dispatchers.IO) {
         queries.updateRunWeatherAndNotes(
             weatherCondition = weatherCondition,
             temperatureC = temperatureC,
             windSpeedMs = windSpeedMs,
+            windDirectionDeg = windDirectionDeg?.toLong(),
             notes = notes,
             id = runId,
         )
@@ -376,6 +383,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 weatherCondition = run.weatherCondition,
                 temperatureC = run.temperatureC,
                 windSpeedMs = run.windSpeedMs,
+                windDirectionDeg = run.windDirectionDeg?.toLong(),
                 notes = run.notes,
                 id = run.id,
             )

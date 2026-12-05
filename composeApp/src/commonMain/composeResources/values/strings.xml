@@ -454,6 +454,15 @@
     <string name="detail_weather_snowy">Snowy</string>
     <string name="detail_weather_temp_label">Temperature</string>
     <string name="detail_weather_wind_label">Wind Speed</string>
+    <string name="detail_weather_wind_direction_label">Wind Direction</string>
+    <string name="detail_wind_dir_n">N</string>
+    <string name="detail_wind_dir_ne">NE</string>
+    <string name="detail_wind_dir_e">E</string>
+    <string name="detail_wind_dir_se">SE</string>
+    <string name="detail_wind_dir_s">S</string>
+    <string name="detail_wind_dir_sw">SW</string>
+    <string name="detail_wind_dir_w">W</string>
+    <string name="detail_wind_dir_nw">NW</string>
     <string name="detail_wind_calm">Calm</string>
     <string name="detail_wind_moderate">Moderate</string>
     <string name="detail_wind_strong">Strong</string>
