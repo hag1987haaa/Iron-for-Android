@@ -365,7 +365,7 @@
     <string name="settings_hr_interval_30s">30 seconds</string>
     <string name="settings_hr_interval_1m">1 minute</string>
     <string name="settings_hr_interval_5m">5 minutes</string>
-    <string name="settings_hr_desc">Note: Only for models with heart rate monitors (Pebble 2 HR / Time 2).\n\n- Stable Mode: Uses optimized values from PebbleOS. Reliable but with slight lag.\n- Fast Mode: Uses raw sensor data with 5-second smoothing on Android. Highly responsive but more sensitive to fit and movement noise.</string>
+    <string name="settings_hr_desc">Note: Only for models with heart rate monitors (Pebble 2 HR / Time 2).\n\n- Stable Mode: Uses optimized values from PebbleOS. Reliable but with slight lag.\n- Fast Mode: Uses raw sensor data with 5-second smoothing on Android. Highly responsive but more sensitive to fit and movement noise.\n- Offline Mode: Automatically uses the last setting synced from Android, and restores PebbleOS default sampling when paused or finished.</string>
     <string name="settings_auto_export_folder_open">Open Folder</string>
 
     <string name="ok_button">OK</string>
