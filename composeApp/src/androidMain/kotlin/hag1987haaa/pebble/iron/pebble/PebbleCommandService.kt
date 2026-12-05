@@ -142,6 +142,40 @@ class PebbleCommandService : BasePebbleListenerService() {
             }
         }
 
+        // Mid-workout offline attach probe (ACTIVE/PAUSED): wake TrackingService and attach mid-session
+        if (offlineSessionMeta != null && !offlineSessionMeta.isFinished &&
+            (offlineSessionMeta.sessionState == hag1987haaa.pebble.iron.domain.tracker.PebbleOfflineSessionMeta.STATE_ACTIVE ||
+                offlineSessionMeta.sessionState == hag1987haaa.pebble.iron.domain.tracker.PebbleOfflineSessionMeta.STATE_PAUSED)
+        ) {
+            val status = engine.statistics.value.status
+            if (status == RunStatus.IDLE || status == RunStatus.RESULT) {
+                val attachIntent = Intent(this, hag1987haaa.pebble.iron.service.TrackingService::class.java).apply {
+                    action = "ATTACH_OFFLINE"
+                    putExtra("activity_type_id", offlineSessionMeta.activityTypeId)
+                    putExtra("start_epoch_sec", offlineSessionMeta.startEpochSeconds)
+                    putExtra("active_duration_sec", offlineSessionMeta.activeDurationSeconds)
+                    putExtra(
+                        "is_paused",
+                        offlineSessionMeta.sessionState == hag1987haaa.pebble.iron.domain.tracker.PebbleOfflineSessionMeta.STATE_PAUSED
+                    )
+                    putExtra("total_steps", offlineSessionMeta.totalSteps)
+                }
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        startForegroundService(attachIntent)
+                    } else {
+                        startService(attachIntent)
+                    }
+                } catch (e: Exception) {
+                    Log.w("PebbleCommand", "Failed to start TrackingService for ATTACH_OFFLINE; posting fallback notification", e)
+                    val fallbackType = WorkoutTypeRegistry.findById(offlineSessionMeta.activityTypeId)?.baseActivityType
+                        ?: ActivityType.entries.getOrNull(offlineSessionMeta.activityTypeId)
+                        ?: ActivityType.RUNNING
+                    hag1987haaa.pebble.iron.util.WorkoutNotificationHelper.notifyTapToEnableGps(applicationContext, fallbackType)
+                }
+            }
+        }
+
         // Heart Rate (10007 or 100) - legacy compatibility
         (data[KEY_HR] ?: data[100u])?.let { parsePebbleItemToInt(it) }?.let { hr ->
             Log.i("PebbleCommand", "Data: Heart Rate ($hr)")

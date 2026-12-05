@@ -528,6 +528,58 @@ class RunTrackerEngine(
         startTimer()
     }
 
+    /**
+     * Attaches Android to an already-running offline Pebble workout mid-session when Bluetooth
+     * reconnects. Preserves the watch's startTime, elapsed active seconds, and activityType,
+     * starts GPS tracking immediately if the workout uses GPS, and notifies Pebble so it can
+     * hand over control and flush its first-half telemetry buffer into this active session.
+     */
+    fun attachFromOfflineWatch(
+        activityType: ActivityType,
+        startEpochSeconds: Long,
+        activeDurationSeconds: Long,
+        isPaused: Boolean,
+        initialSteps: Int,
+    ) {
+        val currentStatus = _statistics.value.status
+        if (currentStatus != RunStatus.IDLE && currentStatus != RunStatus.RESULT) {
+            return
+        }
+
+        clearWorkoutData()
+        startSmartAutoConnect()
+
+        val startInstant = if (startEpochSeconds > 0L) {
+            Instant.fromEpochSeconds(startEpochSeconds)
+        } else {
+            Clock.System.now()
+        }
+        val targetStatus = if (isPaused) RunStatus.PAUSED else RunStatus.ACTIVE
+        val usesGps = WorkoutTypeRegistry.getDefinition(activityType).usesGps
+
+        _statistics.update {
+            RunStatistics(
+                activityType = activityType,
+                startTime = startInstant,
+                totalSeconds = activeDurationSeconds.coerceAtLeast(0L),
+                steps = initialSteps.coerceAtLeast(0),
+                status = targetStatus,
+            )
+        }
+        RunState.updateStats(_statistics.value)
+        RunState.setStatus(targetStatus)
+
+        if (usesGps) {
+            trackingJob = locationTracker.startTracking().onEach { handleNewLocation(it) }.launchIn(scope)
+        }
+        if (!isPaused) {
+            startTimer()
+        }
+
+        pebbleMessenger?.sendState(targetStatus, _statistics.value)
+        pebbleMessenger?.sendGraphData(_statistics.value)
+    }
+
     fun pause() {
         timerJob?.cancel(); timerJob = null
 

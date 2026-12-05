@@ -128,16 +128,33 @@ class TrackingService : Service() {
 
         // 終了・保存系以外のコマンドでは、GPS開始前に確実に即座にフォアグラウンド昇格 (startForeground) を完了させる
         // これにより、画面OFF時でも Android 14 の While-in-use 位置情報制限に引っかかることなく即座に GPS サーチが開始される
+        var foregroundPromoted = isForegroundActive
         if (action != "SAVE" && action != "SAVE_TO_RESULT" && action != "STOP" && action != "RESET") {
             val initialStatusName = when (action) {
                 "PREPARE" -> getString(R.string.status_preparing)
                 "START" -> getString(R.string.status_active)
+                "ATTACH_OFFLINE" -> {
+                    val paused = intent.getBooleanExtra("is_paused", false)
+                    if (paused) getString(R.string.status_paused) else getString(R.string.status_active)
+                }
                 "PAUSE" -> getString(R.string.status_paused)
                 "RESUME" -> getString(R.string.status_active)
                 else -> getString(R.string.app_name)
             }
-            updateNotification(getString(R.string.notif_content_current_state, initialStatusName), forceOngoing = true)
-            vibrateDevice()
+            val attachTypeId = if (action == "ATTACH_OFFLINE") intent.getIntExtra("activity_type_id", -1) else -1
+            val overrideUsesGps = if (attachTypeId >= 0) {
+                hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry.findById(attachTypeId)?.usesGps
+            } else {
+                null
+            }
+            foregroundPromoted = updateNotification(
+                content = getString(R.string.notif_content_current_state, initialStatusName),
+                forceOngoing = true,
+                overrideUsesGps = overrideUsesGps,
+            )
+            if (action != "ATTACH_OFFLINE") {
+                vibrateDevice()
+            }
         }
 
         val engine = KmpDependencies.trackerEngine
@@ -153,6 +170,32 @@ class TrackingService : Service() {
                     engine.start()
                 } else if (currentStatus == RunStatus.READY || currentStatus == RunStatus.PREPARING) {
                     engine.start()
+                }
+            }
+            "ATTACH_OFFLINE" -> {
+                val typeId = intent.getIntExtra("activity_type_id", 0)
+                val activityType = hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry.findById(typeId)?.baseActivityType
+                    ?: hag1987haaa.pebble.iron.domain.model.ActivityType.entries.getOrNull(typeId)
+                    ?: hag1987haaa.pebble.iron.domain.model.ActivityType.RUNNING
+                if (!foregroundPromoted) {
+                    // Android 14+ blocked background FGS promotion: notify user to tap & enable GPS;
+                    // do NOT attach engine so Pebble continues recording offline safely.
+                    Log.w("TrackingService", "ATTACH_OFFLINE: foreground promotion blocked by OS; posting fallback notification")
+                    WorkoutNotificationHelper.notifyTapToEnableGps(applicationContext, activityType)
+                    stopSelf()
+                } else if (currentStatus == RunStatus.IDLE || currentStatus == RunStatus.RESULT) {
+                    val startEpoch = intent.getLongExtra("start_epoch_sec", 0L)
+                    val activeDuration = intent.getLongExtra("active_duration_sec", 0L)
+                    val isPaused = intent.getBooleanExtra("is_paused", false)
+                    val totalSteps = intent.getIntExtra("total_steps", 0)
+                    Log.i("TrackingService", "ATTACH_OFFLINE: attaching mid-workout type=$activityType start=$startEpoch dur=${activeDuration}s paused=$isPaused steps=$totalSteps")
+                    engine.attachFromOfflineWatch(
+                        activityType = activityType,
+                        startEpochSeconds = startEpoch,
+                        activeDurationSeconds = activeDuration,
+                        isPaused = isPaused,
+                        initialSteps = totalSteps,
+                    )
                 }
             }
             "PAUSE" -> {
@@ -393,7 +436,11 @@ class TrackingService : Service() {
         }
     }
 
-    private fun updateNotification(content: String, forceOngoing: Boolean = false) {
+    private fun updateNotification(
+        content: String,
+        forceOngoing: Boolean = false,
+        overrideUsesGps: Boolean? = null,
+    ): Boolean {
         val channelId = "tracking_channel"
         val manager = getSystemService(NotificationManager::class.java)
         // 重要度を少し上げて、OSに無視されないようにする
@@ -403,7 +450,7 @@ class TrackingService : Service() {
         // アイドルや終了状態なら、通知を更新しようとせず、速やかにフォアグラウンドから抜ける準備をする
         // ただし forceOngoing (起動直後の即時フォアグラウンド昇格) の場合はガードをスキップして確実に startForeground を実行する
         if (!forceOngoing && (status == RunStatus.IDLE || status == RunStatus.RESULT)) {
-            return
+            return isForegroundActive
         }
 
         val title = when(status) {
@@ -429,23 +476,28 @@ class TrackingService : Service() {
             .build()
 
         if (!isForegroundActive) {
+            val usesGps = overrideUsesGps ?: hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
+                .getDefinition(RunState.currentStats.value.activityType).usesGps
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    startForeground(
-                        1, 
-                        notification, 
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or 
+                    val fgsType = if (usesGps) {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                    } else {
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-                    )
+                    }
+                    startForeground(1, notification, fgsType)
                 } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
                 } else {
                     startForeground(1, notification)
                 }
                 isForegroundActive = true
-                Log.d("TrackingService", "Service successfully promoted to foreground")
+                Log.d("TrackingService", "Service successfully promoted to foreground (usesGps=$usesGps)")
+                return true
             } catch (e: Exception) {
-                Log.e("TrackingService", "Failed to start foreground", e)
+                Log.e("TrackingService", "Failed to start foreground (usesGps=$usesGps)", e)
+                return false
             }
         } else {
             try {
@@ -453,6 +505,7 @@ class TrackingService : Service() {
             } catch (e: Exception) {
                 Log.e("TrackingService", "Failed to update notification via notify()", e)
             }
+            return true
         }
     }
 
