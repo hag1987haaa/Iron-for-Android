@@ -76,7 +76,7 @@ object WorkoutNotificationHelper {
             )
 
             val notification = NotificationCompat.Builder(appContext, SUMMARY_CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                .setSmallIcon(R.drawable.ic_stat_iron)
                 .setContentTitle(title)
                 .setContentText(contentText)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
@@ -120,7 +120,7 @@ object WorkoutNotificationHelper {
             )
 
             val notification = NotificationCompat.Builder(appContext, SUMMARY_CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                .setSmallIcon(R.drawable.ic_stat_iron)
                 .setContentTitle(appContext.getString(R.string.notif_tap_enable_gps_title))
                 .setContentText(appContext.getString(R.string.notif_tap_enable_gps_body, label))
                 .setAutoCancel(true)

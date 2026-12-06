@@ -466,7 +466,7 @@ class TrackingService : Service() {
         val notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle(title)
             .setContentText(content)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_stat_iron)
             .setOngoing(isOngoing)
             .setOnlyAlertOnce(true) // 重要：更新時に音やバイブを鳴らさない（Pebbleへの通知飛びを防ぐ）
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
