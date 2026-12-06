@@ -48,9 +48,13 @@ class SensorViewModel(
         bleScanner.startScan("0000180d-0000-1000-8000-00805f9b34fb")
     }
 
-    fun startFitnessScan() {
+    fun startFitnessScan(includeAllNamedDevices: Boolean = false) {
         stopScan()
-        bleScanner.startScan() // 全スポーツセンサーUUIDでスキャン
+        if (includeAllNamedDevices) {
+            bleScanner.startScanAll() // UUID非公開センサーも含め名前付きBLE機器を広くスキャン
+        } else {
+            bleScanner.startScan() // 全スポーツセンサーUUIDでスキャン
+        }
     }
 
     fun stopScan() {

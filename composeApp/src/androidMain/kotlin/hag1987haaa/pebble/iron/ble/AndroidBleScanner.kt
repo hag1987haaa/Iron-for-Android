@@ -25,6 +25,8 @@ class AndroidBleScanner(private val context: Context) : BleScanner {
     private val _isScanning = MutableStateFlow(false)
     override val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
 
+    private var scanAllNamedMode: Boolean = false
+
     private val scanCallback = object : ScanCallback() {
         @SuppressLint("MissingPermission")
         override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -37,6 +39,12 @@ class AndroidBleScanner(private val context: Context) : BleScanner {
                     result.scanRecord?.deviceName
                 }
 
+                // In broad scan mode, skip completely anonymous beacons (no name and no fitness UUID)
+                val hasFitnessUuid = uuids.any { u -> DEFAULT_FITNESS_SERVICE_UUIDS.any { it.equals(u, ignoreCase = true) } }
+                if (scanAllNamedMode && devName.isNullOrBlank() && !hasFitnessUuid) {
+                    return
+                }
+
                 val bleDevice = BleDevice(
                     name = devName,
                     address = device.address,
@@ -47,14 +55,24 @@ class AndroidBleScanner(private val context: Context) : BleScanner {
                 val currentList = _foundDevices.value
                 val existingIndex = currentList.indexOfFirst { it.address == bleDevice.address }
                 if (existingIndex < 0) {
-                    _foundDevices.value = currentList + bleDevice
-                    Log.d("AndroidBleScanner", "Found device: ${bleDevice.name} (${bleDevice.address}), uuids=$uuids")
+                    val updated = (currentList + bleDevice).sortedWith(
+                        compareByDescending<BleDevice> { d ->
+                            d.serviceUuids.any { u -> DEFAULT_FITNESS_SERVICE_UUIDS.any { it.equals(u, ignoreCase = true) } }
+                        }.thenByDescending { it.rssi }
+                    )
+                    _foundDevices.value = updated
+                    Log.d("AndroidBleScanner", "Found device: ${bleDevice.name} (${bleDevice.address}), rssi=${bleDevice.rssi}, uuids=$uuids")
                 } else {
-                    // UUID情報が新たに取得できた場合などは更新
+                    // UUID情報やデバイス名が新たに取得できた場合などは更新
                     val existing = currentList[existingIndex]
-                    if (existing.serviceUuids.isEmpty() && uuids.isNotEmpty()) {
+                    if ((existing.serviceUuids.isEmpty() && uuids.isNotEmpty()) ||
+                        (existing.name.isNullOrBlank() && !devName.isNullOrBlank())
+                    ) {
                         val updatedList = currentList.toMutableList()
-                        updatedList[existingIndex] = bleDevice
+                        updatedList[existingIndex] = bleDevice.copy(
+                            name = devName ?: existing.name,
+                            serviceUuids = if (uuids.isNotEmpty()) uuids else existing.serviceUuids
+                        )
                         _foundDevices.value = updatedList
                     }
                 }
@@ -74,14 +92,26 @@ class AndroidBleScanner(private val context: Context) : BleScanner {
     }
 
     override fun startScan() {
-        startScan(DEFAULT_FITNESS_SERVICE_UUIDS)
+        scanAllNamedMode = false
+        startScanInternal(DEFAULT_FITNESS_SERVICE_UUIDS)
     }
 
     override fun startScan(serviceUuid: String) {
-        startScan(listOf(serviceUuid))
+        scanAllNamedMode = false
+        startScanInternal(listOf(serviceUuid))
     }
 
     override fun startScan(serviceUuids: List<String>) {
+        scanAllNamedMode = serviceUuids.isEmpty()
+        startScanInternal(serviceUuids)
+    }
+
+    override fun startScanAll() {
+        scanAllNamedMode = true
+        startScanInternal(emptyList())
+    }
+
+    private fun startScanInternal(serviceUuids: List<String>) {
         if (_isScanning.value) {
             stopScan()
         }
@@ -89,15 +119,14 @@ class AndroidBleScanner(private val context: Context) : BleScanner {
         _foundDevices.value = emptyList()
         
         val settings = ScanSettings.Builder()
-            .setLegacy(true)
+            .setLegacy(false) // Receive both Legacy and Bluetooth 5.0+ Extended Advertising
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .setReportDelay(0)
             .setUseHardwareBatchingIfSupported(true)
             .build()
             
         val filters = mutableListOf<ScanFilter>()
-        val targetUuids = if (serviceUuids.isNotEmpty()) serviceUuids else DEFAULT_FITNESS_SERVICE_UUIDS
-        for (uuidStr in targetUuids) {
+        for (uuidStr in serviceUuids) {
             try {
                 filters.add(ScanFilter.Builder().setServiceUuid(ParcelUuid.fromString(uuidStr)).build())
             } catch (e: Exception) {
@@ -108,7 +137,7 @@ class AndroidBleScanner(private val context: Context) : BleScanner {
         try {
             scanner.startScan(filters, settings, scanCallback)
             _isScanning.value = true
-            Log.i("AndroidBleScanner", "Scan started with ${filters.size} filters")
+            Log.i("AndroidBleScanner", "Scan started with ${filters.size} filters (scanAllNamedMode=$scanAllNamedMode)")
         } catch (e: Exception) {
             Log.e("AndroidBleScanner", "Failed to start scan", e)
         }

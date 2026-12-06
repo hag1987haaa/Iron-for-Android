@@ -180,23 +180,46 @@ fun SensorsSettingsTab(settingsViewModel: SettingsViewModel, actions: AppActions
 
         // --- 2. スキャン操作バー ---
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(text = "Manage Sensors", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                if (isScanning) {
-                    TextButton(onClick = { sensorViewModel.stopScan() }) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Stop Scan")
+            var showAllBleDevices by remember { mutableStateOf(false) }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(text = "Manage Sensors", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                    if (isScanning) {
+                        TextButton(onClick = { sensorViewModel.stopScan() }) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Stop Scan")
+                        }
+                    } else {
+                        Button(
+                            onClick = { sensorViewModel.startFitnessScan(includeAllNamedDevices = showAllBleDevices) },
+                            enabled = isBleHrEnabled || isBleCscEnabled || isBlePowerEnabled
+                        ) {
+                            Icon(Icons.Default.BluetoothSearching, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Scan Sensors")
+                        }
                     }
-                } else {
-                    Button(
-                        onClick = { sensorViewModel.startFitnessScan() },
-                        enabled = isBleHrEnabled || isBleCscEnabled || isBlePowerEnabled
-                    ) {
-                        Icon(Icons.Default.BluetoothSearching, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Scan Sensors")
-                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(Res.string.settings_ble_show_all_devices),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = showAllBleDevices,
+                        onCheckedChange = { checked ->
+                            showAllBleDevices = checked
+                            if (isScanning) {
+                                sensorViewModel.startFitnessScan(includeAllNamedDevices = checked)
+                            }
+                        }
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))

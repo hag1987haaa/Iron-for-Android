@@ -497,4 +497,5 @@
     <string name="settings_unit_wind_label">Wind Speed</string>
     <string name="watch_battery_low_title">Watch battery low: %1$d%</string>
     <string name="watch_battery_low_desc">Heart rate can stop during your workout if the watch runs flat. Charge it first if you can.</string>
+    <string name="settings_ble_show_all_devices">Show all BLE devices (if sensor not found)</string>
 </resources>

@@ -9,5 +9,6 @@ interface BleScanner {
     fun startScan()
     fun startScan(serviceUuid: String)
     fun startScan(serviceUuids: List<String>)
+    fun startScanAll() { startScan(emptyList()) }
     fun stopScan()
 }
