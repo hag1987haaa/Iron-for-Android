@@ -47,6 +47,10 @@ class AndroidBlePowerManager(private val context: Context) : BlePowerManager {
         override fun onDeviceFailedToConnect(device: BluetoothDevice, reason: Int) {
             _isConnected.value = false
             _isDataActive.value = false
+            if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
+                handleUnsupportedDevice(device.address)
+                return
+            }
             if (currentDeviceAddress != null) {
                 Log.i("BlePower", "Direct connect failed (sensor might be OFF), waiting with autoConnect...")
                 connectInternal(currentDeviceAddress!!, useAutoConnect = true)
@@ -62,9 +66,37 @@ class AndroidBlePowerManager(private val context: Context) : BlePowerManager {
             _isDataActive.value = false
             resetValues()
 
+            if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
+                handleUnsupportedDevice(device.address)
+                return
+            }
             if (reason != ConnectionObserver.REASON_SUCCESS && currentDeviceAddress != null) {
                 connectInternal(currentDeviceAddress!!, useAutoConnect = true)
             }
+        }
+    }
+
+    private fun handleUnsupportedDevice(address: String) {
+        Log.w("BlePower", "Device $address does not support Cycling Power Service (0x1818); closing and removing registration")
+        close()
+        val settings = hag1987haaa.pebble.iron.KmpDependencies.appSettings
+        settings.registeredBlePowerDevices = settings.registeredBlePowerDevices.filter { !it.startsWith(address) }
+        if (settings.preferredBlePowerAddress == address) settings.preferredBlePowerAddress = null
+        if (settings.blePowerDeviceAddress == address) {
+            settings.blePowerDeviceAddress = null
+            settings.blePowerDeviceName = null
+        }
+        settings.save()
+        hag1987haaa.pebble.iron.domain.ble.BleUnsupportedDeviceNotifier.notify(
+            hag1987haaa.pebble.iron.domain.ble.BleSensorType.CYCLING_POWER,
+            address,
+        )
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(
+                context.applicationContext,
+                context.getString(hag1987haaa.pebble.iron.R.string.ble_unsupported_device_removed),
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
         }
     }
 

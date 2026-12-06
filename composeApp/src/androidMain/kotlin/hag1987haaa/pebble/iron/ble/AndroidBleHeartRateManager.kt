@@ -43,6 +43,10 @@ class AndroidBleHeartRateManager(private val context: Context) : BleHeartRateMan
         override fun onDeviceFailedToConnect(device: BluetoothDevice, reason: Int) {
             _isConnected.value = false
             _isDataActive.value = false
+            if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
+                handleUnsupportedDevice(device.address)
+                return
+            }
             // 電源が入っていない等の初期接続失敗時は、OSレベルのautoConnectによる待機へ移行
             if (currentDeviceAddress != null) {
                 Log.i("BleHR", "Direct connect failed (sensor might be OFF), waiting with autoConnect...")
@@ -60,9 +64,37 @@ class AndroidBleHeartRateManager(private val context: Context) : BleHeartRateMan
             _heartRateBpm.value = 0
             stagnationCount = 0
 
+            if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
+                handleUnsupportedDevice(device.address)
+                return
+            }
             if (reason != ConnectionObserver.REASON_SUCCESS && currentDeviceAddress != null) {
                 connectInternal(currentDeviceAddress!!, useAutoConnect = true)
             }
+        }
+    }
+
+    private fun handleUnsupportedDevice(address: String) {
+        Log.w("BleHR", "Device $address does not support Heart Rate Service (0x180D); closing and removing registration")
+        close()
+        val settings = hag1987haaa.pebble.iron.KmpDependencies.appSettings
+        settings.registeredBleHrDevices = settings.registeredBleHrDevices.filter { !it.startsWith(address) }
+        if (settings.preferredBleHrAddress == address) settings.preferredBleHrAddress = null
+        if (settings.bleHeartRateDeviceAddress == address) {
+            settings.bleHeartRateDeviceAddress = null
+            settings.bleHeartRateDeviceName = null
+        }
+        settings.save()
+        hag1987haaa.pebble.iron.domain.ble.BleUnsupportedDeviceNotifier.notify(
+            hag1987haaa.pebble.iron.domain.ble.BleSensorType.HEART_RATE,
+            address,
+        )
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(
+                context.applicationContext,
+                context.getString(hag1987haaa.pebble.iron.R.string.ble_unsupported_device_removed),
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
         }
     }
 

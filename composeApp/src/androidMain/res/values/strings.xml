@@ -17,6 +17,7 @@
     <string name="notif_summary_exported">Exported: %s</string>
     <string name="notif_tap_enable_gps_title">Offline Workout Active</string>
     <string name="notif_tap_enable_gps_body">Tap to open Iron and enable GPS tracking for %s.</string>
+    <string name="ble_unsupported_device_removed">Unsupported device — registration removed</string>
     <string name="share_gpx_chooser_title">Share Workout File</string>
     <string name="history_export_chooser_title">Export Workout Data</string>
 

@@ -62,6 +62,10 @@ class AndroidBleCscManager(private val context: Context) : BleCscManager {
         override fun onDeviceFailedToConnect(device: BluetoothDevice, reason: Int) {
             _isConnected.value = false
             _isDataActive.value = false
+            if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
+                handleUnsupportedDevice(device.address)
+                return
+            }
             if (currentDeviceAddress != null) {
                 Log.i("BleCSC", "Direct connect failed (sensor might be OFF), waiting with autoConnect...")
                 connectInternal(currentDeviceAddress!!, useAutoConnect = true)
@@ -77,9 +81,37 @@ class AndroidBleCscManager(private val context: Context) : BleCscManager {
             _isDataActive.value = false
             resetValues()
 
+            if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
+                handleUnsupportedDevice(device.address)
+                return
+            }
             if (reason != ConnectionObserver.REASON_SUCCESS && currentDeviceAddress != null) {
                 connectInternal(currentDeviceAddress!!, useAutoConnect = true)
             }
+        }
+    }
+
+    private fun handleUnsupportedDevice(address: String) {
+        Log.w("BleCSC", "Device $address does not support CSC Service (0x1816); closing and removing registration")
+        close()
+        val settings = hag1987haaa.pebble.iron.KmpDependencies.appSettings
+        settings.registeredBleCscDevices = settings.registeredBleCscDevices.filter { !it.startsWith(address) }
+        if (settings.preferredBleCscAddress == address) settings.preferredBleCscAddress = null
+        if (settings.bleCscDeviceAddress == address) {
+            settings.bleCscDeviceAddress = null
+            settings.bleCscDeviceName = null
+        }
+        settings.save()
+        hag1987haaa.pebble.iron.domain.ble.BleUnsupportedDeviceNotifier.notify(
+            hag1987haaa.pebble.iron.domain.ble.BleSensorType.CSC,
+            address,
+        )
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(
+                context.applicationContext,
+                context.getString(hag1987haaa.pebble.iron.R.string.ble_unsupported_device_removed),
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
         }
     }
 

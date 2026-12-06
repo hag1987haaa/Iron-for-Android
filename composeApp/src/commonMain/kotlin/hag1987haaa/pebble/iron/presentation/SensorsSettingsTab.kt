@@ -60,6 +60,17 @@ fun SensorsSettingsTab(settingsViewModel: SettingsViewModel, actions: AppActions
     var showWheelCircDialog by remember { mutableStateOf(false) }
     var showAllBleDevices by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) {
+        hag1987haaa.pebble.iron.domain.ble.BleUnsupportedDeviceNotifier.events.collect { ev ->
+            when (ev.sensorType) {
+                BleSensorType.HEART_RATE -> settingsViewModel.removeRegisteredBleHrDevice(ev.address)
+                BleSensorType.CSC -> settingsViewModel.removeRegisteredBleCscDevice(ev.address)
+                BleSensorType.CYCLING_POWER -> settingsViewModel.removeRegisteredBlePowerDevice(ev.address)
+                else -> {}
+            }
+        }
+    }
+
     val registerDeviceWithType: (BleDevice, BleSensorType) -> Unit = { device, type ->
         sensorViewModel.stopScan()
         when (type) {
