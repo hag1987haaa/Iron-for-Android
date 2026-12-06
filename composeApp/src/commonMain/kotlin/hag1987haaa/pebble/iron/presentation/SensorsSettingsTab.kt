@@ -58,6 +58,7 @@ fun SensorsSettingsTab(settingsViewModel: SettingsViewModel, actions: AppActions
 
     var selectedDeviceForRegistration by remember { mutableStateOf<BleDevice?>(null) }
     var showWheelCircDialog by remember { mutableStateOf(false) }
+    var showAllBleDevices by remember { mutableStateOf(false) }
 
     val registerDeviceWithType: (BleDevice, BleSensorType) -> Unit = { device, type ->
         sensorViewModel.stopScan()
@@ -180,7 +181,6 @@ fun SensorsSettingsTab(settingsViewModel: SettingsViewModel, actions: AppActions
 
         // --- 2. スキャン操作バー ---
         item {
-            var showAllBleDevices by remember { mutableStateOf(false) }
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(text = "Manage Sensors", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
