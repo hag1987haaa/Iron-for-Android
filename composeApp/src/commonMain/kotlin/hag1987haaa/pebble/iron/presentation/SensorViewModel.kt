@@ -48,13 +48,11 @@ class SensorViewModel(
         bleScanner.startScan("0000180d-0000-1000-8000-00805f9b34fb")
     }
 
-    fun startFitnessScan(includeAllNamedDevices: Boolean = false) {
+    fun startFitnessScan() {
         stopScan()
-        if (includeAllNamedDevices) {
-            bleScanner.startScanAll() // UUID非公開センサーも含め名前付きBLE機器を広くスキャン
-        } else {
-            bleScanner.startScan() // 全スポーツセンサーUUIDでスキャン
-        }
+        // OS側のスキャン回数制限（30秒5回）を避けるため、常に1回の広域スキャンを実行し、
+        // 「すべてのBLE機器を表示」トグルはUI側のフィルタ切替のみで即時反映させる。
+        bleScanner.startScanAll()
     }
 
     fun stopScan() {

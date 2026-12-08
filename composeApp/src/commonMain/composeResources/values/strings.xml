@@ -313,6 +313,7 @@
     <string name="settings_mid_item_cal">Calories Burned</string>
     <string name="settings_mid_item_avg_pace">Average Pace (Overall)</string>
     <string name="settings_mid_item_speed">Current Speed</string>
+    <string name="settings_mid_item_avg_speed">Average Speed (Overall)</string>
     <string name="settings_mid_item_clock">Current Clock</string>
     <string name="settings_mid_item_gain">Elevation Gain</string>
     <string name="settings_mid_item_cadence">Cadence (SPM / RPM)</string>

@@ -334,7 +334,7 @@ class AppSettings {
 
     /**
      * 中段表示（Mid Data）の設定
-     * 0: Pace, 1: Distance, 2: Steps, 3: Altitude, 4: HR, 5: Calories, 7: Avg Pace, 8: Speed, 9: Clock, 10: Gain, 11: Cadence, 99: Cockpit
+     * 0: Pace, 1: Distance, 2: Steps, 3: Altitude, 4: HR, 5: Calories, 7: Avg Pace, 8: Current Speed, 9: Clock, 10: Gain, 11: Cadence, 25: Avg Speed, 99: Cockpit
      */
     companion object {
         fun getDefaultMidTypes(activityType: ActivityType): List<Int> {

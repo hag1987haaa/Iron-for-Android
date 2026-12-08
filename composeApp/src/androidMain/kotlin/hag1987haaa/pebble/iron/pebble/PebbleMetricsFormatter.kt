@@ -9,6 +9,7 @@ import hag1987haaa.pebble.iron.util.LocationUtils
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.math.roundToInt
 
 internal object PebbleMetricsFormatter {
 
@@ -57,7 +58,8 @@ internal object PebbleMetricsFormatter {
             }
             5 -> Triple("CAL", stats.calories.toInt().toString(), "kcal")
             7 -> Triple("AVG PACE", formatPace(stats.totalDistanceMeters, stats.totalSeconds, settings.isMetric), unitStr)
-            8 -> Triple("SPEED", formatSpeed(stats.totalDistanceMeters, stats.totalSeconds, settings.isMetric), if (settings.isMetric) "km/h" else "mph")
+            8 -> Triple("SPEED", calculateCurrentSpeed(stats, settings.isMetric), if (settings.isMetric) "km/h" else "mph")
+            25 -> Triple("AVG SPD", formatSpeed(stats.totalDistanceMeters, stats.totalSeconds, settings.isMetric), if (settings.isMetric) "km/h" else "mph")
             9 -> {
                 val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
                 Triple("CLOCK", "${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}", "")
@@ -118,7 +120,61 @@ internal object PebbleMetricsFormatter {
         if (seconds <= 0) return "0.0"
         val distance = if (isMetric) meters / 1000.0 else meters / 1609.344
         val speed = distance / (seconds / 3600.0)
-        return ((speed * 10).toInt() / 10.0).toString()
+        return formatSpeedValue(speed)
+    }
+
+    internal fun formatSpeedValue(speed: Double): String {
+        if (!speed.isFinite() || speed <= 0.0) return "0.0"
+        val roundedTenths = (speed * 10.0).roundToInt()
+        return "${roundedTenths / 10}.${roundedTenths % 10}"
+    }
+
+    /**
+     * 現在速度を算出する。
+     * 1. BLE CSC スピードセンサーが有効な場合はその実測速度を最優先する。
+     * 2. それ以外はブレを抑えるため直近 [windowSeconds] 秒間のGPSルート移動距離から算出する。
+     */
+    internal fun calculateCurrentSpeed(
+        stats: RunStatistics,
+        isMetric: Boolean,
+        windowSeconds: Long = 10L,
+        nowEpochSeconds: Long = Clock.System.now().epochSeconds
+    ): String {
+        val sensorKmh = stats.currentSensorSpeedKmh
+        if (stats.isBleCscActive && sensorKmh != null && sensorKmh.isFinite()) {
+            val speed = if (isMetric) sensorKmh else sensorKmh / 1.609344
+            return formatSpeedValue(speed.coerceAtLeast(0.0))
+        }
+
+        if (stats.route.size < 2) return "0.0"
+        val last = stats.route.last()
+        // 最新の位置更新から一定時間経過している場合は停止中またはロストとみなす
+        if (nowEpochSeconds - last.timestamp.epochSeconds > windowSeconds + 5L) {
+            return "0.0"
+        }
+
+        val targetTime = last.timestamp.epochSeconds - windowSeconds
+        var distSum = 0.0
+        var timeSum = 0L
+        for (i in stats.route.size - 1 downTo 1) {
+            val p1 = stats.route[i]
+            val p2 = stats.route[i - 1]
+            // 一時停止再開の境界を跨がないようにする
+            if (p1.isSegmentStart) break
+            if (p2.timestamp.epochSeconds < targetTime) break
+            if (!p1.hasValidGpsCoordinate() || !p2.hasValidGpsCoordinate()) continue
+            val dt = p1.timestamp.epochSeconds - p2.timestamp.epochSeconds
+            if (dt <= 0L) continue
+            distSum += LocationUtils.calculateDistance(p1.latitude, p1.longitude, p2.latitude, p2.longitude)
+            timeSum += dt
+        }
+        if (timeSum <= 0L) return "0.0"
+
+        val speedKmh = (distSum / timeSum.toDouble()) * 3.6
+        // 静止時の微小なGPSドリフトは 0.0 に丸める
+        if (speedKmh < 0.5) return "0.0"
+        val speed = if (isMetric) speedKmh else speedKmh / 1.609344
+        return formatSpeedValue(speed)
     }
 
     private fun calculateCurrentCadence(stats: RunStatistics): Int {

@@ -1148,6 +1148,7 @@ fun MidDataSettingsContent(
         val allItems = listOf(
             9 to stringResource(Res.string.settings_mid_item_clock),
             8 to stringResource(Res.string.settings_mid_item_speed),
+            25 to stringResource(Res.string.settings_mid_item_avg_speed),
             0 to stringResource(Res.string.settings_mid_item_pace),
             14 to stringResource(Res.string.settings_mid_item_pace_1m),
             15 to stringResource(Res.string.settings_mid_item_pace_2m),
@@ -1215,6 +1216,7 @@ fun LowerDataSettingsContent(
         val allItems = listOf(
             9 to stringResource(Res.string.settings_mid_item_clock),
             8 to stringResource(Res.string.settings_mid_item_speed),
+            25 to stringResource(Res.string.settings_mid_item_avg_speed),
             0 to stringResource(Res.string.settings_mid_item_pace),
             14 to stringResource(Res.string.settings_mid_item_pace_1m),
             15 to stringResource(Res.string.settings_mid_item_pace_2m),

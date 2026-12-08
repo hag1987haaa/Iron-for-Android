@@ -313,6 +313,7 @@
     <string name="settings_mid_item_cal">消費カロリー</string>
     <string name="settings_mid_item_avg_pace">平均ペース (全体)</string>
     <string name="settings_mid_item_speed">現在速度</string>
+    <string name="settings_mid_item_avg_speed">平均速度 (全体)</string>
     <string name="settings_mid_item_clock">現在時刻</string>
     <string name="settings_mid_item_gain">獲得標高 (累積上昇)</string>
     <string name="settings_mid_item_cadence">ケイデンス (SPM / RPM)</string>
