@@ -26,6 +26,7 @@ import hag1987haaa.pebble.iron.*
 import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
 import hag1987haaa.pebble.iron.domain.settings.AppSettings
+import hag1987haaa.pebble.iron.domain.tracker.RunState
 import hag1987haaa.pebble.iron.util.getDisplayName
 import hag1987haaa.pebble.iron.util.getPastelColor
 import org.jetbrains.compose.resources.stringResource
@@ -48,10 +49,25 @@ fun WorkoutSettingsTab(viewModel: SettingsViewModel) {
         }.ifEmpty { ActivityType.entries }
     }
 
+    val currentStats by RunState.currentStats.collectAsState()
+    val currentWorkoutType = currentStats.activityType
+
     var isOrderExpanded by remember { mutableStateOf(false) }
     var isMidDataExpanded by remember { mutableStateOf(false) }
     var isLowerDataExpanded by remember { mutableStateOf(false) }
-    var selectedActivityType by remember { mutableStateOf(enabledTypes.firstOrNull() ?: ActivityType.RUNNING) }
+    var selectedActivityType by remember {
+        mutableStateOf(
+            if (currentWorkoutType in enabledTypes) currentWorkoutType
+            else enabledTypes.firstOrNull() ?: currentWorkoutType
+        )
+    }
+
+    // ウォッチやホーム画面側で選択中ワークアウトが切り替わった場合も自動追従する
+    LaunchedEffect(currentWorkoutType) {
+        if (currentWorkoutType in enabledTypes) {
+            selectedActivityType = currentWorkoutType
+        }
+    }
 
     val currentMidTypes = activityMidTypes[selectedActivityType.name]
         ?: AppSettings.getDefaultMidTypes(selectedActivityType)
