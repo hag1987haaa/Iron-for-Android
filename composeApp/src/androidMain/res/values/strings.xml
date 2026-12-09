@@ -35,6 +35,13 @@
     <string name="imported_success_with_settings">Restored %d workouts and settings.</string>
     <string name="imported_success_with_settings_skipped">Restored %1$d workouts (%2$d duplicates skipped) and settings.</string>
     <string name="file_export_failed">File export failed</string>
+    <string name="progress_export_backup_title">Exporting Backup</string>
+    <string name="progress_export_backup_message">Writing workout data…</string>
+    <string name="progress_import_backup_title">Importing Backup</string>
+    <string name="progress_import_reading_message">Reading backup file…</string>
+    <string name="progress_import_saving_message">Saving workouts…</string>
+    <string name="progress_export_file_title">Exporting File</string>
+    <string name="progress_export_file_message">Generating %s file…</string>
 
     <!-- Activity names for App Actions & Shortcuts -->
     <string name="activity_running">Running</string>

@@ -13,7 +13,22 @@ interface RunRepository {
     suspend fun saveRun(run: RunActivity): Long
     fun getAllRuns(): Flow<List<RunActivity>>
     suspend fun getAllRunsWithDetails(): List<RunActivity>
-    suspend fun importRuns(runs: List<RunActivity>): ImportRunsResult
+    suspend fun forEachRunWithDetails(
+        onProgress: (suspend (processed: Int, total: Int) -> Unit)? = null,
+        action: suspend (RunActivity) -> Unit,
+    ) {
+        val all = getAllRunsWithDetails()
+        val total = all.size
+        onProgress?.invoke(0, total)
+        all.forEachIndexed { index, run ->
+            action(run)
+            onProgress?.invoke(index + 1, total)
+        }
+    }
+    suspend fun importRuns(
+        runs: List<RunActivity>,
+        onProgress: ((processed: Int, total: Int) -> Unit)? = null,
+    ): ImportRunsResult
     suspend fun getRunDetails(runId: Long): RunActivity?
     suspend fun deleteRun(runId: Long)
     suspend fun updateRunName(runId: Long, name: String)

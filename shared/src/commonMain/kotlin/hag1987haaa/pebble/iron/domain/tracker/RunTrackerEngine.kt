@@ -44,6 +44,7 @@ data class RunStatistics(
     val currentLocation: LocationPoint? = null,
     val hasGpsFix: Boolean = false,
     val status: RunStatus = RunStatus.IDLE,
+    val isAutoPaused: Boolean = false,
     val hrSource: String = "PEBBLE",
     val isBleHrActive: Boolean = false,
     val latestBleHeartRate: Int? = null,
@@ -161,6 +162,8 @@ class RunTrackerEngine(
 
     // ワークアウト中通知判定（時間・距離・心拍ゾーン）
     private val notificationEvaluator = WorkoutNotificationEvaluator()
+    private val autoPauseEvaluator = AutoPauseEvaluator()
+    private var autoPauseSensorMonitorJob: Job? = null
 
     init {
         // 心拍センサー連携
@@ -408,6 +411,15 @@ class RunTrackerEngine(
         const val LOW_WATCH_BATTERY_PERCENT = 20
         /** Ignore reports older than this (e.g. the watch app hasn't been open for a while). */
         const val WATCH_BATTERY_MAX_AGE_MS = 30 * 60 * 1000L
+
+        internal val MANUAL_PAUSE_REMINDER_MESSAGES = listOf(
+            "Still paused? :)",
+            "PAUSED! Ready? :)",
+            "Are you ready? :)",
+            "Ready to roll? :)",
+            "Resume? Let's go!",
+            "Hey, paused! :)",
+        )
     }
 
     private var lowWatchBatteryAlertSent = false
@@ -483,6 +495,7 @@ class RunTrackerEngine(
         timeoutJob?.cancel(); timeoutJob = null
         trackingJob?.cancel(); trackingJob = null
         timerJob?.cancel(); timerJob = null
+        autoPauseSensorMonitorJob?.cancel(); autoPauseSensorMonitorJob = null
         weatherFetchJob?.cancel(); weatherFetchJob = null
         hasAttemptedWeatherFetch = false
         locationTracker.stopTracking()
@@ -503,6 +516,7 @@ class RunTrackerEngine(
         lastHrTimestamp = 0L; lastBpmValue = null
         lastBleValueChangeTimestamp = 0L; lastBleBpm = null; lastPebbleHrTimestamp = 0L
         notificationEvaluator.reset()
+        autoPauseEvaluator.reset()
 
         bleHrManager?.close()
         bleCscManager?.close()
@@ -518,7 +532,9 @@ class RunTrackerEngine(
         totalAccumulatedSteps = 0
         workoutEndTime = null
 
-        _statistics.update { it.copy(startTime = Clock.System.now(), status = RunStatus.ACTIVE) }
+        val now = Clock.System.now()
+        autoPauseEvaluator.onSessionStarted(now.toEpochMilliseconds())
+        _statistics.update { it.copy(startTime = now, status = RunStatus.ACTIVE, isAutoPaused = false) }
         RunState.updateStats(_statistics.value)
 
         RunState.setStatus(RunStatus.ACTIVE)
@@ -569,6 +585,11 @@ class RunTrackerEngine(
         RunState.updateStats(_statistics.value)
         RunState.setStatus(targetStatus)
 
+        if (isPaused) {
+            autoPauseEvaluator.onManualPause()
+        } else {
+            autoPauseEvaluator.onSessionStarted(Clock.System.now().toEpochMilliseconds())
+        }
         if (usesGps) {
             trackingJob = locationTracker.startTracking().onEach { handleNewLocation(it) }.launchIn(scope)
         }
@@ -582,21 +603,32 @@ class RunTrackerEngine(
 
     fun pause() {
         timerJob?.cancel(); timerJob = null
+        autoPauseSensorMonitorJob?.cancel(); autoPauseSensorMonitorJob = null
+        val anchor = _statistics.value.currentLocation ?: _statistics.value.route.lastOrNull()
+        autoPauseEvaluator.onManualPause(anchor)
 
-        _statistics.update { it.copy(status = RunStatus.PAUSED) }
-        RunState.updateStats(_statistics.value)
+        _statistics.update { it.copy(status = RunStatus.PAUSED, isAutoPaused = false) }
+        val updated = _statistics.value
+        RunState.updateStats(updated)
         RunState.setStatus(RunStatus.PAUSED)
 
-        pebbleMessenger?.sendState(RunStatus.PAUSED, _statistics.value)
+        pebbleMessenger?.sendState(RunStatus.PAUSED, updated)
+
+        val def = WorkoutTypeRegistry.getDefinition(updated.activityType)
+        if (!def.usesGps && def.supportsAutoPause && appSettings?.isManualPauseMoveReminderEnabled == true) {
+            startManualPauseSensorReminderMonitor()
+        }
     }
 
     fun resume() {
+        autoPauseSensorMonitorJob?.cancel(); autoPauseSensorMonitorJob = null
+        autoPauseEvaluator.onManualResume(Clock.System.now().toEpochMilliseconds())
         isResumePending = true
         rawLocationWindow.clear()
         lastAcceptedRawLocation = null
         lastDistanceLocation = null
         elevationFilter.reset()
-        _statistics.update { it.copy(status = RunStatus.ACTIVE) }
+        _statistics.update { it.copy(status = RunStatus.ACTIVE, isAutoPaused = false) }
         RunState.updateStats(_statistics.value)
 
         RunState.setStatus(RunStatus.ACTIVE)
@@ -606,10 +638,186 @@ class RunTrackerEngine(
         startTimer()
     }
 
+    private fun triggerAutoPause() {
+        timerJob?.cancel(); timerJob = null
+
+        _statistics.update { it.copy(status = RunStatus.PAUSED, isAutoPaused = true) }
+        val updated = _statistics.value
+        RunState.updateStats(updated)
+        RunState.setStatus(RunStatus.PAUSED)
+        pebbleMessenger?.sendState(RunStatus.PAUSED, updated)
+        pebbleMessenger?.sendNotification(23)
+
+        val usesGps = WorkoutTypeRegistry.getDefinition(updated.activityType).usesGps
+        if (!usesGps) {
+            startAutoPauseSensorMonitor()
+        }
+    }
+
+    private fun startManualPauseSensorReminderMonitor() {
+        autoPauseSensorMonitorJob?.cancel()
+        autoPauseSensorMonitorJob = scope.launch(Dispatchers.Default) {
+            while (isActive) {
+                delay(1000)
+                val stats = _statistics.value
+                if (stats.status != RunStatus.PAUSED || stats.isAutoPaused) break
+                if (appSettings?.isManualPauseMoveReminderEnabled != true) break
+
+                val shouldRemind = autoPauseEvaluator.evaluateManualPauseReminder(
+                    location = null,
+                    nowMs = Clock.System.now().toEpochMilliseconds(),
+                    sensorSpeedKmh = stats.currentSensorSpeedKmh,
+                )
+                if (shouldRemind) {
+                    pebbleMessenger?.sendNotification(25, pickManualPauseReminderMessage())
+                }
+            }
+        }
+    }
+
+    private fun pickManualPauseReminderMessage(): String =
+        MANUAL_PAUSE_REMINDER_MESSAGES.random()
+
+    private fun startAutoPauseSensorMonitor() {
+        autoPauseSensorMonitorJob?.cancel()
+        autoPauseSensorMonitorJob = scope.launch(Dispatchers.Default) {
+            while (isActive) {
+                delay(1000)
+                val stats = _statistics.value
+                if (stats.status != RunStatus.PAUSED || !stats.isAutoPaused) break
+                if (appSettings?.isAutoPauseEnabled(stats.activityType) != true) break
+
+                val now = Clock.System.now()
+                val speedMps = stats.currentSensorSpeedKmh?.let { it / 3.6 }
+                val sample = LocationPoint(
+                    latitude = 0.0,
+                    longitude = 0.0,
+                    speed = speedMps,
+                    heartRate = stats.currentHeartRate,
+                    steps = stats.steps,
+                    cadence = stats.currentCadence,
+                    power = stats.currentPower,
+                    sensorSpeed = speedMps,
+                    timestamp = now,
+                )
+                val action = autoPauseEvaluator.evaluateSensorOnlyTick(
+                    nowMs = now.toEpochMilliseconds(),
+                    sensorSpeedKmh = stats.currentSensorSpeedKmh,
+                    currentStatus = stats.status,
+                    samplePoint = sample,
+                )
+                if (action is AutoPauseAction.TriggerAutoResume) {
+                    triggerAutoResume(action)
+                    break
+                }
+            }
+        }
+    }
+
+    private fun triggerAutoResume(action: AutoPauseAction.TriggerAutoResume) {
+        autoPauseSensorMonitorJob?.cancel(); autoPauseSensorMonitorJob = null
+        rawLocationWindow.clear()
+        lastAcceptedRawLocation = null
+        lastDistanceLocation = null
+        elevationFilter.reset()
+
+        val currentStats = _statistics.value
+        val usesGps = WorkoutTypeRegistry.getDefinition(currentStats.activityType).usesGps
+        val retroPoints = action.retroactivePoints
+
+        if (retroPoints.isEmpty()) {
+            isResumePending = true
+        } else {
+            isResumePending = false
+        }
+
+        var addedDistance = if (usesGps) 0.0 else action.retroactiveSensorDistanceMeters
+        var addedElevation = 0.0
+        val processedPoints = mutableListOf<LocationPoint>()
+        var prevTimestampMs = currentStats.route.lastOrNull()?.timestamp?.toEpochMilliseconds() ?: Long.MIN_VALUE
+
+        retroPoints.forEachIndexed { index, rawPoint ->
+            val isSegStart = index == 0
+            val safeMs = maxOf(rawPoint.timestamp.toEpochMilliseconds(), prevTimestampMs)
+            prevTimestampMs = safeMs
+            val safeTimestamp = if (safeMs == rawPoint.timestamp.toEpochMilliseconds()) {
+                rawPoint.timestamp
+            } else {
+                Instant.fromEpochMilliseconds(safeMs)
+            }
+
+            if (usesGps) {
+                val anchor = lastDistanceLocation
+                if (isSegStart || anchor == null) {
+                    lastDistanceLocation = rawPoint
+                } else {
+                    val d = LocationUtils.calculateDistance(
+                        anchor.latitude,
+                        anchor.longitude,
+                        rawPoint.latitude,
+                        rawPoint.longitude,
+                    )
+                    if (locationFilter.shouldAccumulateDistance(anchor, rawPoint, d)) {
+                        addedDistance += d
+                        lastDistanceLocation = rawPoint
+                    }
+                }
+                addedElevation += elevationFilter.process(candidate = rawPoint, isSegmentStart = isSegStart)
+            }
+
+            processedPoints.add(
+                rawPoint.copy(
+                    timestamp = safeTimestamp,
+                    heartRate = rawPoint.heartRate ?: currentStats.currentHeartRate,
+                    cadence = rawPoint.cadence ?: currentStats.currentCadence,
+                    power = rawPoint.power ?: currentStats.currentPower,
+                    sensorSpeed = rawPoint.sensorSpeed ?: currentStats.currentSensorSpeedKmh?.let { it / 3.6 },
+                    steps = rawPoint.steps ?: currentStats.steps,
+                    isSegmentStart = isSegStart,
+                )
+            )
+        }
+
+        _statistics.update { statsNow ->
+            val nextSeconds = statsNow.totalSeconds + action.retroactiveSeconds
+            val nextDistance = statsNow.totalDistanceMeters + addedDistance
+            val nextElevation = statsNow.totalElevationGain + addedElevation
+            val profile = appSettings?.calorieProfile() ?: CalorieProfile(weightKg = 70.0f)
+            val nextCalories = HealthUtils.calculateCalories(
+                statsNow.activityType,
+                profile,
+                nextSeconds,
+                nextDistance,
+                nextElevation,
+                if (statsNow.heartRates.isNotEmpty()) statsNow.heartRates.average() else null,
+            )
+            statsNow.copy(
+                status = RunStatus.ACTIVE,
+                isAutoPaused = false,
+                totalSeconds = nextSeconds,
+                totalDistanceMeters = nextDistance,
+                totalElevationGain = nextElevation,
+                calories = nextCalories,
+                route = statsNow.route + processedPoints,
+            )
+        }
+
+        val updated = _statistics.value
+        RunState.updateStats(updated)
+        RunState.setStatus(RunStatus.ACTIVE)
+        pebbleMessenger?.sendState(RunStatus.ACTIVE, updated)
+        pebbleMessenger?.sendNotification(24)
+        pebbleMessenger?.sendGraphData(updated)
+
+        startTimer()
+    }
+
     fun finish() {
         timerJob?.cancel(); timerJob = null
+        autoPauseSensorMonitorJob?.cancel(); autoPauseSensorMonitorJob = null
         trackingJob?.cancel(); trackingJob = null
         locationTracker.stopTracking()
+        autoPauseEvaluator.reset()
 
         val now = Clock.System.now(); val localTime = now.toLocalDateTime(TimeZone.currentSystemDefault())
         workoutEndTime = now
@@ -1029,6 +1237,25 @@ class RunTrackerEngine(
                 val s = _statistics.value
                 if (s.status != RunStatus.ACTIVE) continue
 
+                val def = WorkoutTypeRegistry.getDefinition(s.activityType)
+                if (!def.usesGps && def.supportsAutoPause && appSettings?.isAutoPauseEnabled(s.activityType) == true) {
+                    val lastPoint = s.route.lastOrNull() ?: LocationPoint(
+                        latitude = 0.0,
+                        longitude = 0.0,
+                        timestamp = Clock.System.now(),
+                    )
+                    val action = autoPauseEvaluator.evaluateSensorOnlyTick(
+                        nowMs = Clock.System.now().toEpochMilliseconds(),
+                        sensorSpeedKmh = s.currentSensorSpeedKmh,
+                        currentStatus = s.status,
+                        samplePoint = lastPoint,
+                    )
+                    if (action is AutoPauseAction.TriggerAutoPause) {
+                        triggerAutoPause()
+                        continue
+                    }
+                }
+
                 appSettings?.let { settings ->
                     notificationEvaluator.evaluateTick(s, settings).forEach { event ->
                         dispatchWorkoutNotification(event)
@@ -1155,6 +1382,46 @@ class RunTrackerEngine(
         } else {
             _statistics.update { it.copy(currentLocation = location) }
             RunState.updateStats(_statistics.value)
+        }
+
+        val currentStatus = RunState.status.value
+        val statsSnapshot = _statistics.value
+        if ((currentStatus == RunStatus.ACTIVE || (currentStatus == RunStatus.PAUSED && statsSnapshot.isAutoPaused)) &&
+            appSettings?.isAutoPauseEnabled(statsSnapshot.activityType) == true
+        ) {
+            val action = autoPauseEvaluator.evaluateGps(
+                activityType = statsSnapshot.activityType,
+                location = location,
+                nowMs = location.timestamp.toEpochMilliseconds(),
+                totalDistanceMeters = statsSnapshot.totalDistanceMeters,
+                sensorSpeedKmh = statsSnapshot.currentSensorSpeedKmh,
+                currentStatus = currentStatus,
+            )
+            when (action) {
+                is AutoPauseAction.TriggerAutoPause -> {
+                    triggerAutoPause()
+                    return
+                }
+                is AutoPauseAction.TriggerAutoResume -> {
+                    triggerAutoResume(action)
+                    return
+                }
+                AutoPauseAction.None -> {}
+            }
+        }
+
+        if (currentStatus == RunStatus.PAUSED &&
+            !statsSnapshot.isAutoPaused &&
+            appSettings?.isManualPauseMoveReminderEnabled == true
+        ) {
+            val shouldRemind = autoPauseEvaluator.evaluateManualPauseReminder(
+                location = location,
+                nowMs = location.timestamp.toEpochMilliseconds(),
+                sensorSpeedKmh = statsSnapshot.currentSensorSpeedKmh,
+            )
+            if (shouldRemind) {
+                pebbleMessenger?.sendNotification(25, pickManualPauseReminderMessage())
+            }
         }
 
         if (RunState.status.value != RunStatus.ACTIVE) return

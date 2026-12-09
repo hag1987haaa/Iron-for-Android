@@ -118,6 +118,8 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
 
     val isHrZoneNotificationEnabled: StateFlow<Boolean> = settings.isHrZoneNotificationEnabledFlow
     val activityHrZoneEnabled: StateFlow<Map<String, Boolean>> = settings.activityHrZoneEnabledFlow
+    val activityAutoPauseEnabled: StateFlow<Map<String, Boolean>> = settings.activityAutoPauseEnabledFlow
+    val isManualPauseMoveReminderEnabled: StateFlow<Boolean> = settings.isManualPauseMoveReminderEnabledFlow
     val hrZoneOutDurationSeconds: StateFlow<Int> = settings.hrZoneOutDurationSecondsFlow
     val hrZoneRepeatIntervalSeconds: StateFlow<Int> = settings.hrZoneRepeatIntervalSecondsFlow
     val activityHrZoneMins: StateFlow<Map<String, Int>> = settings.activityHrZoneMinsFlow
@@ -436,6 +438,14 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
 
     fun updateActivityHrZoneEnabled(type: ActivityType, enabled: Boolean) {
         settings.setHrZoneNotificationEnabled(type, enabled)
+    }
+
+    fun updateActivityAutoPauseEnabled(type: ActivityType, enabled: Boolean) {
+        settings.setAutoPauseEnabled(type, enabled)
+    }
+
+    fun updateManualPauseMoveReminderEnabled(enabled: Boolean) {
+        settings.isManualPauseMoveReminderEnabled = enabled
     }
 
     fun updateHrZoneMinBpm(minBpm: Int) {

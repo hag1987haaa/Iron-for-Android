@@ -37,6 +37,7 @@ fun WorkoutSettingsTab(viewModel: SettingsViewModel) {
     val activityMidTypes by viewModel.activityMidTypes.collectAsState()
     val activityLowerTypes by viewModel.activityLowerTypes.collectAsState()
     val activityHrZoneEnabled by viewModel.activityHrZoneEnabled.collectAsState()
+    val activityAutoPauseEnabled by viewModel.activityAutoPauseEnabled.collectAsState()
     val activityHrZoneMins by viewModel.activityHrZoneMins.collectAsState()
     val activityHrZoneMaxs by viewModel.activityHrZoneMaxs.collectAsState()
     val activityMapZooms by viewModel.activityMapZooms.collectAsState()
@@ -110,6 +111,7 @@ fun WorkoutSettingsTab(viewModel: SettingsViewModel) {
                 WorkoutProfileCardContent(
                     selectedActivityType = selectedActivityType,
                     activityHrZoneEnabled = activityHrZoneEnabled,
+                    activityAutoPauseEnabled = activityAutoPauseEnabled,
                     activityHrZoneMins = activityHrZoneMins,
                     activityHrZoneMaxs = activityHrZoneMaxs,
                     activityMapZooms = activityMapZooms,
@@ -524,6 +526,7 @@ private fun ProfileDropdownItem(
 private fun WorkoutProfileCardContent(
     selectedActivityType: ActivityType,
     activityHrZoneEnabled: Map<String, Boolean>,
+    activityAutoPauseEnabled: Map<String, Boolean>,
     activityHrZoneMins: Map<String, Int>,
     activityHrZoneMaxs: Map<String, Int>,
     activityMapZooms: Map<String, Int>,
@@ -532,6 +535,8 @@ private fun WorkoutProfileCardContent(
     val definition = WorkoutTypeRegistry.getDefinition(selectedActivityType)
     val defaults = definition.watchDefaults
     val usesGps = definition.usesGps
+    val supportsAutoPause = definition.supportsAutoPause
+    val isAutoPauseEnabled = supportsAutoPause && (activityAutoPauseEnabled[selectedActivityType.name] ?: false)
     val isHrZoneEnabled = activityHrZoneEnabled[selectedActivityType.name] ?: false
     val currentMin = activityHrZoneMins[selectedActivityType.name] ?: defaults.hrZoneMin
     val currentMax = activityHrZoneMaxs[selectedActivityType.name] ?: defaults.hrZoneMax
@@ -623,6 +628,38 @@ private fun WorkoutProfileCardContent(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
+        }
+
+        HorizontalDivider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 12.dp))
+
+        // 1.5. オートポーズ（完全停止で自動一時停止・動き出しで自動再開）
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.settings_profile_auto_pause_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (supportsAutoPause) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                )
+                val autoPauseDesc = when {
+                    !supportsAutoPause -> stringResource(Res.string.settings_profile_auto_pause_unavailable_desc)
+                    !usesGps -> stringResource(Res.string.settings_profile_auto_pause_sensor_desc)
+                    else -> stringResource(Res.string.settings_profile_auto_pause_desc)
+                }
+                Text(
+                    text = autoPauseDesc,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+            Switch(
+                checked = isAutoPauseEnabled,
+                onCheckedChange = { viewModel.updateActivityAutoPauseEnabled(selectedActivityType, it) },
+                enabled = supportsAutoPause,
+                modifier = Modifier.scale(0.75f)
+            )
         }
 
         HorizontalDivider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 12.dp))

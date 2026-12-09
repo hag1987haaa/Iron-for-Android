@@ -499,4 +499,11 @@
     <string name="watch_battery_low_title">ウォッチのバッテリー残量が少なくなっています: %1$d%</string>
     <string name="watch_battery_low_desc">ワークアウト中にバッテリーが切れると心拍数の記録が止まります。可能であれば先に充電してください。</string>
     <string name="settings_ble_show_all_devices">すべてのBLEデバイスを表示（見つからない場合）</string>
+    <string name="settings_profile_auto_pause_title">オートポーズ</string>
+    <string name="settings_profile_auto_pause_desc">完全に停止すると自動で一時停止し、動き出すと自動で再開します</string>
+    <string name="settings_profile_auto_pause_sensor_desc">BLEスピードセンサー接続時に動作します</string>
+    <string name="settings_profile_auto_pause_unavailable_desc">GPSワークアウトおよびインドアサイクリングで利用できます</string>
+    <string name="status_auto_paused">オートポーズ中</string>
+    <string name="settings_notif_pause_move_reminder_title">一時停止中の移動リマインド</string>
+    <string name="settings_notif_pause_move_reminder_desc">マニュアルポーズ中に30m以上（3km/h以上）移動したとき、ウォッチへ再開リマインドを通知します（最大2回）</string>
 </resources>

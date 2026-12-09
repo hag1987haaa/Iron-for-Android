@@ -417,14 +417,22 @@ class AndroidPebbleMessenger(
     }
 
     override fun sendNotification(type: Int) {
+        sendNotification(type, null)
+    }
+
+    override fun sendNotification(type: Int, message: String?) {
         val cmdId = when (type) {
             0 -> 10
             1 -> 11
             else -> type
         }
-        commandQueue.trySend(
-            PebbleMessageRequest("NOTIFICATION", mapOf(PebbleProtocolKeys.KEY_CMD to PebbleDictionaryItem.Int32(cmdId)))
-        )
+        val payload = buildMap<UInt, PebbleDictionaryItem> {
+            put(PebbleProtocolKeys.KEY_CMD, PebbleDictionaryItem.Int32(cmdId))
+            if (!message.isNullOrEmpty()) {
+                put(PebbleProtocolKeys.KEY_ALERT_MSG, PebbleDictionaryItem.Text(message))
+            }
+        }
+        commandQueue.trySend(PebbleMessageRequest("NOTIFICATION", payload))
     }
 
     override fun sendAlert(message: String) {

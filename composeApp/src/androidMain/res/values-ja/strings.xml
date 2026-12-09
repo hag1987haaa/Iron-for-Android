@@ -35,6 +35,13 @@
     <string name="imported_success_with_settings">%d 件のワークアウトと設定を復元しました</string>
     <string name="imported_success_with_settings_skipped">%1$d 件のワークアウト（重複 %2$d 件をスキップ）と設定を復元しました</string>
     <string name="file_export_failed">ファイルのエクスポートに失敗しました</string>
+    <string name="progress_export_backup_title">バックアップを作成中</string>
+    <string name="progress_export_backup_message">ワークアウトデータを書き出しています…</string>
+    <string name="progress_import_backup_title">バックアップを復元中</string>
+    <string name="progress_import_reading_message">バックアップファイルを読み込んでいます…</string>
+    <string name="progress_import_saving_message">ワークアウトを保存しています…</string>
+    <string name="progress_export_file_title">ファイルを書き出し中</string>
+    <string name="progress_export_file_message">%s ファイルを生成しています…</string>
 
     <!-- Activity names for App Actions & Shortcuts -->
     <string name="activity_running">ランニング</string>

@@ -93,6 +93,41 @@ class AppSettings {
         activityHrZoneEnabled = newMap
     }
 
+    // オートポーズ設定（種別ごと、全種別デフォルト OFF）
+    private val defaultAutoPauseEnabled: Map<String, Boolean> = ActivityType.entries.associate {
+        it.name to false
+    }
+
+    private val _activityAutoPauseEnabled = MutableStateFlow<Map<String, Boolean>>(defaultAutoPauseEnabled)
+    val activityAutoPauseEnabledFlow: StateFlow<Map<String, Boolean>> = _activityAutoPauseEnabled.asStateFlow()
+    var activityAutoPauseEnabled: Map<String, Boolean>
+        get() = _activityAutoPauseEnabled.value
+        set(value) {
+            _activityAutoPauseEnabled.value = value
+            save()
+        }
+
+    fun isAutoPauseEnabled(type: ActivityType): Boolean {
+        if (!WorkoutTypeRegistry.getDefinition(type).supportsAutoPause) return false
+        return activityAutoPauseEnabled[type.name] ?: false
+    }
+
+    fun setAutoPauseEnabled(type: ActivityType, enabled: Boolean) {
+        val newMap = activityAutoPauseEnabled.toMutableMap()
+        newMap[type.name] = enabled
+        activityAutoPauseEnabled = newMap
+    }
+
+    // マニュアルポーズ中に動き出した際のリマインド通知 ("Are you ready? ;-)")
+    private val _isManualPauseMoveReminderEnabled = MutableStateFlow(true)
+    val isManualPauseMoveReminderEnabledFlow: StateFlow<Boolean> = _isManualPauseMoveReminderEnabled.asStateFlow()
+    var isManualPauseMoveReminderEnabled: Boolean
+        get() = _isManualPauseMoveReminderEnabled.value
+        set(value) {
+            _isManualPauseMoveReminderEnabled.value = value
+            save()
+        }
+
     // 下位互換用（1つでも有効なら true、代入時は全種別を一括更新）
     private val _isHrZoneNotificationEnabled = MutableStateFlow(value = false)
     val isHrZoneNotificationEnabledFlow: StateFlow<Boolean> = _isHrZoneNotificationEnabled.asStateFlow()

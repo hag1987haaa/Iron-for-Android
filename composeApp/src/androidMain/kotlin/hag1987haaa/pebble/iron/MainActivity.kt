@@ -14,10 +14,18 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -43,19 +51,33 @@ import hag1987haaa.pebble.iron.service.TrackingService
 import hag1987haaa.pebble.iron.util.AutoExporter
 import hag1987haaa.pebble.iron.util.GpxExporter
 import hag1987haaa.pebble.iron.util.HealthUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromStream
 import org.jetbrains.compose.resources.stringResource
+import java.io.BufferedInputStream
 import java.io.File
+import java.io.PushbackInputStream
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 
 class MainActivity : ComponentActivity() {
 
+    private data class TransferProgressState(
+        val title: String,
+        val message: String,
+        val current: Int = 0,
+        val total: Int = 0,
+    )
+
+    private var transferProgress by mutableStateOf<TransferProgressState?>(null)
     private var showLocationDisclosure by mutableStateOf(false)
     private var showSensorDisclosure by mutableStateOf(false)
     private var showBackgroundLocationRationale by mutableStateOf(false)
@@ -133,14 +155,66 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     private val importLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             lifecycleScope.launch {
+                val title = getString(R.string.progress_import_backup_title)
+                transferProgress = TransferProgressState(
+                    title = title,
+                    message = getString(R.string.progress_import_reading_message),
+                )
                 try {
-                    val content = contentResolver.openInputStream(it)?.bufferedReader()?.use { br -> br.readText() }
-                    if (content != null) {
-                        val bundle = hag1987haaa.pebble.iron.domain.backup.IronBackupCodec.decode(content)
-                        val result = KmpDependencies.runRepository.importRuns(bundle.runs)
+                    val outcome = withContext(Dispatchers.IO) {
+                        val bundle = contentResolver.openInputStream(it)?.use { rawIn ->
+                            val pushback = PushbackInputStream(BufferedInputStream(rawIn), 8)
+                            // UTF-8 BOM (EF BB BF) をスキップ
+                            val bom = ByteArray(3)
+                            val readBom = pushback.read(bom)
+                            if (readBom == 3 &&
+                                (bom[0].toInt() and 0xFF) == 0xEF &&
+                                (bom[1].toInt() and 0xFF) == 0xBB &&
+                                (bom[2].toInt() and 0xFF) == 0xBF
+                            ) {
+                                // BOM consumed
+                            } else if (readBom > 0) {
+                                pushback.unread(bom, 0, readBom)
+                            }
+                            var firstByte: Int
+                            do {
+                                firstByte = pushback.read()
+                            } while (firstByte != -1 && firstByte.toChar().isWhitespace())
+                            if (firstByte == -1) {
+                                throw IllegalArgumentException("Empty backup file")
+                            }
+                            pushback.unread(firstByte)
+                            when (firstByte.toChar()) {
+                                '[' -> {
+                                    val legacyRuns = IronBackupCodec.json.decodeFromStream<List<RunActivity>>(pushback)
+                                    hag1987haaa.pebble.iron.domain.backup.IronBackupBundle(
+                                        backupVersion = 1,
+                                        runs = legacyRuns,
+                                        settings = null,
+                                    )
+                                }
+                                '{' -> {
+                                    IronBackupCodec.json.decodeFromStream<hag1987haaa.pebble.iron.domain.backup.IronBackupBundle>(pushback)
+                                }
+                                else -> throw IllegalArgumentException("Unsupported backup JSON format")
+                            }
+                        } ?: return@withContext null
+
+                        val savingMsg = getString(R.string.progress_import_saving_message)
+                        val result = KmpDependencies.runRepository.importRuns(bundle.runs) { processed, total ->
+                            runOnUiThread {
+                                transferProgress = TransferProgressState(
+                                    title = title,
+                                    message = savingMsg,
+                                    current = processed,
+                                    total = total,
+                                )
+                            }
+                        }
                         val backupSettings = bundle.settings
                         val restoredSettings = backupSettings != null
                         if (backupSettings != null) {
@@ -149,21 +223,27 @@ class MainActivity : ComponentActivity() {
                                 KmpDependencies.trackerEngine.syncActivitiesToWatch()
                             } catch (_: Exception) {}
                         }
+                        Triple(restoredSettings, result.importedCount, result.skippedCount)
+                    }
+                    if (outcome != null) {
+                        val (restoredSettings, importedCount, skippedCount) = outcome
                         val message = when {
-                            restoredSettings && result.skippedCount > 0 ->
-                                getString(R.string.imported_success_with_settings_skipped, result.importedCount, result.skippedCount)
+                            restoredSettings && skippedCount > 0 ->
+                                getString(R.string.imported_success_with_settings_skipped, importedCount, skippedCount)
                             restoredSettings ->
-                                getString(R.string.imported_success_with_settings, result.importedCount)
-                            result.skippedCount > 0 ->
-                                getString(R.string.imported_success_skipped, result.importedCount, result.skippedCount)
+                                getString(R.string.imported_success_with_settings, importedCount)
+                            skippedCount > 0 ->
+                                getString(R.string.imported_success_skipped, importedCount, skippedCount)
                             else ->
-                                getString(R.string.imported_success, result.importedCount)
+                                getString(R.string.imported_success, importedCount)
                         }
                         Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                     }
                 } catch (e: Exception) {
                     Log.e("MainActivity", "Import failed", e)
                     Toast.makeText(this@MainActivity, getString(R.string.import_failed), Toast.LENGTH_SHORT).show()
+                } finally {
+                    transferProgress = null
                 }
             }
         }
@@ -372,25 +452,32 @@ class MainActivity : ComponentActivity() {
 
             override fun shareRunData(run: RunActivity, format: String) {
                 lifecycleScope.launch {
+                    val extension = when (format) {
+                        "tcx" -> "tcx"
+                        "fit" -> "fit"
+                        else -> "gpx"
+                    }
+                    transferProgress = TransferProgressState(
+                        title = getString(R.string.progress_export_file_title),
+                        message = getString(R.string.progress_export_file_message, extension.uppercase()),
+                    )
                     try {
-                        val localTime = run.startTime.toLocalDateTime(TimeZone.currentSystemDefault())
-                        val dateStr = "${localTime.year}${localTime.monthNumber.toString().padStart(2, '0')}${localTime.dayOfMonth.toString().padStart(2, '0')}"
-                        val timeStr = "${localTime.hour.toString().padStart(2, '0')}${localTime.minute.toString().padStart(2, '0')}${localTime.second.toString().padStart(2, '0')}"
-                        val rawName = run.name ?: run.type.name
-                        val extension = when (format) {
-                            "tcx" -> "tcx"
-                            "fit" -> "fit"
-                            else -> "gpx"
+                        val cacheFile = withContext(Dispatchers.IO) {
+                            val localTime = run.startTime.toLocalDateTime(TimeZone.currentSystemDefault())
+                            val dateStr = "${localTime.year}${localTime.monthNumber.toString().padStart(2, '0')}${localTime.dayOfMonth.toString().padStart(2, '0')}"
+                            val timeStr = "${localTime.hour.toString().padStart(2, '0')}${localTime.minute.toString().padStart(2, '0')}${localTime.second.toString().padStart(2, '0')}"
+                            val rawName = run.name ?: run.type.name
+                            val fileName = "${rawName.replace(" ", "_")}_${dateStr}_${timeStr}.$extension"
+
+                            val file = File(cacheDir, fileName)
+                            when (format) {
+                                "fit" -> file.writeBytes(hag1987haaa.pebble.iron.util.FitExporter.export(run))
+                                "tcx" -> file.writeText(hag1987haaa.pebble.iron.util.TcxExporter.export(run))
+                                else -> file.writeText(hag1987haaa.pebble.iron.util.GpxExporter.export(run))
+                            }
+                            file
                         }
-                        val fileName = "${rawName.replace(" ", "_")}_${dateStr}_${timeStr}.$extension"
-                        
-                        val cacheFile = File(cacheDir, fileName)
-                        when (format) {
-                            "fit" -> cacheFile.writeBytes(hag1987haaa.pebble.iron.util.FitExporter.export(run))
-                            "tcx" -> cacheFile.writeText(hag1987haaa.pebble.iron.util.TcxExporter.export(run))
-                            else -> cacheFile.writeText(hag1987haaa.pebble.iron.util.GpxExporter.export(run))
-                        }
-                        
+
                         val uri = FileProvider.getUriForFile(
                             this@MainActivity,
                             "${applicationContext.packageName}.fileprovider",
@@ -410,22 +497,47 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent.createChooser(intent, getString(R.string.share_gpx_chooser_title)))
                     } catch (_: Exception) {
                         Toast.makeText(this@MainActivity, getString(R.string.file_export_failed), Toast.LENGTH_SHORT).show()
+                    } finally {
+                        transferProgress = null
                     }
                 }
             }
 
             override fun exportData() {
                 lifecycleScope.launch {
+                    val title = getString(R.string.progress_export_backup_title)
+                    val msg = getString(R.string.progress_export_backup_message)
+                    transferProgress = TransferProgressState(title = title, message = msg)
                     try {
-                        val allRuns = KmpDependencies.runRepository.getAllRunsWithDetails()
-                        val jsonContent = hag1987haaa.pebble.iron.domain.backup.IronBackupCodec.encode(
-                            runs = allRuns,
-                            settings = KmpDependencies.appSettings,
-                        )
-                        val fileName = "iron_backup_${System.currentTimeMillis()}.json"
-                        val cacheFile = File(cacheDir, fileName)
-                        cacheFile.writeText(jsonContent)
-                        
+                        val cacheFile = withContext(Dispatchers.IO) {
+                            val fileName = "iron_backup_${System.currentTimeMillis()}.json"
+                            val file = File(cacheDir, fileName)
+                            file.bufferedWriter(Charsets.UTF_8).use { writer ->
+                                IronBackupCodec.encodeStreaming(
+                                    settings = KmpDependencies.appSettings,
+                                    forEachRun = { emit ->
+                                        KmpDependencies.runRepository.forEachRunWithDetails(
+                                            onProgress = { processed, total ->
+                                                runOnUiThread {
+                                                    transferProgress = TransferProgressState(
+                                                        title = title,
+                                                        message = msg,
+                                                        current = processed,
+                                                        total = total,
+                                                    )
+                                                }
+                                            },
+                                            action = { run -> emit(run) },
+                                        )
+                                    },
+                                    appendChunk = { chunk ->
+                                        writer.write(chunk)
+                                    },
+                                )
+                            }
+                            file
+                        }
+
                         val uri = FileProvider.getUriForFile(
                             this@MainActivity,
                             "${applicationContext.packageName}.fileprovider",
@@ -441,6 +553,8 @@ class MainActivity : ComponentActivity() {
                     } catch (e: Exception) {
                         Log.e("MainActivity", "Export failed", e)
                         Toast.makeText(this@MainActivity, getString(R.string.file_export_failed), Toast.LENGTH_SHORT).show()
+                    } finally {
+                        transferProgress = null
                     }
                 }
             }
@@ -653,6 +767,37 @@ class MainActivity : ComponentActivity() {
                                 Text(stringResource(Res.string.history_delete_cancel))
                             }
                         }
+                    )
+                }
+
+                transferProgress?.let { progress ->
+                    AlertDialog(
+                        onDismissRequest = {},
+                        title = { Text(progress.title) },
+                        text = {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = progress.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                if (progress.total > 0) {
+                                    LinearProgressIndicator(
+                                        progress = { (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "${progress.current} / ${progress.total}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                }
+                            }
+                        },
+                        confirmButton = {},
                     )
                 }
             }

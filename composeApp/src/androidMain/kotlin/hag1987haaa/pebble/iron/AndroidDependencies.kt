@@ -138,6 +138,14 @@ object AndroidDependencies {
             // 既存ユーザー互換: 旧グローバルON設定を全種別の初期値へ引き継ぐ
             settings.isHrZoneNotificationEnabled = true
         }
+        prefs.getString("activity_auto_pause_enabled", null)?.let { str ->
+            val map = str.split(",").filter { it.contains(":") }.associate {
+                val (k, v) = it.split(":")
+                k to v.toBoolean()
+            }
+            settings.activityAutoPauseEnabled = settings.activityAutoPauseEnabled + map
+        }
+        settings.isManualPauseMoveReminderEnabled = prefs.getBoolean("manual_pause_move_reminder", true)
         settings.hrZoneOutDurationSeconds = prefs.getInt("hr_zone_out_duration_sec", 10)
         settings.hrZoneRepeatIntervalSeconds = prefs.getInt("hr_zone_repeat_interval_sec", 20)
         prefs.getString("activity_hr_mins", null)?.let { str ->
@@ -378,6 +386,8 @@ object AndroidDependencies {
                 putInt("time_auto_show_map_sec", settings.autoShowMapAfterTimeNotificationSeconds)
                 putBoolean("hr_zone_notif_enabled", settings.isHrZoneNotificationEnabled)
                 putString("activity_hr_enabled", settings.activityHrZoneEnabled.entries.joinToString(",") { "${it.key}:${it.value}" })
+                putString("activity_auto_pause_enabled", settings.activityAutoPauseEnabled.entries.joinToString(",") { "${it.key}:${it.value}" })
+                putBoolean("manual_pause_move_reminder", settings.isManualPauseMoveReminderEnabled)
                 putInt("hr_zone_out_duration_sec", settings.hrZoneOutDurationSeconds)
                 putInt("hr_zone_repeat_interval_sec", settings.hrZoneRepeatIntervalSeconds)
                 putString("activity_hr_mins", settings.activityHrZoneMins.entries.joinToString(",") { "${it.key}:${it.value}" })

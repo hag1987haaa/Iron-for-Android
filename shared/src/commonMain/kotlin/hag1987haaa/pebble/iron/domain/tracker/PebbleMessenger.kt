@@ -46,9 +46,16 @@ interface PebbleMessenger {
 
     /**
      * 通知（バイブレーション）コマンドを送信する
-     * @param type 0: 距離ベース(長), 1: 時間ベース(短x2), 20: 心拍ゾーン適正(短x2/ト・トン), 21: 心拍高すぎ(長x2), 22: 心拍低すぎ(短x4)
+     * @param type 0: 距離ベース(長), 1: 時間ベース(短x2), 20: 心拍ゾーン適正(短x2/ト・トン), 21: 心拍高すぎ(長x2), 22: 心拍低すぎ(短x4), 23: オートポーズ(短x1), 24: オートリスタート(短x2), 25: 手動ポーズ中の移動リマインド(短x2)
      */
     fun sendNotification(type: Int)
+
+    /**
+     * 通知コマンドとカスタムバナー文字列（KEY_ALERT_MSG）を同時にウォッチへ送信する
+     */
+    fun sendNotification(type: Int, message: String?) {
+        sendNotification(type)
+    }
 
     /**
      * Shows a short text alert on the watch with a long vibration (e.g. a low watch battery warning).

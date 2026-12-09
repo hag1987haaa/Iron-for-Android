@@ -43,6 +43,7 @@ import hag1987haaa.pebble.iron.presentation.components.formatTemperatureInput
 import hag1987haaa.pebble.iron.presentation.components.formatWindSpeedInput
 import hag1987haaa.pebble.iron.presentation.components.parseTemperatureToCelsius
 import hag1987haaa.pebble.iron.presentation.components.parseWindSpeedToMs
+import hag1987haaa.pebble.iron.util.DetailChartCalculator
 import hag1987haaa.pebble.iron.util.SplitCalculator
 import hag1987haaa.pebble.iron.util.getDisplayName
 import kotlinx.datetime.Clock
@@ -840,36 +841,16 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
-                            fun <T> List<T>.downsample(maxPoints: Int): List<T> {
-                                if (size <= maxPoints) return this
-                                val step = size.toFloat() / (maxPoints - 1)
-                                return (0 until maxPoints).map { i -> this[(i * step).toInt().coerceAtMost(size - 1)] }
-                            }
-                            val displayRoute = if (isDistanceBased && run.route.size > 2) {
-                                val totalDist = run.distanceMeters
-                                val step = totalDist / 100.0
-                                (0..100).map { i ->
-                                    val targetDist = i * step
-                                    var accumulated = 0.0
-                                    var bestPoint = run.route.first()
-                                    var prevValidPt = run.route.first().takeIf { it.hasValidGpsCoordinate() }
-                                    for (j in 1 until run.route.size) {
-                                        val curPt = run.route[j]
-                                        if (curPt.hasValidGpsCoordinate()) {
-                                            prevValidPt?.let { p ->
-                                                accumulated += hag1987haaa.pebble.iron.util.LocationUtils.calculateDistance(
-                                                    p.latitude, p.longitude,
-                                                    curPt.latitude, curPt.longitude
-                                                )
-                                            }
-                                            prevValidPt = curPt
-                                        }
-                                        bestPoint = curPt
-                                        if (accumulated >= targetDist) break
-                                    }
-                                    bestPoint
+                            fun <T> List<T>.downsample(maxPoints: Int): List<T> =
+                                DetailChartCalculator.downsample(this, maxPoints)
+                            val displayRoute = remember(run.route, isDistanceBased) {
+                                if (isDistanceBased && run.route.size > 2) {
+                                    DetailChartCalculator.sampleRouteByDistance(run.route, bucketCount = 100)
+                                        .map { it.point }
+                                } else {
+                                    run.route
                                 }
-                            } else { run.route }
+                            }
 
                             val isMetric = KmpDependencies.appSettings.isMetric
                             val trueAvgSpeed = if (run.durationSeconds > 0) {
@@ -889,36 +870,17 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 avgOverride = trueAvgSpeed
                             )
                             
-                            // カロリーグラフの計算：今後の新しいワークアウトで、保存された地点データ(speed/HR等)を元に正しく算出する。
-                            // 過去のデータでこれらの値が欠落している場合は 0 になるが、意図的に再計算は行わない。
-                            val calorieIntervalData = displayRoute.mapIndexed { index, point ->
-                                if (index == 0) 0f
-                                else {
-                                    val prevPoint = displayRoute[index - 1]
-                                    val duration = (point.timestamp.epochSeconds - prevPoint.timestamp.epochSeconds).coerceAtLeast(1)
-                                    val dist = if (prevPoint.hasValidGpsCoordinate() && point.hasValidGpsCoordinate()) {
-                                        hag1987haaa.pebble.iron.util.LocationUtils.calculateDistance(
-                                            prevPoint.latitude, prevPoint.longitude,
-                                            point.latitude, point.longitude
-                                        )
-                                    } else 0.0
-                                    val pAlt = point.altitude
-                                    val prevAlt = prevPoint.altitude
-                                    val elevGain = if (pAlt != null && prevAlt != null) {
-                                        (pAlt - prevAlt).coerceAtLeast(0.0)
-                                    } else 0.0
-
-                                    // 今後のワークアウトで保存される、地点ごとの心拍数や速度を活用
-                                    hag1987haaa.pebble.iron.util.HealthUtils.calculateCalories(
-                                        type = run.type,
-                                        profile = KmpDependencies.appSettings.calorieProfile(),
-                                        durationSeconds = duration,
-                                        distanceMeters = dist,
-                                        elevationGainMeters = elevGain,
-                                        avgHeartRate = point.heartRate?.toDouble()
-                                    ).toFloat()
-                                }
-                            }.downsample(100)
+                            // カロリーグラフの計算：一時停止・オートポーズ境界を除外して区間カロリーを算出する。
+                            val calorieProfile = remember { KmpDependencies.appSettings.calorieProfile() }
+                            val calorieIntervalData = remember(run.route, isDistanceBased, run.type, calorieProfile) {
+                                DetailChartCalculator.calculateCalorieIntervals(
+                                    route = run.route,
+                                    isDistanceBased = isDistanceBased,
+                                    type = run.type,
+                                    profile = calorieProfile,
+                                    maxPoints = 100,
+                                )
+                            }
 
                             SimpleBarChart(
                                 title = if (isDistanceBased) {

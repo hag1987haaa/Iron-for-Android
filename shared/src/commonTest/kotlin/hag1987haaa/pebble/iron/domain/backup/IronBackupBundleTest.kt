@@ -12,6 +12,9 @@ import hag1987haaa.pebble.iron.domain.settings.MapColorPreset
 import hag1987haaa.pebble.iron.domain.settings.TemperatureUnit
 import hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit
 import hag1987haaa.pebble.iron.util.GpxCourse
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -201,5 +204,66 @@ class IronBackupBundleTest {
         assertEquals(0, decoded.runs.size)
         assertNotNull(decoded.settings)
         assertEquals(true, decoded.settings?.isMetric)
+    }
+
+    @Test
+    fun encodeStreamingMatchesEncodeAndOmitsNullLocationFields() {
+        val settings = AppSettings().apply {
+            setAutoPauseEnabled(ActivityType.CYCLING, true)
+        }
+        val runs = listOf(
+            RunActivity(
+                id = 1L,
+                name = "Run 1",
+                type = ActivityType.RUNNING,
+                startTime = Instant.parse("2026-04-10T06:00:00Z"),
+                distanceMeters = 1000.0,
+                durationSeconds = 300L,
+                route = listOf(
+                    LocationPoint(
+                        latitude = 35.0,
+                        longitude = 139.0,
+                        timestamp = Instant.parse("2026-04-10T06:00:01Z"),
+                    )
+                ),
+            ),
+            RunActivity(
+                id = 2L,
+                name = "Ride 2",
+                type = ActivityType.CYCLING,
+                startTime = Instant.parse("2026-04-11T06:00:00Z"),
+                distanceMeters = 20000.0,
+                durationSeconds = 3600L,
+                route = emptyList(),
+            ),
+        )
+
+        val chunks = mutableListOf<String>()
+        var failure: Throwable? = null
+        val block: suspend () -> Unit = {
+            IronBackupCodec.encodeStreaming(
+                settings = settings,
+                forEachRun = { emit -> runs.forEach { emit(it) } },
+                appendChunk = { chunks.add(it) },
+                exportedAt = "2026-04-12T00:00:00Z",
+            )
+        }
+        block.startCoroutine(Continuation(EmptyCoroutineContext) { result ->
+            failure = result.exceptionOrNull()
+        })
+        assertNull(failure)
+        val streamed = chunks.joinToString("")
+        val encoded = IronBackupCodec.encode(runs, settings, exportedAt = "2026-04-12T00:00:00Z")
+
+        assertEquals(encoded, streamed)
+        // Null LocationPoint fields must be omitted to avoid OOM bloat
+        assertTrue(!streamed.contains("\"verticalAccuracyMeters\":null"))
+        assertTrue(!streamed.contains("\"sensorSpeed\":null"))
+
+        val decoded = IronBackupCodec.decode(streamed)
+        assertEquals(2, decoded.runs.size)
+        assertEquals("Run 1", decoded.runs[0].name)
+        assertEquals("Ride 2", decoded.runs[1].name)
+        assertEquals(true, decoded.settings?.activityAutoPauseEnabled?.get(ActivityType.CYCLING.name))
     }
 }

@@ -11,6 +11,7 @@ import hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit
 import hag1987haaa.pebble.iron.util.GpxCourse
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -49,6 +50,7 @@ data class SettingsBackup(
     val activityMidTypes: Map<String, List<Int>>? = null,
     val activityLowerTypes: Map<String, List<Int>>? = null,
     val activityHrZoneEnabled: Map<String, Boolean>? = null,
+    val activityAutoPauseEnabled: Map<String, Boolean>? = null,
     val activityHrZoneMins: Map<String, Int>? = null,
     val activityHrZoneMaxs: Map<String, Int>? = null,
     val activityMapZooms: Map<String, Int>? = null,
@@ -66,6 +68,7 @@ data class SettingsBackup(
     val hrZoneOutDurationSeconds: Int? = null,
     val hrZoneRepeatIntervalSeconds: Int? = null,
     val hrSamplingInterval: Int? = null,
+    val isManualPauseMoveReminderEnabled: Boolean? = null,
 
     // Map, display & controls
     val isMapSwipePanEnabled: Boolean? = null,
@@ -96,10 +99,40 @@ data class SettingsBackup(
 )
 
 object IronBackupCodec {
+    @OptIn(ExperimentalSerializationApi::class)
     val json = Json {
         ignoreUnknownKeys = true
-        encodeDefaults = true
+        encodeDefaults = false
+        explicitNulls = false
         isLenient = true
+    }
+
+    /**
+     * ワークアウトを 1 件ずつストリーミング書き出しし、巨大な 1 本の String 確保による OOM を防ぐ。
+     * 出力形式は [IronBackupBundle] と 100% 互換。
+     */
+    suspend fun encodeStreaming(
+        settings: AppSettings,
+        forEachRun: suspend (suspend (RunActivity) -> Unit) -> Unit,
+        appendChunk: suspend (String) -> Unit,
+        exportedAt: String = Clock.System.now().toString(),
+    ) {
+        appendChunk("{\"backupVersion\":")
+        appendChunk(IronBackupBundle.CURRENT_VERSION.toString())
+        appendChunk(",\"exportedAt\":")
+        appendChunk(json.encodeToString(exportedAt))
+        appendChunk(",\"runs\":[")
+        var isFirst = true
+        forEachRun { run ->
+            if (!isFirst) {
+                appendChunk(",")
+            }
+            isFirst = false
+            appendChunk(json.encodeToString(run))
+        }
+        appendChunk("],\"settings\":")
+        appendChunk(json.encodeToString(settings.toSettingsBackup()))
+        appendChunk("}")
     }
 
     fun encode(
@@ -107,13 +140,20 @@ object IronBackupCodec {
         settings: AppSettings,
         exportedAt: String = Clock.System.now().toString(),
     ): String {
-        val bundle = IronBackupBundle(
-            backupVersion = IronBackupBundle.CURRENT_VERSION,
-            exportedAt = exportedAt,
-            runs = runs,
-            settings = settings.toSettingsBackup(),
-        )
-        return json.encodeToString(bundle)
+        val sb = StringBuilder()
+        sb.append("{\"backupVersion\":")
+        sb.append(IronBackupBundle.CURRENT_VERSION)
+        sb.append(",\"exportedAt\":")
+        sb.append(json.encodeToString(exportedAt))
+        sb.append(",\"runs\":[")
+        runs.forEachIndexed { index, run ->
+            if (index > 0) sb.append(',')
+            sb.append(json.encodeToString(run))
+        }
+        sb.append("],\"settings\":")
+        sb.append(json.encodeToString(settings.toSettingsBackup()))
+        sb.append('}')
+        return sb.toString()
     }
 
     fun decode(rawJson: String): IronBackupBundle {
@@ -152,6 +192,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     activityMidTypes = activityMidTypes,
     activityLowerTypes = activityLowerTypes,
     activityHrZoneEnabled = activityHrZoneEnabled,
+    activityAutoPauseEnabled = activityAutoPauseEnabled,
     activityHrZoneMins = activityHrZoneMins,
     activityHrZoneMaxs = activityHrZoneMaxs,
     activityMapZooms = activityMapZooms,
@@ -167,6 +208,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     hrZoneOutDurationSeconds = hrZoneOutDurationSeconds,
     hrZoneRepeatIntervalSeconds = hrZoneRepeatIntervalSeconds,
     hrSamplingInterval = hrSamplingInterval,
+    isManualPauseMoveReminderEnabled = isManualPauseMoveReminderEnabled,
     isMapSwipePanEnabled = isMapSwipePanEnabled,
     isMapHeadingUp = isMapHeadingUp,
     isAutoShowMapOnReadyEnabled = isAutoShowMapOnReadyEnabled,
@@ -217,6 +259,7 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.activityMidTypes?.let { activityMidTypes = activityMidTypes + it }
         backup.activityLowerTypes?.let { activityLowerTypes = activityLowerTypes + it }
         backup.activityHrZoneEnabled?.let { activityHrZoneEnabled = activityHrZoneEnabled + it }
+        backup.activityAutoPauseEnabled?.let { activityAutoPauseEnabled = activityAutoPauseEnabled + it }
         backup.activityHrZoneMins?.let { activityHrZoneMins = activityHrZoneMins + it }
         backup.activityHrZoneMaxs?.let { activityHrZoneMaxs = activityHrZoneMaxs + it }
         backup.activityMapZooms?.let { activityMapZooms = activityMapZooms + it }
@@ -233,6 +276,7 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.hrZoneOutDurationSeconds?.let { hrZoneOutDurationSeconds = it }
         backup.hrZoneRepeatIntervalSeconds?.let { hrZoneRepeatIntervalSeconds = it }
         backup.hrSamplingInterval?.let { hrSamplingInterval = it }
+        backup.isManualPauseMoveReminderEnabled?.let { isManualPauseMoveReminderEnabled = it }
 
         backup.isMapSwipePanEnabled?.let { isMapSwipePanEnabled = it }
         backup.isMapHeadingUp?.let { isMapHeadingUp = it }

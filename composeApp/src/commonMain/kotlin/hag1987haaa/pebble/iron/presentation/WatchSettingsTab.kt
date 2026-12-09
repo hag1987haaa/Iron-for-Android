@@ -98,6 +98,7 @@ fun NotificationSettingsContent(
 
     val isTimeVibEnabled by viewModel.isTimeNotificationVibrationEnabled.collectAsState()
     val timeAutoShowMapSec by viewModel.autoShowMapAfterTimeNotificationSeconds.collectAsState()
+    val isManualPauseMoveReminderEnabled by viewModel.isManualPauseMoveReminderEnabled.collectAsState()
 
     Column(modifier = Modifier.padding(12.dp)) {
         Text(text = stringResource(Res.string.settings_notif_desc), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
@@ -250,6 +251,29 @@ fun NotificationSettingsContent(
                     }
                 }
             }
+        }
+
+        HorizontalDivider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 12.dp))
+
+        // --- 一時停止中の移動リマインド（再開忘れ通知） ---
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.settings_notif_pause_move_reminder_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(Res.string.settings_notif_pause_move_reminder_desc),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+            Switch(
+                checked = isManualPauseMoveReminderEnabled,
+                onCheckedChange = { viewModel.updateManualPauseMoveReminderEnabled(it) },
+                modifier = Modifier.scale(0.7f)
+            )
         }
 
         HorizontalDivider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 12.dp))

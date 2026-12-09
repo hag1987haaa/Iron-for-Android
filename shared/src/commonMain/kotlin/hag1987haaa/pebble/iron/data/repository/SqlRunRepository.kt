@@ -127,8 +127,19 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
     }
 
     override suspend fun getAllRunsWithDetails(): List<RunActivity> = withContext(Dispatchers.IO) {
+        val result = mutableListOf<RunActivity>()
+        forEachRunWithDetails { result.add(it) }
+        result
+    }
+
+    override suspend fun forEachRunWithDetails(
+        onProgress: (suspend (processed: Int, total: Int) -> Unit)?,
+        action: suspend (RunActivity) -> Unit,
+    ) = withContext(Dispatchers.IO) {
         val runs = queries.getAllRuns().executeAsList()
-        runs.map { runEntity ->
+        val total = runs.size
+        onProgress?.invoke(0, total)
+        for ((index, runEntity) in runs.withIndex()) {
             val locations = queries.getLocationsForRun(runEntity.id).executeAsList().map {
                 LocationPoint(
                     latitude = it.latitude,
@@ -144,7 +155,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 )
             }
 
-            RunActivity(
+            val runActivity = RunActivity(
                 id = runEntity.id,
                 name = runEntity.name,
                 type = try {
@@ -174,19 +185,27 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 notes = runEntity.notes,
                 route = locations,
             )
+            action(runActivity)
+            onProgress?.invoke(index + 1, total)
         }
     }
 
-    override suspend fun importRuns(runs: List<RunActivity>): ImportRunsResult = withContext(Dispatchers.IO) {
+    override suspend fun importRuns(
+        runs: List<RunActivity>,
+        onProgress: ((processed: Int, total: Int) -> Unit)?,
+    ): ImportRunsResult = withContext(Dispatchers.IO) {
         var importedCount = 0
         var skippedCount = 0
+        val total = runs.size
+        onProgress?.invoke(0, total)
         queries.transaction {
             val existingStartTimes = queries.getAllRuns().executeAsList().mapTo(mutableSetOf()) { it.startTime }
-            runs.forEach { run ->
+            runs.forEachIndexed { index, run ->
                 val startTimeKey = run.startTime.toString()
                 if (!existingStartTimes.add(startTimeKey)) {
                     skippedCount++
-                    return@forEach
+                    onProgress?.invoke(index + 1, total)
+                    return@forEachIndexed
                 }
 
                 queries.insertRun(run.name, run.type.name, startTimeKey)
@@ -232,6 +251,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                     id = runId,
                 )
                 importedCount++
+                onProgress?.invoke(index + 1, total)
             }
         }
         ImportRunsResult(importedCount = importedCount, skippedCount = skippedCount)

@@ -170,24 +170,29 @@ internal class PebbleMapRenderer(
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.LTGRAY)
 
-        val plannedPoints = plannedCoursePoints
-        val validPoints = if (points === plannedPoints) points else points.filter { it.hasValidGpsCoordinate() }
+        val isShowingPlannedOnly = points === plannedCoursePoints
+        val validPlannedPoints = plannedCoursePoints?.filter { it.hasValidGpsCoordinate() }?.takeIf { it.isNotEmpty() }
+        val validPoints = if (isShowingPlannedOnly) {
+            validPlannedPoints ?: emptyList()
+        } else {
+            points.filter { it.hasValidGpsCoordinate() }
+        }
         val currentLoc = KmpDependencies.trackerEngine.statistics.value.currentLocation?.takeIf { it.hasValidGpsCoordinate() }
         val currentPoint = currentLoc
-            ?: (if (validPoints.isNotEmpty() && validPoints !== plannedPoints) validPoints.last() else null)
-            ?: plannedPoints?.firstOrNull()
+            ?: (if (validPoints.isNotEmpty() && !isShowingPlannedOnly) validPoints.last() else null)
+            ?: validPlannedPoints?.firstOrNull()
             ?: validPoints.lastOrNull()
             ?: return@withContext bitmap
 
         val STOPPED_SPEED_THRESHOLD_MPS = 0.5
-        val latestActivePoint = if (points.isNotEmpty() && points !== plannedPoints) points.last() else currentPoint
+        val latestActivePoint = if (validPoints.isNotEmpty() && !isShowingPlannedOnly) validPoints.last() else currentPoint
         val isStopped = when {
-            points.size >= 2 && points !== plannedPoints -> {
+            validPoints.size >= 2 && !isShowingPlannedOnly -> {
                 val speed = latestActivePoint.speed
                 if (speed != null && speed.isFinite()) {
                     speed < STOPPED_SPEED_THRESHOLD_MPS
                 } else {
-                    val prev = points[points.size - 2]
+                    val prev = validPoints[validPoints.size - 2]
                     val timeDiffSec = (latestActivePoint.timestamp - prev.timestamp).inWholeMilliseconds / 1000.0
                     if (timeDiffSec in 0.2..10.0) {
                         val lat1 = Math.toRadians(prev.latitude)
@@ -202,17 +207,17 @@ internal class PebbleMapRenderer(
                     }
                 }
             }
-            points.size == 1 && points !== plannedPoints -> {
+            validPoints.size == 1 && !isShowingPlannedOnly -> {
                 val speed = latestActivePoint.speed
                 if (speed != null && speed.isFinite()) speed < STOPPED_SPEED_THRESHOLD_MPS else true
             }
             else -> true
         }
 
-        val bearing = if (points.isNotEmpty() && points !== plannedPoints) {
-            if (points.size >= 2) {
-                val last = points.last()
-                val prev = points[points.size - 2]
+        val bearing = if (validPoints.isNotEmpty() && !isShowingPlannedOnly) {
+            if (validPoints.size >= 2) {
+                val last = validPoints.last()
+                val prev = validPoints[validPoints.size - 2]
                 last.bearing?.toFloat() ?: run {
                     val lat1 = Math.toRadians(prev.latitude)
                     val lat2 = Math.toRadians(last.latitude)
@@ -222,11 +227,11 @@ internal class PebbleMapRenderer(
                     ((Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0).toFloat()
                 }
             } else {
-                points.firstOrNull()?.bearing?.toFloat() ?: 0f
+                validPoints.firstOrNull()?.bearing?.toFloat() ?: 0f
             }
-        } else if (!plannedPoints.isNullOrEmpty() && plannedPoints.size >= 2) {
-            val p0 = plannedPoints[0]
-            val p1 = plannedPoints[1]
+        } else if (!validPlannedPoints.isNullOrEmpty() && validPlannedPoints.size >= 2) {
+            val p0 = validPlannedPoints[0]
+            val p1 = validPlannedPoints[1]
             p0.bearing?.toFloat() ?: run {
                 val lat1 = Math.toRadians(p0.latitude)
                 val lat2 = Math.toRadians(p1.latitude)
@@ -245,114 +250,28 @@ internal class PebbleMapRenderer(
             canvas.rotate(-bearing, (width / 2.0).toFloat(), (height / 2.0).toFloat())
         }
 
-        val isOverview = isOverviewMode && zoomOverride == null
-        val allOverviewPoints = if (isOverview) {
-            val list = mutableListOf<LocationPoint>()
-            if (points.isNotEmpty() && points !== plannedPoints) list.addAll(points)
-            currentLoc?.let { list.add(it) }
-
-            if (!plannedPoints.isNullOrEmpty()) {
-                val normalZoom = currentMapZoom.coerceIn(11, 18)
-                val normalN = Math.pow(2.0, normalZoom.toDouble())
-                val centerX = (currentPoint.longitude + 180.0) / 360.0 * normalN * 256.0
-                val centerY = (1.0 - Math.log(Math.tan(Math.toRadians(currentPoint.latitude)) + (1.0 / Math.cos(Math.toRadians(currentPoint.latitude)))) / Math.PI) / 2.0 * normalN * 256.0
-                val halfW = width / 2.0
-                val halfH = height / 2.0
-                val rotRad = Math.toRadians(-bearing.toDouble())
-                val cosR = Math.cos(rotRad)
-                val sinR = Math.sin(rotRad)
-
-                val segments = mutableListOf<MutableList<LocationPoint>>()
-                for (pt in plannedPoints) {
-                    if (segments.isEmpty() || pt.isSegmentStart) {
-                        segments.add(mutableListOf(pt))
-                    } else {
-                        segments.last().add(pt)
-                    }
-                }
-
-                var matchedSegments = 0
-                for (seg in segments) {
-                    val isVisibleInNormalMap = seg.any { pt ->
-                        val px = (pt.longitude + 180.0) / 360.0 * normalN * 256.0
-                        val py = (1.0 - Math.log(Math.tan(Math.toRadians(pt.latitude)) + (1.0 / Math.cos(Math.toRadians(pt.latitude)))) / Math.PI) / 2.0 * normalN * 256.0
-                        val dx = px - centerX
-                        val dy = py - centerY
-                        val rx = if (rotateHeadingUp) dx * cosR - dy * sinR else dx
-                        val ry = if (rotateHeadingUp) dx * sinR + dy * cosR else dy
-                        Math.abs(rx) <= halfW && Math.abs(ry) <= halfH
-                    }
-                    if (isVisibleInNormalMap) {
-                        list.addAll(seg)
-                        matchedSegments++
-                    }
-                }
-                Log.d("PebbleMapRenderer", "Overview nearby course check matched $matchedSegments/${segments.size} segments")
-            }
-            list
-        } else {
-            emptyList()
-        }
-
-        var minLat = Double.MAX_VALUE
-        var maxLat = -Double.MAX_VALUE
-        var minLon = Double.MAX_VALUE
-        var maxLon = -Double.MAX_VALUE
-        for (p in allOverviewPoints) {
-            if (p.latitude < minLat) minLat = p.latitude
-            if (p.latitude > maxLat) maxLat = p.latitude
-            if (p.longitude < minLon) minLon = p.longitude
-            if (p.longitude > maxLon) maxLon = p.longitude
-        }
-
-        val canOverview = isOverview && allOverviewPoints.size >= 2 && (maxLat - minLat >= 0.0004 || maxLon - minLon >= 0.0004)
-
-        val zoom: Int
-        val n: Double
-        val xCenterWorld: Double
-        val yCenterWorld: Double
-
+        val viewport = computeMapViewport(
+            activePoints = if (isShowingPlannedOnly) emptyList() else validPoints,
+            plannedCoursePoints = validPlannedPoints,
+            currentPoint = currentPoint,
+            currentLoc = currentLoc,
+            width = width,
+            height = height,
+            currentMapZoom = currentMapZoom,
+            isOverviewMode = isOverviewMode,
+            zoomOverride = zoomOverride,
+            rotateHeadingUp = rotateHeadingUp,
+            bearing = bearing,
+            panOffsetPixelsX = panOffsetPixelsX,
+            panOffsetPixelsY = panOffsetPixelsY,
+        )
+        val canOverview = viewport.isOverviewActive
+        val zoom = viewport.zoom
+        val n = Math.pow(2.0, zoom.toDouble())
+        val xCenterWorld = viewport.xCenterWorld
+        val yCenterWorld = viewport.yCenterWorld
         if (canOverview) {
-            val minX0 = (minLon + 180.0) / 360.0 * 256.0
-            val maxX0 = (maxLon + 180.0) / 360.0 * 256.0
-            val minY0 = (1.0 - Math.log(Math.tan(Math.toRadians(maxLat)) + (1.0 / Math.cos(Math.toRadians(maxLat)))) / Math.PI) / 2.0 * 256.0
-            val maxY0 = (1.0 - Math.log(Math.tan(Math.toRadians(minLat)) + (1.0 / Math.cos(Math.toRadians(minLat)))) / Math.PI) / 2.0 * 256.0
-
-            val spanX0 = Math.max(0.00001, maxX0 - minX0)
-            val spanY0 = Math.max(0.00001, maxY0 - minY0)
-
-            val usableW = width * 0.80
-            val usableH = height * 0.80
-
-            val bearingRad = Math.toRadians(bearing.toDouble())
-            val cosTheta = Math.abs(Math.cos(bearingRad))
-            val sinTheta = Math.abs(Math.sin(bearingRad))
-
-            var selectedZoom = 11
-            for (z in 18 downTo 11) {
-                val scale = Math.pow(2.0, z.toDouble())
-                val wRot = if (rotateHeadingUp) scale * (spanX0 * cosTheta + spanY0 * sinTheta) else scale * spanX0
-                val hRot = if (rotateHeadingUp) scale * (spanX0 * sinTheta + spanY0 * cosTheta) else scale * spanY0
-                if (wRot <= usableW && hRot <= usableH) {
-                    selectedZoom = z
-                    break
-                }
-            }
-
-            zoom = selectedZoom
-            n = Math.pow(2.0, zoom.toDouble())
-            xCenterWorld = ((minX0 + maxX0) / 2.0 * n) + panOffsetPixelsX
-            yCenterWorld = ((minY0 + maxY0) / 2.0 * n) + panOffsetPixelsY
-            Log.d("PebbleMapRenderer", "Overview mode active (zoom=$zoom, bounds=[$minLat..$maxLat, $minLon..$maxLon])")
-        } else {
-            zoom = (zoomOverride ?: currentMapZoom).coerceIn(11, 18)
-            n = Math.pow(2.0, zoom.toDouble())
-            val centerLat = currentPoint.latitude
-            val centerLon = currentPoint.longitude
-            val currentPointWorldX = (centerLon + 180.0) / 360.0 * n * 256.0
-            val currentPointWorldY = (1.0 - Math.log(Math.tan(Math.toRadians(centerLat)) + (1.0 / Math.cos(Math.toRadians(centerLat)))) / Math.PI) / 2.0 * n * 256.0
-            xCenterWorld = currentPointWorldX + panOffsetPixelsX
-            yCenterWorld = currentPointWorldY + panOffsetPixelsY
+            Log.d("PebbleMapRenderer", "Overview mode active (zoom=$zoom)")
         }
 
         val radius = if (rotateHeadingUp) Math.hypot(width / 2.0, height / 2.0) else Math.max(width / 2.0, height / 2.0)
@@ -390,7 +309,7 @@ internal class PebbleMapRenderer(
 
         val PAUSE_GAP_MS = 10_000L
 
-        if (!plannedPoints.isNullOrEmpty()) {
+        if (!validPlannedPoints.isNullOrEmpty()) {
             val routeStrokeWidth = if (width >= 200) 6f else 5f
             val plannedPaint = Paint().apply {
                 color = Color.MAGENTA
@@ -401,7 +320,7 @@ internal class PebbleMapRenderer(
                 isAntiAlias = false
             }
             val plannedPath = android.graphics.Path()
-            plannedPoints.forEachIndexed { index, point ->
+            validPlannedPoints.forEachIndexed { index, point ->
                 val px = (point.longitude + 180.0) / 360.0 * n * 256.0
                 val py = (1.0 - Math.log(Math.tan(Math.toRadians(point.latitude)) + (1.0 / Math.cos(Math.toRadians(point.latitude)))) / Math.PI) / 2.0 * n * 256.0
                 val dx = (px - xCenterWorld + (width / 2.0)).toFloat()
@@ -415,7 +334,7 @@ internal class PebbleMapRenderer(
             canvas.drawPath(plannedPath, plannedPaint)
         }
 
-        if (validPoints.isNotEmpty() && validPoints !== plannedPoints) {
+        if (validPoints.isNotEmpty() && !isShowingPlannedOnly) {
             val routeStrokeWidth = if (width >= 200) 6f else 5f
             val routePaint = Paint().apply {
                 color = Color.RED
@@ -460,8 +379,8 @@ internal class PebbleMapRenderer(
             }
         }
 
-        val firstTrackPoint = if (points.isNotEmpty() && points !== plannedPoints) points.first() else plannedPoints?.firstOrNull()
-        if (firstTrackPoint != null && (canOverview || points.size >= 2)) {
+        val firstTrackPoint = if (validPoints.isNotEmpty() && !isShowingPlannedOnly) validPoints.first() else validPlannedPoints?.firstOrNull()
+        if (firstTrackPoint != null && (canOverview || validPoints.size >= 2)) {
             val spx = (firstTrackPoint.longitude + 180.0) / 360.0 * n * 256.0
             val spy = (1.0 - Math.log(Math.tan(Math.toRadians(firstTrackPoint.latitude)) + (1.0 / Math.cos(Math.toRadians(firstTrackPoint.latitude)))) / Math.PI) / 2.0 * n * 256.0
             val sx = (spx - xCenterWorld + (width / 2.0)).toFloat()
@@ -754,5 +673,146 @@ internal class PebbleMapRenderer(
         result.add(currentColor)
 
         return result.toByteArray()
+    }
+
+    internal data class MapViewport(
+        val zoom: Int,
+        val xCenterWorld: Double,
+        val yCenterWorld: Double,
+        val isOverviewActive: Boolean,
+    )
+
+    companion object {
+        /**
+         * 通常表示または全体表示（Overview）のズームレベルと中心ワールド座標を算出します。
+         * 心拍バックフィル等による無効座標（0.0, 0.0）を除外し、海（インド洋等）へ飛ばないようにします。
+         */
+        internal fun computeMapViewport(
+            activePoints: List<LocationPoint>,
+            plannedCoursePoints: List<LocationPoint>?,
+            currentPoint: LocationPoint,
+            currentLoc: LocationPoint?,
+            width: Int,
+            height: Int,
+            currentMapZoom: Int,
+            isOverviewMode: Boolean,
+            zoomOverride: Int? = null,
+            rotateHeadingUp: Boolean = false,
+            bearing: Float = 0f,
+            panOffsetPixelsX: Double = 0.0,
+            panOffsetPixelsY: Double = 0.0,
+        ): MapViewport {
+            val isOverview = isOverviewMode && zoomOverride == null
+            val validActivePoints = activePoints.filter { it.hasValidGpsCoordinate() }
+            val validPlannedPoints = plannedCoursePoints?.filter { it.hasValidGpsCoordinate() }?.takeIf { it.isNotEmpty() }
+            val validCurrentLoc = currentLoc?.takeIf { it.hasValidGpsCoordinate() }
+
+            val allOverviewPoints = if (isOverview) {
+                val list = mutableListOf<LocationPoint>()
+                if (validActivePoints.isNotEmpty()) list.addAll(validActivePoints)
+                validCurrentLoc?.let { list.add(it) }
+
+                if (!validPlannedPoints.isNullOrEmpty()) {
+                    val normalZoom = currentMapZoom.coerceIn(11, 18)
+                    val normalN = Math.pow(2.0, normalZoom.toDouble())
+                    val centerX = (currentPoint.longitude + 180.0) / 360.0 * normalN * 256.0
+                    val centerY = (1.0 - Math.log(Math.tan(Math.toRadians(currentPoint.latitude)) + (1.0 / Math.cos(Math.toRadians(currentPoint.latitude)))) / Math.PI) / 2.0 * normalN * 256.0
+                    val halfW = width / 2.0
+                    val halfH = height / 2.0
+                    val rotRad = Math.toRadians(-bearing.toDouble())
+                    val cosR = Math.cos(rotRad)
+                    val sinR = Math.sin(rotRad)
+
+                    val segments = mutableListOf<MutableList<LocationPoint>>()
+                    for (pt in validPlannedPoints) {
+                        if (segments.isEmpty() || pt.isSegmentStart) {
+                            segments.add(mutableListOf(pt))
+                        } else {
+                            segments.last().add(pt)
+                        }
+                    }
+
+                    for (seg in segments) {
+                        val isVisibleInNormalMap = seg.any { pt ->
+                            val px = (pt.longitude + 180.0) / 360.0 * normalN * 256.0
+                            val py = (1.0 - Math.log(Math.tan(Math.toRadians(pt.latitude)) + (1.0 / Math.cos(Math.toRadians(pt.latitude)))) / Math.PI) / 2.0 * normalN * 256.0
+                            val dx = px - centerX
+                            val dy = py - centerY
+                            val rx = if (rotateHeadingUp) dx * cosR - dy * sinR else dx
+                            val ry = if (rotateHeadingUp) dx * sinR + dy * cosR else dy
+                            Math.abs(rx) <= halfW && Math.abs(ry) <= halfH
+                        }
+                        if (isVisibleInNormalMap) {
+                            list.addAll(seg)
+                        }
+                    }
+                }
+                list
+            } else {
+                emptyList()
+            }
+
+            var minLat = Double.MAX_VALUE
+            var maxLat = -Double.MAX_VALUE
+            var minLon = Double.MAX_VALUE
+            var maxLon = -Double.MAX_VALUE
+            for (p in allOverviewPoints) {
+                if (p.latitude < minLat) minLat = p.latitude
+                if (p.latitude > maxLat) maxLat = p.latitude
+                if (p.longitude < minLon) minLon = p.longitude
+                if (p.longitude > maxLon) maxLon = p.longitude
+            }
+
+            val canOverview = isOverview && allOverviewPoints.size >= 2 && (maxLat - minLat >= 0.0004 || maxLon - minLon >= 0.0004)
+
+            return if (canOverview) {
+                val minX0 = (minLon + 180.0) / 360.0 * 256.0
+                val maxX0 = (maxLon + 180.0) / 360.0 * 256.0
+                val minY0 = (1.0 - Math.log(Math.tan(Math.toRadians(maxLat)) + (1.0 / Math.cos(Math.toRadians(maxLat)))) / Math.PI) / 2.0 * 256.0
+                val maxY0 = (1.0 - Math.log(Math.tan(Math.toRadians(minLat)) + (1.0 / Math.cos(Math.toRadians(minLat)))) / Math.PI) / 2.0 * 256.0
+
+                val spanX0 = Math.max(0.00001, maxX0 - minX0)
+                val spanY0 = Math.max(0.00001, maxY0 - minY0)
+
+                val usableW = width * 0.80
+                val usableH = height * 0.80
+
+                val bearingRad = Math.toRadians(bearing.toDouble())
+                val cosTheta = Math.abs(Math.cos(bearingRad))
+                val sinTheta = Math.abs(Math.sin(bearingRad))
+
+                var selectedZoom = 11
+                for (z in 18 downTo 11) {
+                    val scale = Math.pow(2.0, z.toDouble())
+                    val wRot = if (rotateHeadingUp) scale * (spanX0 * cosTheta + spanY0 * sinTheta) else scale * spanX0
+                    val hRot = if (rotateHeadingUp) scale * (spanX0 * sinTheta + spanY0 * cosTheta) else scale * spanY0
+                    if (wRot <= usableW && hRot <= usableH) {
+                        selectedZoom = z
+                        break
+                    }
+                }
+
+                val n = Math.pow(2.0, selectedZoom.toDouble())
+                MapViewport(
+                    zoom = selectedZoom,
+                    xCenterWorld = ((minX0 + maxX0) / 2.0 * n) + panOffsetPixelsX,
+                    yCenterWorld = ((minY0 + maxY0) / 2.0 * n) + panOffsetPixelsY,
+                    isOverviewActive = true,
+                )
+            } else {
+                val zoom = (zoomOverride ?: currentMapZoom).coerceIn(11, 18)
+                val n = Math.pow(2.0, zoom.toDouble())
+                val centerLat = currentPoint.latitude
+                val centerLon = currentPoint.longitude
+                val currentPointWorldX = (centerLon + 180.0) / 360.0 * n * 256.0
+                val currentPointWorldY = (1.0 - Math.log(Math.tan(Math.toRadians(centerLat)) + (1.0 / Math.cos(Math.toRadians(centerLat)))) / Math.PI) / 2.0 * n * 256.0
+                MapViewport(
+                    zoom = zoom,
+                    xCenterWorld = currentPointWorldX + panOffsetPixelsX,
+                    yCenterWorld = currentPointWorldY + panOffsetPixelsY,
+                    isOverviewActive = false,
+                )
+            }
+        }
     }
 }

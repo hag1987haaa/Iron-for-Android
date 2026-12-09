@@ -114,19 +114,20 @@ object GraphDataGenerator {
         if (stats.route.isEmpty()) return "0"
         
         val bucketSizeMs = scaleMinutes * 60 * 1000L
-        val startInstant = stats.startTime ?: return "0"
-
-        val startTime = startInstant.toEpochMilliseconds()
         val numBuckets = (totalSeconds * 1000 / bucketSizeMs).toInt() + 1
         val bucketValues = DoubleArray(numBuckets)
         val bucketCounts = IntArray(numBuckets)
+        var activeElapsedMs = 0L
 
         for (i in 1 until stats.route.size) {
             val p1 = stats.route[i - 1]
             val p2 = stats.route[i]
+            // 一時停止（オートポーズ／マニュアルポーズ）区間はグラフ時間から除外
+            if (p2.isSegmentStart) continue
             val t1 = p1.timestamp.toEpochMilliseconds()
             val t2 = p2.timestamp.toEpochMilliseconds()
-            if (t2 <= t1) continue
+            val totalDuration = t2 - t1
+            if (totalDuration <= 0L) continue
 
             val valDiff: Double
             val isSumType: Boolean
@@ -160,14 +161,17 @@ object GraphDataGenerator {
                 else -> return "0"
             }
 
-            var t = t1
-            while (t < t2) {
-                val bucketIdx = ((t - startTime) / bucketSizeMs).toInt()
-                if (bucketIdx < 0 || bucketIdx >= numBuckets) { t = ((bucketIdx + 1) * bucketSizeMs + startTime).coerceAtLeast(t + 1); continue }
-                val nextBucketStart = (bucketIdx + 1) * bucketSizeMs + startTime
-                val overlapEnd = min(t2, nextBucketStart)
+            val segStartMs = activeElapsedMs
+            val segEndMs = activeElapsedMs + totalDuration
+            activeElapsedMs = segEndMs
+
+            var t = segStartMs
+            while (t < segEndMs) {
+                val bucketIdx = (t / bucketSizeMs).toInt()
+                if (bucketIdx < 0 || bucketIdx >= numBuckets) break
+                val nextBucketStart = (bucketIdx + 1) * bucketSizeMs
+                val overlapEnd = min(segEndMs, nextBucketStart)
                 val duration = overlapEnd - t
-                val totalDuration = t2 - t1
                 
                 if (isSumType) { bucketValues[bucketIdx] += valDiff * (duration.toDouble() / totalDuration) }
                 else { bucketValues[bucketIdx] += valDiff * duration; bucketCounts[bucketIdx] += duration.toInt() }
@@ -214,32 +218,40 @@ object GraphDataGenerator {
 
         val buckets = mutableListOf<Int>()
         var currentBucketDist = 0.0
-        var currentBucketStartTime = gpsRoute.first().timestamp.toEpochMilliseconds()
+        var currentBucketActiveMs = 0L
         
         var prevLoc = gpsRoute.first()
         for (i in 1 until gpsRoute.size) {
             val currLoc = gpsRoute[i]
+            // 一時停止（オートポーズ／マニュアルポーズ）を跨ぐ区間は距離・時間ともに除外
+            if (currLoc.isSegmentStart) {
+                prevLoc = currLoc
+                continue
+            }
+            val dtMs = (currLoc.timestamp.toEpochMilliseconds() - prevLoc.timestamp.toEpochMilliseconds()).coerceAtLeast(0L)
             val d = LocationUtils.calculateDistance(prevLoc.latitude, prevLoc.longitude, currLoc.latitude, currLoc.longitude)
             // NaN/Infinity チェックを追加
             val validD = if (d.isFinite() && d > 0.0) d else 0.0
             
             if (currentBucketDist + validD < bucketStepMeters) { 
-                currentBucketDist += validD 
+                currentBucketDist += validD
+                currentBucketActiveMs += dtMs
             } else {
-                val currTime = currLoc.timestamp.toEpochMilliseconds()
-                val durationSec = (currTime - currentBucketStartTime) / 1000
-                // 負の値や異常値をガード
-                val safeDuration = durationSec.coerceAtLeast(0).toInt()
+                val needed = (bucketStepMeters - currentBucketDist).coerceAtLeast(0.0)
+                val fraction = if (validD > 0.0) (needed / validD).coerceIn(0.0, 1.0) else 1.0
+                val bucketMs = currentBucketActiveMs + (dtMs * fraction).toLong()
+                val safeDuration = (bucketMs / 1000L).coerceAtLeast(0L).toInt()
                 buckets.add(safeDuration.coerceIn(0, VALUE_CLIP_MAX))
                 
-                // 次のバケットへの繰越距離（異常に大きな移動を考慮してクランプ）
+                // 次のバケットへの繰越距離・繰越時間
                 currentBucketDist = ((currentBucketDist + validD) - bucketStepMeters).coerceAtLeast(0.0)
-                currentBucketStartTime = currTime
+                currentBucketActiveMs = (dtMs * (1.0 - fraction)).toLong().coerceAtLeast(0L)
             }
             prevLoc = currLoc
         }
-        val lastTime = stats.route.last().timestamp.toEpochMilliseconds()
-        buckets.add(((lastTime - currentBucketStartTime) / 1000).toInt().coerceIn(0, VALUE_CLIP_MAX))
+        if (currentBucketActiveMs > 0L || buckets.isEmpty()) {
+            buckets.add((currentBucketActiveMs / 1000L).toInt().coerceIn(0, VALUE_CLIP_MAX))
+        }
 
         return scaleValue to buckets.takeLast(maxPoints).joinToString(",")
     }
