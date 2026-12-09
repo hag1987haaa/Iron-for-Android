@@ -339,6 +339,9 @@ class AndroidPebbleMessenger(
         val dict = mutableMapOf<UInt, PebbleDictionaryItem>(
             PebbleProtocolKeys.KEY_CMD to PebbleDictionaryItem.Int32(1),
             PebbleProtocolKeys.KEY_STATE to PebbleDictionaryItem.Int32(PebbleMetricsFormatter.mapToPebbleState(status)),
+            PebbleProtocolKeys.KEY_ACTIVITY_TYPE to PebbleDictionaryItem.Int32(
+                WorkoutTypeRegistry.getDefinition(stats.activityType).id
+            ),
             PebbleProtocolKeys.KEY_COMPANION_TYPE to PebbleDictionaryItem.Int32(1)
         )
 
