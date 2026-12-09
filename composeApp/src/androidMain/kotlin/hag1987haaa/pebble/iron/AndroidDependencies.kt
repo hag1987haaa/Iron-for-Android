@@ -55,6 +55,7 @@ object AndroidDependencies {
         // --- 設定の読み込み (SharedPreferences) ---
         val prefs = appContext.getSharedPreferences("iron_settings", Context.MODE_PRIVATE)
         settings.isMusicControlEnabled = prefs.getBoolean("music_enabled", false)
+        settings.isMusicSwipeInverted = prefs.getBoolean("music_swipe_inverted", false)
         settings.isTouchControlEnabled = prefs.getBoolean("touch_enabled", false)
         settings.isMapSwipePanEnabled = prefs.getBoolean("map_swipe_pan_enabled", true)
         settings.isMapHeadingUp = prefs.getBoolean("map_heading_up_enabled", false)
@@ -344,6 +345,7 @@ object AndroidDependencies {
             }
             prefs.edit().apply {
                 putBoolean("music_enabled", settings.isMusicControlEnabled)
+                putBoolean("music_swipe_inverted", settings.isMusicSwipeInverted)
                 putBoolean("touch_enabled", settings.isTouchControlEnabled)
                 putBoolean("map_swipe_pan_enabled", settings.isMapSwipePanEnabled)
                 putBoolean("map_heading_up_enabled", settings.isMapHeadingUp)

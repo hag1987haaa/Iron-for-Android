@@ -18,6 +18,9 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     private val _isMusicControlEnabled = MutableStateFlow(settings.isMusicControlEnabled)
     val isMusicControlEnabled: StateFlow<Boolean> = _isMusicControlEnabled.asStateFlow()
 
+    private val _isMusicSwipeInverted = MutableStateFlow(settings.isMusicSwipeInverted)
+    val isMusicSwipeInverted: StateFlow<Boolean> = _isMusicSwipeInverted.asStateFlow()
+
     private val _isLongPressEnabled = MutableStateFlow(settings.isLongPressEnabled)
     val isLongPressEnabled: StateFlow<Boolean> = _isLongPressEnabled.asStateFlow()
 
@@ -225,6 +228,12 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     fun updateMusicControlEnabled(enabled: Boolean) {
         settings.isMusicControlEnabled = enabled
         _isMusicControlEnabled.value = enabled
+        settings.save()
+    }
+
+    fun updateMusicSwipeInverted(inverted: Boolean) {
+        settings.isMusicSwipeInverted = inverted
+        _isMusicSwipeInverted.value = inverted
         settings.save()
     }
 

@@ -242,9 +242,15 @@ class PebbleCommandService : BasePebbleListenerService() {
         if (!handledByEvent) {
             // メディアコマンド (10008)
             data[KEY_MEDIA_CMD]?.let { parsePebbleItemToInt(it) }?.let { mediaCmd ->
-                if (KmpDependencies.appSettings.isMusicControlEnabled) {
-                    Log.i("PebbleCommand", "Media Command Received: $mediaCmd")
-                    sendMediaKey(mediaCmd)
+                val settings = KmpDependencies.appSettings
+                if (settings.isMusicControlEnabled) {
+                    val resolvedCmd = when {
+                        settings.isMusicSwipeInverted && mediaCmd == 2 -> 3
+                        settings.isMusicSwipeInverted && mediaCmd == 3 -> 2
+                        else -> mediaCmd
+                    }
+                    Log.i("PebbleCommand", "Media Command Received: $mediaCmd (resolved=$resolvedCmd)")
+                    sendMediaKey(resolvedCmd)
                 }
             }
 
@@ -289,12 +295,14 @@ class PebbleCommandService : BasePebbleListenerService() {
 
         if (absDx >= SWIPE_THRESHOLD || absDy >= SWIPE_THRESHOLD) {
             if (absDx > absDy) {
-                if (dx > 0) {
-                    Log.i("PebbleCommand", "Touch Swipe interpreted as PREV (dx=$dx)")
-                    sendMediaKey(3) // Prev
-                } else {
-                    Log.i("PebbleCommand", "Touch Swipe interpreted as NEXT (dx=$dx)")
+                val invert = settings.isMusicSwipeInverted
+                val isNext = if (invert) dx > 0 else dx < 0
+                if (isNext) {
+                    Log.i("PebbleCommand", "Touch Swipe interpreted as NEXT (dx=$dx, inverted=$invert)")
                     sendMediaKey(2) // Next
+                } else {
+                    Log.i("PebbleCommand", "Touch Swipe interpreted as PREV (dx=$dx, inverted=$invert)")
+                    sendMediaKey(3) // Prev
                 }
             } else {
                 if (dy > 0) {
@@ -357,8 +365,8 @@ class PebbleCommandService : BasePebbleListenerService() {
             AppEventID.EVENT_BUTTON_DOWN_LONG -> handleLegacyCommand(52)
             
             AppEventID.EVENT_TOUCH_DOUBLE_TAP -> sendMediaKey(1) // Play/Pause
-            AppEventID.EVENT_TOUCH_SWIPE_LEFT -> sendMediaKey(2)  // Next
-            AppEventID.EVENT_TOUCH_SWIPE_RIGHT -> sendMediaKey(3) // Prev
+            AppEventID.EVENT_TOUCH_SWIPE_LEFT -> sendMediaKey(if (KmpDependencies.appSettings.isMusicSwipeInverted) 3 else 2)
+            AppEventID.EVENT_TOUCH_SWIPE_RIGHT -> sendMediaKey(if (KmpDependencies.appSettings.isMusicSwipeInverted) 2 else 3)
             AppEventID.EVENT_TOUCH_SWIPE_UP -> sendMediaKey(4)    // Vol Up
             AppEventID.EVENT_TOUCH_SWIPE_DOWN -> sendMediaKey(5)  // Vol Down
             else -> {}

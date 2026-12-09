@@ -163,6 +163,9 @@
     <string name="settings_touch_title">ミュージックコントロール</string>
     <string name="settings_touch_desc">画面ダブルタップ：再生/停止\nスワイプ：音量（上下）、曲送り（左右）\n\n※この機能は、ウォッチ側のPebbleOS設定でタッチ操作が有効な場合に動作します。スマホ側のこのスイッチをオフにすることで、ウォッチからのミュージック操作を一時的に遮断できます。</string>
     <string name="settings_touch_note">※この機能はタッチスクリーン対応モデル（Pebble Time 2 / Round 2）でのみ有効です</string>
+    <string name="settings_music_swipe_swap_title">曲送り・曲戻しの左右反転</string>
+    <string name="settings_music_swipe_swap_desc_normal">左スワイプ: 次の曲 / 右スワイプ: 前の曲</string>
+    <string name="settings_music_swipe_swap_desc_inverted">右スワイプ: 次の曲 / 左スワイプ: 前の曲</string>
 
     <string name="settings_category_longpress">ボタン操作（長押し）</string>
     <string name="settings_category_external">外部連携</string>

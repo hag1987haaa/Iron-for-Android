@@ -15,6 +15,7 @@ import kotlinx.datetime.yearsUntil
 
 class AppSettings {
     var isMusicControlEnabled: Boolean = false
+    var isMusicSwipeInverted: Boolean = false
     var isTouchControlEnabled: Boolean = false
     private val _isMapSwipePanEnabled = MutableStateFlow(value = true)
     val isMapSwipePanEnabledFlow: StateFlow<Boolean> = _isMapSwipePanEnabled.asStateFlow()

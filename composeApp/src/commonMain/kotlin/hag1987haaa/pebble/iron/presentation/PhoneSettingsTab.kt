@@ -604,6 +604,7 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
 @Composable
 fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions) {
     val isMusicEnabled by viewModel.isMusicControlEnabled.collectAsState()
+    val isMusicSwipeInverted by viewModel.isMusicSwipeInverted.collectAsState()
     val isLongPressEnabled by viewModel.isLongPressEnabled.collectAsState()
     val upLongPressMode by viewModel.upLongPressMode.collectAsState()
     val selectLongPressMode by viewModel.selectLongPressMode.collectAsState()
@@ -623,6 +624,31 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
             Switch(checked = isMusicEnabled, onCheckedChange = { viewModel.updateMusicControlEnabled(it) })
         }
         Text(stringResource(Res.string.settings_touch_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+        if (isMusicEnabled) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 32.dp)
+            ) {
+                Icon(Icons.Default.SwapHoriz, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.settings_music_swipe_swap_title), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = stringResource(
+                            if (isMusicSwipeInverted) Res.string.settings_music_swipe_swap_desc_inverted
+                            else Res.string.settings_music_swipe_swap_desc_normal
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                Switch(
+                    checked = isMusicSwipeInverted,
+                    onCheckedChange = { viewModel.updateMusicSwipeInverted(it) }
+                )
+            }
+        }
         HorizontalDivider(Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.AdsClick, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.outline)

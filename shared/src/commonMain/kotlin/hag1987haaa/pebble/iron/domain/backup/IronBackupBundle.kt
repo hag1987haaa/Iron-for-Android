@@ -81,6 +81,7 @@ data class SettingsBackup(
     val isPrivacyMapModeEnabled: Boolean? = null,
     val isDetailMapPinned: Boolean? = null,
     val isMusicControlEnabled: Boolean? = null,
+    val isMusicSwipeInverted: Boolean? = null,
     val isTouchControlEnabled: Boolean? = null,
     val isLongPressEnabled: Boolean? = null,
     val upLongPressMode: String? = null,
@@ -219,6 +220,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     isPrivacyMapModeEnabled = isPrivacyMapModeEnabled,
     isDetailMapPinned = isDetailMapPinned,
     isMusicControlEnabled = isMusicControlEnabled,
+    isMusicSwipeInverted = isMusicSwipeInverted,
     isTouchControlEnabled = isTouchControlEnabled,
     isLongPressEnabled = isLongPressEnabled,
     upLongPressMode = upLongPressMode.name,
@@ -294,6 +296,7 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.isPrivacyMapModeEnabled?.let { isPrivacyMapModeEnabled = it }
         backup.isDetailMapPinned?.let { isDetailMapPinned = it }
         backup.isMusicControlEnabled?.let { isMusicControlEnabled = it }
+        backup.isMusicSwipeInverted?.let { isMusicSwipeInverted = it }
         backup.isTouchControlEnabled?.let { isTouchControlEnabled = it }
         backup.isLongPressEnabled?.let { isLongPressEnabled = it }
         backup.upLongPressMode?.let { name ->
