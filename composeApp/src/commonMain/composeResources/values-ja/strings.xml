@@ -509,4 +509,18 @@
     <string name="status_auto_paused">オートポーズ中</string>
     <string name="settings_notif_pause_move_reminder_title">一時停止中の移動リマインド</string>
     <string name="settings_notif_pause_move_reminder_desc">マニュアルポーズ中に30m以上（3km/h以上）移動したとき、ウォッチへ再開リマインドを通知します（最大2回）</string>
+    <string name="history_route_discrepancy_cd">ルート距離の乖離あり</string>
+    <string name="detail_route_repair_title">ルート距離の乖離を検出しました</string>
+    <string name="detail_route_repair_desc">記録距離: %1$s / ルート積算: %2$s。過去のGPSノイズにより、マップのマーカー・スプリット・GPX/FITエクスポートの距離が実際より長く計算されています。</string>
+    <string name="detail_route_repair_preview_btn">修復をプレビュー</string>
+    <string name="detail_route_repair_preview_title">修復プレビュー中</string>
+    <string name="detail_route_repair_preview_desc">ルート積算: %1$s → %2$s（記録距離: %3$s）。マップやスプリットを確認してください。保存すると元の座標が上書きされ、元に戻せません。</string>
+    <string name="detail_route_repair_apply_btn">この内容で保存</string>
+    <string name="detail_route_repair_cancel_btn">元に戻す</string>
+    <string name="detail_route_repair_sync_dialog_title">ルートの修復を保存しました</string>
+    <string name="detail_route_repair_sync_dialog_desc">外部連携データにも修復後のルートを反映しますか？</string>
+    <string name="detail_route_repair_sync_hc_option">ヘルス・コネクトに連携済みです。このデータを更新する</string>
+    <string name="detail_route_repair_sync_auto_export_option">自動エクスポートが設定されています。修復後のファイルを出力する</string>
+    <string name="detail_route_repair_sync_confirm_btn">選択した項目を実行</string>
+    <string name="detail_route_repair_sync_skip_btn">スキップ</string>
 </resources>

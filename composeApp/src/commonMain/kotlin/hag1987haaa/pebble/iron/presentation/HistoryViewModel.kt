@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import hag1987haaa.pebble.iron.domain.model.LocationPoint
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.repository.RunRepository
@@ -56,6 +57,9 @@ class HistoryViewModel(private val repository: RunRepository) : ViewModel() {
 
     private val _selectedSpecificDate = MutableStateFlow<LocalDate?>(null)
     val selectedSpecificDate = _selectedSpecificDate.asStateFlow()
+
+    private val _discrepantRunIds = MutableStateFlow<Set<Long>>(emptySet())
+    val discrepantRunIds: StateFlow<Set<Long>> = _discrepantRunIds.asStateFlow()
 
     private val allRuns = repository.getAllRuns()
 
@@ -205,5 +209,18 @@ class HistoryViewModel(private val repository: RunRepository) : ViewModel() {
         viewModelScope.launch {
             repository.updateActivityType(id, type, profile)
         }
+    }
+
+    fun refreshRouteDiscrepancies() {
+        viewModelScope.launch {
+            try {
+                _discrepantRunIds.value = repository.findRunIdsWithRouteDistanceDiscrepancy()
+            } catch (_: Exception) {}
+        }
+    }
+
+    suspend fun updateRunRoute(id: Long, repairedRoute: List<LocationPoint>) {
+        repository.updateRunRoute(id, repairedRoute)
+        _discrepantRunIds.value = _discrepantRunIds.value - id
     }
 }

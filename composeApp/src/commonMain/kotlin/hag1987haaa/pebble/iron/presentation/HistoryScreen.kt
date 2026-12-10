@@ -48,7 +48,12 @@ fun HistoryScreen(actions: AppActions, onRunSelected: (Long) -> Unit) {
     val calDate by viewModel.calendarDate.collectAsState()
     val specDate by viewModel.selectedSpecificDate.collectAsState()
     val availableYears by viewModel.availableYears.collectAsState()
+    val discrepantRunIds by viewModel.discrepantRunIds.collectAsState()
     val runToDelete = remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(Unit, runs.size) {
+        viewModel.refreshRouteDiscrepancies()
+    }
 
     if (runToDelete.value != null) {
         AlertDialog(
@@ -109,13 +114,23 @@ fun HistoryScreen(actions: AppActions, onRunSelected: (Long) -> Unit) {
                         months.forEach { (month, monthRuns) ->
                             stickyHeader { MonthHeader(month) }
                             items(monthRuns, key = { it.id }) { run ->
-                                HistoryListItem(run, onRunSelected, onDelete = { runToDelete.value = run.id })
+                                HistoryListItem(
+                                    run = run,
+                                    hasRouteDiscrepancy = run.id in discrepantRunIds,
+                                    onRunSelected = onRunSelected,
+                                    onDelete = { runToDelete.value = run.id },
+                                )
                             }
                         }
                     }
                 } else {
                     items(runs, key = { it.id }) { run ->
-                        HistoryListItem(run, onRunSelected, onDelete = { runToDelete.value = run.id })
+                        HistoryListItem(
+                            run = run,
+                            hasRouteDiscrepancy = run.id in discrepantRunIds,
+                            onRunSelected = onRunSelected,
+                            onDelete = { runToDelete.value = run.id },
+                        )
                     }
                 }
             }
@@ -478,7 +493,12 @@ private fun WeeklyCalendarView(viewModel: HistoryViewModel, calDate: LocalDate, 
 }
 
 @Composable
-private fun HistoryListItem(run: RunActivity, onRunSelected: (Long) -> Unit, onDelete: () -> Unit) {
+private fun HistoryListItem(
+    run: RunActivity,
+    hasRouteDiscrepancy: Boolean,
+    onRunSelected: (Long) -> Unit,
+    onDelete: () -> Unit,
+) {
     val bgColor = run.type.getPastelColor()
     val contentColor = Color(IronColors.TEXT_ON_PASTEL)
 
@@ -489,9 +509,27 @@ private fun HistoryListItem(run: RunActivity, onRunSelected: (Long) -> Unit, onD
     ) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { 
+            headlineContent = {
                 val runPrefix = stringResource(Res.string.history_list_item_run_prefix)
-                Text(text = run.name ?: "$runPrefix${run.startTime.toString().substringBefore("T")}", fontWeight = FontWeight.Bold, color = contentColor) 
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = run.name ?: "$runPrefix${run.startTime.toString().substringBefore("T")}",
+                        fontWeight = FontWeight.Bold,
+                        color = contentColor,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (hasRouteDiscrepancy) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = stringResource(Res.string.history_route_discrepancy_cd),
+                            tint = Color(0xFFD84315),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
             },
             supportingContent = { 
                 val isMetric = KmpDependencies.appSettings.isMetric

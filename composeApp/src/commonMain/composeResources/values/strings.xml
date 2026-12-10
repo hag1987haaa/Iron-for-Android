@@ -509,4 +509,18 @@
     <string name="status_auto_paused">AUTO PAUSED</string>
     <string name="settings_notif_pause_move_reminder_title">Resume Reminder While Paused</string>
     <string name="settings_notif_pause_move_reminder_desc">Notify on watch if you move 30m+ (3+ km/h) while manually paused (up to 2 times)</string>
+    <string name="history_route_discrepancy_cd">Route distance mismatch</string>
+    <string name="detail_route_repair_title">Route distance mismatch detected</string>
+    <string name="detail_route_repair_desc">Recorded: %1$s / Route track: %2$s. Past GPS jitter makes map markers, splits, and GPX/FIT exports report a longer distance.</string>
+    <string name="detail_route_repair_preview_btn">Preview Repair</string>
+    <string name="detail_route_repair_preview_title">Repair Preview</string>
+    <string name="detail_route_repair_preview_desc">Route track: %1$s → %2$s (Recorded: %3$s). Check the map and splits before saving. Saving overwrites the original route coordinates and cannot be undone.</string>
+    <string name="detail_route_repair_apply_btn">Save Repaired Route</string>
+    <string name="detail_route_repair_cancel_btn">Cancel</string>
+    <string name="detail_route_repair_sync_dialog_title">Route Repair Saved</string>
+    <string name="detail_route_repair_sync_dialog_desc">Choose whether to also update linked external data with the repaired route:</string>
+    <string name="detail_route_repair_sync_hc_option">Already synced to Health Connect. Update this workout in Health Connect.</string>
+    <string name="detail_route_repair_sync_auto_export_option">Auto-export is configured. Export the repaired file(s) to the configured folder.</string>
+    <string name="detail_route_repair_sync_confirm_btn">Update Selected</string>
+    <string name="detail_route_repair_sync_skip_btn">Skip</string>
 </resources>

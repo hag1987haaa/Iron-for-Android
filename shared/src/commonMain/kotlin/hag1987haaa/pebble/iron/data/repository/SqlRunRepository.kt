@@ -13,7 +13,9 @@ import hag1987haaa.pebble.iron.domain.model.LocationPoint
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.repository.ImportRunsResult
 import hag1987haaa.pebble.iron.domain.repository.RunRepository
+import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
 import hag1987haaa.pebble.iron.util.HealthUtils
+import hag1987haaa.pebble.iron.util.RouteDistanceRepairer
 
 class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
 
@@ -408,5 +410,60 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 id = run.id,
             )
         }
+    }
+
+    override suspend fun updateRunRoute(runId: Long, route: List<LocationPoint>) = withContext(Dispatchers.IO) {
+        if (runId == 0L) return@withContext
+        queries.transaction {
+            queries.deleteLocationsForRun(runId)
+            route.forEach { point ->
+                queries.insertLocation(
+                    runId = runId,
+                    latitude = point.latitude,
+                    longitude = point.longitude,
+                    altitude = point.altitude,
+                    speed = point.speed,
+                    heartRate = point.heartRate?.toLong(),
+                    steps = point.steps?.toLong(),
+                    cadence = point.cadence?.toLong(),
+                    power = point.power?.toLong(),
+                    timestamp = point.timestamp.toString(),
+                    isSegmentStart = if (point.isSegmentStart) 1L else 0L,
+                )
+            }
+        }
+    }
+
+    override suspend fun findRunIdsWithRouteDistanceDiscrepancy(): Set<Long> = withContext(Dispatchers.IO) {
+        val runs = queries.getAllRuns().executeAsList()
+        val result = mutableSetOf<Long>()
+        for (runEntity in runs) {
+            if (runEntity.distanceMeters < RouteDistanceRepairer.MIN_RECORDED_DISTANCE_METERS) continue
+            val activityType = try {
+                ActivityType.valueOf(runEntity.type)
+            } catch (_: Exception) {
+                ActivityType.OTHER
+            }
+            if (!WorkoutTypeRegistry.getDefinition(activityType).usesGps) continue
+
+            val locations = queries.getLocationsForRun(runEntity.id).executeAsList().map {
+                LocationPoint(
+                    latitude = it.latitude,
+                    longitude = it.longitude,
+                    altitude = it.altitude,
+                    speed = it.speed,
+                    heartRate = it.heartRate?.toInt(),
+                    steps = it.steps?.toInt(),
+                    cadence = it.cadence?.toInt(),
+                    power = it.power?.toInt(),
+                    timestamp = Instant.parse(it.timestamp),
+                    isSegmentStart = it.isSegmentStart != 0L,
+                )
+            }
+            if (RouteDistanceRepairer.hasSignificantDiscrepancy(runEntity.distanceMeters, locations)) {
+                result.add(runEntity.id)
+            }
+        }
+        result
     }
 }
