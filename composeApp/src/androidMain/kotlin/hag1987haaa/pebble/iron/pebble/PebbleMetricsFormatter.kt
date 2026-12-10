@@ -199,7 +199,7 @@ internal object PebbleMetricsFormatter {
         return (stepDiff.toDouble() / timeDiffSec.toDouble() * 60.0).toInt().coerceIn(0, 250)
     }
 
-    private fun calculateWindowedPace(stats: RunStatistics, windowSeconds: Long, isMetric: Boolean): String {
+    internal fun calculateWindowedPace(stats: RunStatistics, windowSeconds: Long, isMetric: Boolean): String {
         if (stats.route.size < 2) return "--:--"
         val last = stats.route.last()
         val targetTime = last.timestamp.epochSeconds - windowSeconds
@@ -208,6 +208,8 @@ internal object PebbleMetricsFormatter {
         for (i in stats.route.size - 1 downTo 1) {
             val p1 = stats.route[i]
             val p2 = stats.route[i - 1]
+            // 一時停止再開の境界を跨がないようにする
+            if (p1.isSegmentStart) break
             if (p2.timestamp.epochSeconds < targetTime) break
             if (!p1.hasValidGpsCoordinate() || !p2.hasValidGpsCoordinate()) continue
             distSum += LocationUtils.calculateDistance(p1.latitude, p1.longitude, p2.latitude, p2.longitude)

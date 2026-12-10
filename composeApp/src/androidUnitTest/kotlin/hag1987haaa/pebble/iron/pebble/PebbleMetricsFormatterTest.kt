@@ -95,4 +95,37 @@ class PebbleMetricsFormatterTest {
         assertEquals("25,AVG SPD,20.0,km/h", PebbleMetricsFormatter.generateMidPageString(25, stats, metricSettings))
         assertEquals("25,AVG SPD,12.4,mph", PebbleMetricsFormatter.generateMidPageString(25, stats, imperialSettings))
     }
+
+    @Test
+    fun windowedPaceDoesNotBridgeAcrossSegmentStart() {
+        val baseEpoch = 1_700_000_000L
+        // Before pause at 35.0; after resume, jumped ~1 km north (segment start), then rode 10s at ~20 km/h (5.56 m/s)
+        val route = mutableListOf(
+            LocationPoint(latitude = 35.0, longitude = 139.0, timestamp = Instant.fromEpochSeconds(baseEpoch - 20)),
+        )
+        val resumedBaseLat = 35.01
+        // 20.0 km/h = 5.5555... m/s; Haversine at EARTH_RADIUS_METERS=6371000 gives ~111,194.93 m/deg
+        val metersPerSecond = 20.0 / 3.6
+        val degPerMeter = 180.0 / (kotlin.math.PI * 6_371_000.0)
+        for (sec in 0..10) {
+            route.add(
+                LocationPoint(
+                    latitude = resumedBaseLat + sec * metersPerSecond * degPerMeter,
+                    longitude = 139.0,
+                    timestamp = Instant.fromEpochSeconds(baseEpoch + sec),
+                    isSegmentStart = sec == 0,
+                )
+            )
+        }
+
+        val pace = PebbleMetricsFormatter.calculateWindowedPace(
+            stats = RunStatistics(route = route),
+            windowSeconds = 30L,
+            isMetric = true,
+        )
+        // 20.0 km/h ~= 3:00/km (must NOT include the 1 km pause jump, which would yield ~0:25/km)
+        val parts = pace.split(":")
+        val paceSeconds = parts[0].toInt() * 60 + parts[1].toInt()
+        kotlin.test.assertTrue(paceSeconds in 179..181, "Expected ~3:00/km (180s), got $pace")
+    }
 }

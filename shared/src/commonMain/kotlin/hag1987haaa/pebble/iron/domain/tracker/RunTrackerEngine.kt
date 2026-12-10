@@ -746,6 +746,7 @@ class RunTrackerEngine(
                 Instant.fromEpochMilliseconds(safeMs)
             }
 
+            var pointForRoute = rawPoint
             if (usesGps) {
                 val anchor = lastDistanceLocation
                 if (isSegStart || anchor == null) {
@@ -760,13 +761,20 @@ class RunTrackerEngine(
                     if (locationFilter.shouldAccumulateDistance(anchor, rawPoint, d)) {
                         addedDistance += d
                         lastDistanceLocation = rawPoint
+                    } else {
+                        // Keep route coordinates aligned with the distance anchor so route-derived
+                        // distances (exports, map markers, splits, windowed pace) match totalDistanceMeters.
+                        pointForRoute = rawPoint.copy(
+                            latitude = anchor.latitude,
+                            longitude = anchor.longitude,
+                        )
                     }
                 }
                 addedElevation += elevationFilter.process(candidate = rawPoint, isSegmentStart = isSegStart)
             }
 
             processedPoints.add(
-                rawPoint.copy(
+                pointForRoute.copy(
                     timestamp = safeTimestamp,
                     heartRate = rawPoint.heartRate ?: currentStats.currentHeartRate,
                     cadence = rawPoint.cadence ?: currentStats.currentCadence,
@@ -1443,6 +1451,7 @@ class RunTrackerEngine(
         isResumePending = false
 
         var distanceDelta = 0.0
+        var routeLocation = filteredLocation
 
         val distanceAnchor = lastDistanceLocation
         if (isSegStart || distanceAnchor == null) {
@@ -1463,6 +1472,14 @@ class RunTrackerEngine(
             ) {
                 distanceDelta = distanceFromAnchor
                 lastDistanceLocation = filteredLocation
+            } else {
+                // Keep route coordinates anchored when movement is below the noise floor / stationary,
+                // so route-based distances (GPX/FIT, map km markers, splits, 30s pace) stay consistent
+                // with totalDistanceMeters while preserving 1Hz sensor/timestamp samples.
+                routeLocation = filteredLocation.copy(
+                    latitude = distanceAnchor.latitude,
+                    longitude = distanceAnchor.longitude,
+                )
             }
         }
 
@@ -1474,14 +1491,14 @@ class RunTrackerEngine(
         var addedPoint: LocationPoint? = null
         _statistics.update { statsNow ->
             val prevTimestampMs = statsNow.route.lastOrNull()?.timestamp?.toEpochMilliseconds() ?: Long.MIN_VALUE
-            val safeTimestampMs = maxOf(filteredLocation.timestamp.toEpochMilliseconds(), prevTimestampMs)
-            val safeTimestamp = if (safeTimestampMs == filteredLocation.timestamp.toEpochMilliseconds()) {
-                filteredLocation.timestamp
+            val safeTimestampMs = maxOf(routeLocation.timestamp.toEpochMilliseconds(), prevTimestampMs)
+            val safeTimestamp = if (safeTimestampMs == routeLocation.timestamp.toEpochMilliseconds()) {
+                routeLocation.timestamp
             } else {
                 Instant.fromEpochMilliseconds(safeTimestampMs)
             }
 
-            val finalLocation = filteredLocation.copy(
+            val finalLocation = routeLocation.copy(
                 timestamp = safeTimestamp,
                 heartRate = location.heartRate ?: statsNow.currentHeartRate,
                 cadence = statsNow.currentCadence,
