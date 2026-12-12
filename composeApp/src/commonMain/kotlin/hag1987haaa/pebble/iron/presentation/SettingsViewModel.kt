@@ -33,6 +33,15 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     private val _downLongPressMode = MutableStateFlow(settings.downLongPressMode)
     val downLongPressMode: StateFlow<LongPressMode> = _downLongPressMode.asStateFlow()
 
+    private val _voiceMemoIncludeClockTime = MutableStateFlow(settings.voiceMemoIncludeClockTime)
+    val voiceMemoIncludeClockTime: StateFlow<Boolean> = _voiceMemoIncludeClockTime.asStateFlow()
+
+    private val _voiceMemoIncludeElapsedTime = MutableStateFlow(settings.voiceMemoIncludeElapsedTime)
+    val voiceMemoIncludeElapsedTime: StateFlow<Boolean> = _voiceMemoIncludeElapsedTime.asStateFlow()
+
+    private val _voiceMemoIncludeDistance = MutableStateFlow(settings.voiceMemoIncludeDistance)
+    val voiceMemoIncludeDistance: StateFlow<Boolean> = _voiceMemoIncludeDistance.asStateFlow()
+
     private val _isAutomationEnabled = MutableStateFlow(settings.isAutomationEnabled)
     val isAutomationEnabled: StateFlow<Boolean> = _isAutomationEnabled.asStateFlow()
 
@@ -258,6 +267,24 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     fun updateDownLongPressMode(mode: LongPressMode) {
         settings.downLongPressMode = mode
         _downLongPressMode.value = mode
+        settings.save()
+    }
+
+    fun updateVoiceMemoIncludeClockTime(include: Boolean) {
+        settings.voiceMemoIncludeClockTime = include
+        _voiceMemoIncludeClockTime.value = include
+        settings.save()
+    }
+
+    fun updateVoiceMemoIncludeElapsedTime(include: Boolean) {
+        settings.voiceMemoIncludeElapsedTime = include
+        _voiceMemoIncludeElapsedTime.value = include
+        settings.save()
+    }
+
+    fun updateVoiceMemoIncludeDistance(include: Boolean) {
+        settings.voiceMemoIncludeDistance = include
+        _voiceMemoIncludeDistance.value = include
         settings.save()
     }
 

@@ -423,23 +423,52 @@ class RunTrackerEngine(
             stats.status == RunStatus.FINISHED
         if (!allowed) return false
 
-        val local = now.toLocalDateTime(timeZone)
-        val hh = local.hour.toString().padStart(2, '0')
-        val mm = local.minute.toString().padStart(2, '0')
-        val clockStr = "$hh:$mm"
+        val includeClock = appSettings?.voiceMemoIncludeClockTime ?: true
+        val includeElapsed = appSettings?.voiceMemoIncludeElapsedTime ?: true
+        val includeDistance = appSettings?.voiceMemoIncludeDistance ?: true
 
-        val isMetric = appSettings?.isMetric ?: true
-        val usesGps = WorkoutTypeRegistry.getDefinition(stats.activityType).usesGps
-        val header = if (usesGps || stats.totalDistanceMeters > 0.0) {
-            val distVal = if (isMetric) stats.totalDistanceMeters / 1000.0 else stats.totalDistanceMeters / 1609.344
-            val tenths = kotlin.math.round(distVal * 10.0).toLong().coerceAtLeast(0L)
-            val distStr = "${tenths / 10}.${tenths % 10}${if (isMetric) "km" else "mi"}"
-            "[$clockStr / ${stats.formattedTime} / $distStr]"
-        } else {
-            "[$clockStr / ${stats.formattedTime}]"
+        val parts = mutableListOf<String>()
+        if (includeClock) {
+            val local = now.toLocalDateTime(timeZone)
+            val hour24 = local.hour
+            val amPm = if (hour24 < 12) "AM" else "PM"
+            val hour12 = when {
+                hour24 == 0 -> 12
+                hour24 > 12 -> hour24 - 12
+                else -> hour24
+            }
+            val hh = hour12.toString().padStart(2, '0')
+            val mm = local.minute.toString().padStart(2, '0')
+            parts.add("$hh:$mm $amPm")
+        }
+        if (includeElapsed) {
+            val totalSec = stats.totalSeconds.coerceAtLeast(0L)
+            val h = totalSec / 3600L
+            val m = (totalSec % 3600L) / 60L
+            val s = totalSec % 60L
+            val elapsedStr = when {
+                h > 0L -> "${h}h${m.toString().padStart(2, '0')}m${s.toString().padStart(2, '0')}s"
+                m > 0L -> "${m}m${s.toString().padStart(2, '0')}s"
+                else -> "${s}s"
+            }
+            parts.add(elapsedStr)
+        }
+        if (includeDistance) {
+            val isMetric = appSettings?.isMetric ?: true
+            val usesGps = WorkoutTypeRegistry.getDefinition(stats.activityType).usesGps
+            if (usesGps || stats.totalDistanceMeters > 0.0) {
+                val distVal = if (isMetric) stats.totalDistanceMeters / 1000.0 else stats.totalDistanceMeters / 1609.344
+                val tenths = kotlin.math.round(distVal * 10.0).toLong().coerceAtLeast(0L)
+                val distStr = "${tenths / 10}.${tenths % 10}${if (isMetric) "km" else "mi"}"
+                parts.add(distStr)
+            }
         }
 
-        val entry = "$header $trimmed"
+        val entry = if (parts.isNotEmpty()) {
+            "[${parts.joinToString(" / ")}] $trimmed"
+        } else {
+            trimmed
+        }
         val existing = stats.notes?.trimEnd()
         val updatedNotes = if (existing.isNullOrBlank()) entry else "$existing\n$entry"
 

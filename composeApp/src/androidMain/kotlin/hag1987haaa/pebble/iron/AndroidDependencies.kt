@@ -69,6 +69,9 @@ object AndroidDependencies {
         settings.downLongPressMode = hag1987haaa.pebble.iron.domain.settings.LongPressMode.valueOf(
             prefs.getString("longpress_down_mode", hag1987haaa.pebble.iron.domain.settings.LongPressMode.MUSIC.name) ?: hag1987haaa.pebble.iron.domain.settings.LongPressMode.MUSIC.name
         )
+        settings.voiceMemoIncludeClockTime = prefs.getBoolean("voice_memo_include_clock_time", true)
+        settings.voiceMemoIncludeElapsedTime = prefs.getBoolean("voice_memo_include_elapsed_time", true)
+        settings.voiceMemoIncludeDistance = prefs.getBoolean("voice_memo_include_distance", true)
         settings.isAutomationEnabled = prefs.getBoolean("auto_enabled", false)
         settings.isAssistantIntegrationEnabled = prefs.getBoolean("assistant_integration_enabled", false)
         settings.isCommand50Enabled = prefs.getBoolean("cmd50_enabled", true)
@@ -353,6 +356,9 @@ object AndroidDependencies {
                 putString("longpress_up_mode", settings.upLongPressMode.name)
                 putString("longpress_select_mode", settings.selectLongPressMode.name)
                 putString("longpress_down_mode", settings.downLongPressMode.name)
+                putBoolean("voice_memo_include_clock_time", settings.voiceMemoIncludeClockTime)
+                putBoolean("voice_memo_include_elapsed_time", settings.voiceMemoIncludeElapsedTime)
+                putBoolean("voice_memo_include_distance", settings.voiceMemoIncludeDistance)
                 putBoolean("auto_enabled", settings.isAutomationEnabled)
                 putBoolean("assistant_integration_enabled", settings.isAssistantIntegrationEnabled)
                 putBoolean("cmd50_enabled", settings.isCommand50Enabled)

@@ -609,6 +609,10 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
     val upLongPressMode by viewModel.upLongPressMode.collectAsState()
     val selectLongPressMode by viewModel.selectLongPressMode.collectAsState()
     val downLongPressMode by viewModel.downLongPressMode.collectAsState()
+    val isMetric by viewModel.isMetric.collectAsState()
+    val voiceMemoClock by viewModel.voiceMemoIncludeClockTime.collectAsState()
+    val voiceMemoElapsed by viewModel.voiceMemoIncludeElapsedTime.collectAsState()
+    val voiceMemoDistance by viewModel.voiceMemoIncludeDistance.collectAsState()
     val isAutoEnabled by viewModel.isAutomationEnabled.collectAsState()
     val isCmd50Enabled by viewModel.isCommand50Enabled.collectAsState()
     val isCmd51Enabled by viewModel.isCommand51Enabled.collectAsState()
@@ -691,6 +695,75 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
                 onIntentEnabledChanged = { viewModel.updateCommand52Enabled(it) },
                 actions = actions
             )
+            val hasVoiceMemo = upLongPressMode == LongPressMode.VOICE_MEMO ||
+                selectLongPressMode == LongPressMode.VOICE_MEMO ||
+                downLongPressMode == LongPressMode.VOICE_MEMO
+            if (hasVoiceMemo) {
+                Spacer(Modifier.height(10.dp))
+                val sampleText = stringResource(Res.string.settings_voice_memo_stamp_preview_sample)
+                val previewParts = buildList {
+                    if (voiceMemoClock) add("03:02 PM")
+                    if (voiceMemoElapsed) add("25m10s")
+                    if (voiceMemoDistance) add(if (isMetric) "4.2km" else "2.6mi")
+                }
+                val previewText = if (previewParts.isNotEmpty()) {
+                    "[${previewParts.joinToString(" / ")}] $sampleText"
+                } else {
+                    sampleText
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.EditNote, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(Res.string.settings_voice_memo_stamp_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            FilterChip(
+                                selected = voiceMemoClock,
+                                onClick = { viewModel.updateVoiceMemoIncludeClockTime(!voiceMemoClock) },
+                                label = { Text(stringResource(Res.string.settings_voice_memo_stamp_clock), style = MaterialTheme.typography.labelSmall) }
+                            )
+                            FilterChip(
+                                selected = voiceMemoElapsed,
+                                onClick = { viewModel.updateVoiceMemoIncludeElapsedTime(!voiceMemoElapsed) },
+                                label = { Text(stringResource(Res.string.settings_voice_memo_stamp_elapsed), style = MaterialTheme.typography.labelSmall) }
+                            )
+                            FilterChip(
+                                selected = voiceMemoDistance,
+                                onClick = { viewModel.updateVoiceMemoIncludeDistance(!voiceMemoDistance) },
+                                label = { Text(stringResource(Res.string.settings_voice_memo_stamp_distance), style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = previewText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (voiceMemoDistance) {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(Res.string.settings_voice_memo_stamp_gps_note),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                    }
+                }
+            }
         }
         HorizontalDivider(Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {

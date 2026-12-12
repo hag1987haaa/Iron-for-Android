@@ -87,6 +87,9 @@ data class SettingsBackup(
     val upLongPressMode: String? = null,
     val selectLongPressMode: String? = null,
     val downLongPressMode: String? = null,
+    val voiceMemoIncludeClockTime: Boolean? = null,
+    val voiceMemoIncludeElapsedTime: Boolean? = null,
+    val voiceMemoIncludeDistance: Boolean? = null,
     val isAutomationEnabled: Boolean? = null,
     val isCommand50Enabled: Boolean? = null,
     val isCommand51Enabled: Boolean? = null,
@@ -226,6 +229,9 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     upLongPressMode = upLongPressMode.name,
     selectLongPressMode = selectLongPressMode.name,
     downLongPressMode = downLongPressMode.name,
+    voiceMemoIncludeClockTime = voiceMemoIncludeClockTime,
+    voiceMemoIncludeElapsedTime = voiceMemoIncludeElapsedTime,
+    voiceMemoIncludeDistance = voiceMemoIncludeDistance,
     isAutomationEnabled = isAutomationEnabled,
     isCommand50Enabled = isCommand50Enabled,
     isCommand51Enabled = isCommand51Enabled,
@@ -308,6 +314,9 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.downLongPressMode?.let { name ->
             LongPressMode.entries.find { it.name == name }?.let { downLongPressMode = it }
         }
+        backup.voiceMemoIncludeClockTime?.let { voiceMemoIncludeClockTime = it }
+        backup.voiceMemoIncludeElapsedTime?.let { voiceMemoIncludeElapsedTime = it }
+        backup.voiceMemoIncludeDistance?.let { voiceMemoIncludeDistance = it }
         backup.isAutomationEnabled?.let { isAutomationEnabled = it }
         backup.isCommand50Enabled?.let { isCommand50Enabled = it }
         backup.isCommand51Enabled?.let { isCommand51Enabled = it }
