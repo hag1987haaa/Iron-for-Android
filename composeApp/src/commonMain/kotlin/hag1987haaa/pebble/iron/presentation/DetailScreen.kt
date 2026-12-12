@@ -33,6 +33,8 @@ import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.model.WeatherCondition
 import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
 import hag1987haaa.pebble.iron.domain.model.hasValidGpsRoute
+import hag1987haaa.pebble.iron.util.VoiceNotePin
+import hag1987haaa.pebble.iron.util.VoiceNotePinResolver
 import hag1987haaa.pebble.iron.domain.tracker.RunStatus
 import hag1987haaa.pebble.iron.domain.tracker.RunState
 import hag1987haaa.pebble.iron.presentation.components.SimpleLineChart
@@ -380,6 +382,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                 }
                 val run = previewRepairResult?.let { rawRun.copy(route = it.repairedRoute) } ?: rawRun
                 val hasGpsRoute = remember(run.route) { run.route.hasValidGpsRoute() }
+                val voiceNotePins = remember(run.notes, run.route) { VoiceNotePinResolver.resolve(run.notes, run.route) }
+                var selectedNotePin by remember(run.id) { mutableStateOf<VoiceNotePin?>(null) }
                 val effectiveMapPinned = hasGpsRoute && isMapPinned
                 if (!hasGpsRoute && isMapFullScreen) {
                     isMapFullScreen = false
@@ -410,8 +414,24 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                         isPrivacyMode = isPrivacyMapLocal,
                                         isAutoCenter = false,
                                         mapRotation = 0f,
-                                        bottomOverlayFraction = 0.28f
+                                        bottomOverlayFraction = 0.28f,
+                                        notePins = voiceNotePins,
+                                        onNotePinClick = { selectedNotePin = it }
                                     )
+
+                                    selectedNotePin?.let { pin ->
+                                        VoiceNotePinCalloutCard(
+                                            pin = pin,
+                                            onOpenInMaps = {
+                                                actions.openLocationInMaps(pin.latitude, pin.longitude, pin.text)
+                                            },
+                                            onDismiss = { selectedNotePin = null },
+                                            modifier = Modifier
+                                                .align(Alignment.TopStart)
+                                                .padding(start = 8.dp, top = 8.dp, end = 56.dp)
+                                                .zIndex(3f)
+                                        )
+                                    }
                                     
                                     // 右上：拡大ボタン
                                     FilledIconButton(
@@ -1237,8 +1257,25 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 isAutoCenter = false,
                                 selectedIndex = playbackIndex,
                                 zoomToTrackKey = zoomToTrackKey,
-                                mapRotation = 0f
+                                mapRotation = 0f,
+                                notePins = voiceNotePins,
+                                onNotePinClick = { selectedNotePin = it }
                             )
+
+                            selectedNotePin?.let { pin ->
+                                VoiceNotePinCalloutCard(
+                                    pin = pin,
+                                    onOpenInMaps = {
+                                        actions.openLocationInMaps(pin.latitude, pin.longitude, pin.text)
+                                    },
+                                    onDismiss = { selectedNotePin = null },
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(horizontal = 64.dp, vertical = 16.dp)
+                                        .statusBarsPadding()
+                                        .zIndex(3f)
+                                )
+                            }
 
                             // 左上：戻るボタン
                             FilledIconButton(
@@ -1366,4 +1403,84 @@ private fun formatDuration(seconds: Long): String {
     val mm = if (m < 10) "0$m" else "$m"
     val ss = if (s < 10) "0$s" else "$s"
     return if (h > 0) "$h:$mm:$ss" else "$mm:$ss"
+}
+
+@Composable
+private fun VoiceNotePinCalloutCard(
+    pin: VoiceNotePin,
+    onOpenInMaps: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.widthIn(max = 280.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        tonalElevation = 6.dp,
+        shadowElevation = 6.dp,
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                ) {
+                    Text(
+                        text = "#${pin.index}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = pin.header,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = pin.text,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(6.dp))
+            FilledTonalButton(
+                onClick = onOpenInMaps,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.height(30.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Map,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(Res.string.detail_note_open_in_maps),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+    }
 }

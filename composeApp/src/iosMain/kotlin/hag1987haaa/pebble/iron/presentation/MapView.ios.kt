@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import hag1987haaa.pebble.iron.domain.model.LocationPoint
+import hag1987haaa.pebble.iron.util.VoiceNotePin
 
 @Composable
 actual fun PlatformMapView(
@@ -19,6 +20,8 @@ actual fun PlatformMapView(
     zoomToTrackKey: Int,
     mapRotation: Float,
     bottomOverlayFraction: Float,
+    notePins: List<VoiceNotePin>,
+    onNotePinClick: (VoiceNotePin) -> Unit,
 ) {
     Box(modifier = modifier.background(Color.LightGray)) {
         Text("Map Placeholder", modifier = Modifier.align(Alignment.Center))

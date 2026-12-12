@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import hag1987haaa.pebble.iron.domain.model.LocationPoint
+import hag1987haaa.pebble.iron.util.VoiceNotePin
 
 @Composable
 fun RouteMapView(
@@ -19,6 +20,8 @@ fun RouteMapView(
     zoomToTrackKey: Int = 0,
     mapRotation: Float = 0f,
     bottomOverlayFraction: Float = 0f,
+    notePins: List<VoiceNotePin> = emptyList(),
+    onNotePinClick: (VoiceNotePin) -> Unit = {},
 ) {
     PlatformMapView(
         points = points,
@@ -33,6 +36,8 @@ fun RouteMapView(
         zoomToTrackKey = zoomToTrackKey,
         mapRotation = mapRotation,
         bottomOverlayFraction = bottomOverlayFraction,
+        notePins = notePins,
+        onNotePinClick = onNotePinClick,
     )
 }
 
@@ -50,4 +55,6 @@ expect fun PlatformMapView(
     zoomToTrackKey: Int,
     mapRotation: Float,
     bottomOverlayFraction: Float = 0f,
+    notePins: List<VoiceNotePin> = emptyList(),
+    onNotePinClick: (VoiceNotePin) -> Unit = {},
 )

@@ -649,6 +649,22 @@ class MainActivity : ComponentActivity() {
                 onGpxFileLoadedCallback = onGpxLoaded
                 gpxFileLauncher.launch("*/*")
             }
+
+            override fun openLocationInMaps(latitude: Double, longitude: Double, label: String) {
+                try {
+                    val encodedLabel = android.net.Uri.encode(label.ifBlank { "Note" })
+                    val geoUri = android.net.Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude($encodedLabel)")
+                    val mapIntent = Intent(Intent.ACTION_VIEW, geoUri)
+                    if (mapIntent.resolveActivity(packageManager) != null) {
+                        startActivity(mapIntent)
+                    } else {
+                        val webUri = android.net.Uri.parse("https://maps.google.com/?q=$latitude,$longitude")
+                        startActivity(Intent(Intent.ACTION_VIEW, webUri))
+                    }
+                } catch (e: Exception) {
+                    Log.e("MainActivity", "Failed to open location in maps", e)
+                }
+            }
         }
 
         setContent {

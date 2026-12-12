@@ -190,6 +190,7 @@
     <string name="settings_voice_memo_stamp_distance">距離</string>
     <string name="settings_voice_memo_stamp_gps_note">※GPSを使わないワークアウトでは距離は自動で省略されます。</string>
     <string name="settings_voice_memo_stamp_preview_sample">給水した</string>
+    <string name="detail_note_open_in_maps">地図アプリで開く</string>
     <string name="settings_longpress_mode_intent">カスタムインテントの送信による外部連携機能</string>
     <string name="settings_longpress_mode_none">無効</string>
     <string name="settings_longpress_assistant_note">※画面オフ時に呼び出すには、AndroidのGoogleアシスタント設定で「ロック画面での応答」を有効にする必要があります。</string>

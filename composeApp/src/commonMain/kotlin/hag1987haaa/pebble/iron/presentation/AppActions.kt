@@ -26,4 +26,5 @@ interface AppActions {
     fun requestSensorPermissions(onResult: (Boolean) -> Unit) // 身体センサー・活動権限のリクエスト
     fun copyToClipboard(text: String, label: String = "Intent Action") // クリップボードへのコピー
     fun pickGpxFile(onGpxLoaded: (content: String) -> Unit) // GPXファイルの選択・読み込み
+    fun openLocationInMaps(latitude: Double, longitude: Double, label: String = "") {} // 外部マップアプリで指定地点を開く
 }

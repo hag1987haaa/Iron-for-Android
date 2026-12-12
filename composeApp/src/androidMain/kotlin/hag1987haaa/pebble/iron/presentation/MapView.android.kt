@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import hag1987haaa.pebble.iron.domain.model.LocationPoint
 import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
+import hag1987haaa.pebble.iron.util.VoiceNotePin
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.BoundingBox
@@ -39,7 +40,10 @@ actual fun PlatformMapView(
     zoomToTrackKey: Int,
     mapRotation: Float,
     bottomOverlayFraction: Float,
+    notePins: List<VoiceNotePin>,
+    onNotePinClick: (VoiceNotePin) -> Unit,
 ) {
+    val latestOnNotePinClick by rememberUpdatedState(onNotePinClick)
     val context = LocalContext.current
     val mapView = remember {
         MapView(context).apply {
@@ -329,6 +333,27 @@ actual fun PlatformMapView(
                         android.util.Log.w("MapView", "Failed to add lap markers", e)
                     }
                 }
+
+                // 4. 音声メモピン（吹き出し風マーカー、タップで詳細＋外部マップ起動）
+                if (notePins.isNotEmpty() && view.repository != null) {
+                    try {
+                        notePins.forEach { pin ->
+                            view.overlays.add(Marker(view).apply {
+                                position = GeoPoint(pin.latitude, pin.longitude)
+                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                icon = createNotePinIcon(view.context, pin.index)
+                                title = pin.header
+                                snippet = pin.text
+                                setOnMarkerClickListener { _, _ ->
+                                    latestOnNotePinClick(pin)
+                                    true
+                                }
+                            })
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.w("MapView", "Failed to add voice note pins", e)
+                    }
+                }
             }
             view.invalidate()
         } catch (e: Exception) {
@@ -460,5 +485,52 @@ private fun createNumberIcon(context: Context, number: Int): BitmapDrawable {
     val textY = (size / 2f) - ((textPaint.descent() + textPaint.ascent()) / 2f)
     canvas.drawText(number.toString(), size / 2f, textY, textPaint)
     
+    return BitmapDrawable(context.resources, bitmap)
+}
+
+private fun createNotePinIcon(context: Context, index: Int): BitmapDrawable {
+    val w = 72
+    val h = 84
+    val bubbleH = 60f
+    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+
+    val fillPaint = Paint().apply {
+        color = Color.rgb(103, 80, 164) // Material3 deep purple accent
+        isAntiAlias = true
+        style = Paint.Style.FILL
+    }
+    val strokePaint = Paint().apply {
+        color = Color.WHITE
+        isAntiAlias = true
+        style = Paint.Style.STROKE
+        strokeWidth = 4f
+    }
+
+    val rect = android.graphics.RectF(4f, 4f, w - 4f, bubbleH)
+    canvas.drawRoundRect(rect, 18f, 18f, fillPaint)
+    canvas.drawRoundRect(rect, 18f, 18f, strokePaint)
+
+    // Speech bubble pointer tail at the bottom center
+    val tailPath = android.graphics.Path().apply {
+        moveTo(w / 2f - 10f, bubbleH - 2f)
+        lineTo(w / 2f, h - 4f)
+        lineTo(w / 2f + 10f, bubbleH - 2f)
+        close()
+    }
+    canvas.drawPath(tailPath, fillPaint)
+    canvas.drawLine(w / 2f - 10f, bubbleH, w / 2f, h - 4f, strokePaint)
+    canvas.drawLine(w / 2f + 10f, bubbleH, w / 2f, h - 4f, strokePaint)
+
+    val textPaint = Paint().apply {
+        color = Color.WHITE
+        isAntiAlias = true
+        textSize = 28f
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    val textY = ((4f + bubbleH) / 2f) - ((textPaint.descent() + textPaint.ascent()) / 2f)
+    canvas.drawText("#$index", w / 2f, textY, textPaint)
+
     return BitmapDrawable(context.resources, bitmap)
 }
