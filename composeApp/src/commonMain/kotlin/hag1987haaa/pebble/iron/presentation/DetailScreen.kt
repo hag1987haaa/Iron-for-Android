@@ -409,7 +409,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                         modifier = Modifier.fillMaxSize(),
                                         isPrivacyMode = isPrivacyMapLocal,
                                         isAutoCenter = false,
-                                        mapRotation = 0f
+                                        mapRotation = 0f,
+                                        bottomOverlayFraction = 0.28f
                                     )
                                     
                                     // 右上：拡大ボタン

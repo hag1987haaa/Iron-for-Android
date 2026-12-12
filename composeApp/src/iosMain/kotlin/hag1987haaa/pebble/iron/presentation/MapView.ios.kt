@@ -18,6 +18,7 @@ actual fun PlatformMapView(
     selectedIndex: Int?,
     zoomToTrackKey: Int,
     mapRotation: Float,
+    bottomOverlayFraction: Float,
 ) {
     Box(modifier = modifier.background(Color.LightGray)) {
         Text("Map Placeholder", modifier = Modifier.align(Alignment.Center))

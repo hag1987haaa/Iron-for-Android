@@ -38,6 +38,7 @@ actual fun PlatformMapView(
     selectedIndex: Int?,
     zoomToTrackKey: Int,
     mapRotation: Float,
+    bottomOverlayFraction: Float,
 ) {
     val context = LocalContext.current
     val mapView = remember {
@@ -71,12 +72,31 @@ actual fun PlatformMapView(
     val validPoints = remember(points) { points.filter { it.hasValidGpsCoordinate() } }
 
     // ズーム要求の監視
-    LaunchedEffect(zoomToTrackKey, validPoints) {
+    LaunchedEffect(zoomToTrackKey, validPoints, bottomOverlayFraction) {
         if (validPoints.isNotEmpty()) {
             try {
                 val geoPoints = validPoints.map { GeoPoint(it.latitude, it.longitude) }
-                val boundingBox = BoundingBox.fromGeoPoints(geoPoints)
-                mapView.zoomToBoundingBox(boundingBox, true, 120)
+                val rawBox = BoundingBox.fromGeoPoints(geoPoints)
+                val f = bottomOverlayFraction.coerceIn(0f, 0.6f)
+                val boundingBox = if (f > 0f) {
+                    val latSpan = (rawBox.latNorth - rawBox.latSouth).coerceAtLeast(0.0005)
+                    val extraSouth = latSpan * (f / (1f - f))
+                    val extraNorth = latSpan * 0.06
+                    BoundingBox(
+                        (rawBox.latNorth + extraNorth).coerceAtMost(85.0),
+                        rawBox.lonEast,
+                        (rawBox.latSouth - extraSouth).coerceAtLeast(-85.0),
+                        rawBox.lonWest
+                    )
+                } else {
+                    rawBox
+                }
+                val paddingPx = if (f > 0f) 90 else 120
+                mapView.post {
+                    try {
+                        mapView.zoomToBoundingBox(boundingBox, true, paddingPx)
+                    } catch (_: Exception) {}
+                }
             } catch (_: Exception) {}
         }
     }

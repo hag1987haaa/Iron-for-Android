@@ -18,6 +18,7 @@ fun RouteMapView(
     selectedIndex: Int? = null,
     zoomToTrackKey: Int = 0,
     mapRotation: Float = 0f,
+    bottomOverlayFraction: Float = 0f,
 ) {
     PlatformMapView(
         points = points,
@@ -30,7 +31,8 @@ fun RouteMapView(
         isAutoCenter = isAutoCenter,
         selectedIndex = selectedIndex,
         zoomToTrackKey = zoomToTrackKey,
-        mapRotation = mapRotation
+        mapRotation = mapRotation,
+        bottomOverlayFraction = bottomOverlayFraction,
     )
 }
 
@@ -47,4 +49,5 @@ expect fun PlatformMapView(
     selectedIndex: Int?,
     zoomToTrackKey: Int,
     mapRotation: Float,
+    bottomOverlayFraction: Float = 0f,
 )
