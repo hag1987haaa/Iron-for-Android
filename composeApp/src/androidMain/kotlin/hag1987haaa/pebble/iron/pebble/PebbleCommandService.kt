@@ -46,6 +46,7 @@ class PebbleCommandService : BasePebbleListenerService() {
         private const val KEY_TELEMETRY_BATCH = PebbleProtocolKeys.KEY_TELEMETRY_BATCH
         private const val KEY_OFFLINE_SESSION = PebbleProtocolKeys.KEY_OFFLINE_SESSION
         private const val KEY_WATCH_BATTERY = PebbleProtocolKeys.KEY_WATCH_BATTERY
+        private const val KEY_VOICE_NOTE = PebbleProtocolKeys.KEY_VOICE_NOTE
     }
 
     override fun onCreate() {
@@ -218,6 +219,12 @@ class PebbleCommandService : BasePebbleListenerService() {
         data[KEY_COURSES_DATA]?.let { parsePebbleItemToString(it) }?.let { coursesDataStr ->
             Log.i("PebbleCommand", "Sync: Courses Data ($coursesDataStr)")
             handleCoursesDataFromPebble(coursesDataStr)
+        }
+
+        // Voice Memo Transcription (10032)
+        data[KEY_VOICE_NOTE]?.let { parsePebbleItemToString(it) }?.let { voiceNote ->
+            val saved = engine.appendVoiceNote(voiceNote)
+            Log.i("PebbleCommand", "Voice Note received (saved=$saved): $voiceNote")
         }
 
         // 2. イベント・コマンドの処理
@@ -460,19 +467,21 @@ class PebbleCommandService : BasePebbleListenerService() {
 
         when (mode) {
             LongPressMode.MUSIC -> {
-                val mediaCmd = when (cmd) {
-                    50 -> 3 // Up Long -> Previous
-                    51 -> 1 // Select Long -> Play/Pause
-                    52 -> 2 // Down Long -> Next
-                    else -> -1
+                val (mediaCmd, label) = when (cmd) {
+                    50 -> 3 to "PREV TRACK"  // Up Long -> Previous
+                    51 -> 1 to "PLAY / PAUSE" // Select Long -> Play/Pause
+                    52 -> 2 to "NEXT TRACK"  // Down Long -> Next
+                    else -> -1 to ""
                 }
                 if (mediaCmd != -1) {
                     Log.i("PebbleCommand", "Long Press Media: $mediaCmd")
                     sendMediaKey(mediaCmd)
+                    KmpDependencies.trackerEngine.pebbleMessenger?.sendBanner(label)
                 }
             }
             LongPressMode.ASSISTANT -> {
                 Log.i("PebbleCommand", "Long Press Assistant Triggered")
+                KmpDependencies.trackerEngine.pebbleMessenger?.sendBanner("ASSISTANT")
                 try {
                     val pm = getSystemService(POWER_SERVICE) as PowerManager
                     @Suppress("DEPRECATION")
@@ -521,7 +530,21 @@ class PebbleCommandService : BasePebbleListenerService() {
             }
             LongPressMode.MAP -> {
                 Log.i("PebbleCommand", "Long Press Map Triggered (cmd=$cmd)")
+                KmpDependencies.trackerEngine.pebbleMessenger?.sendBanner("OPEN MAP")
                 KmpDependencies.trackerEngine.openMap()
+            }
+            LongPressMode.VOICE_MEMO -> {
+                val status = KmpDependencies.trackerEngine.statistics.value.status
+                val canRecordNote = status == RunStatus.ACTIVE ||
+                    status == RunStatus.PAUSED ||
+                    status == RunStatus.FINISHED
+                if (canRecordNote) {
+                    Log.i("PebbleCommand", "Long Press Voice Memo Triggered (cmd=$cmd)")
+                    KmpDependencies.trackerEngine.pebbleMessenger?.sendStartVoiceMemo()
+                } else {
+                    Log.i("PebbleCommand", "Long Press Voice Memo ignored (status=$status)")
+                    KmpDependencies.trackerEngine.pebbleMessenger?.sendBanner("START WORKOUT FIRST")
+                }
             }
             LongPressMode.INTENT -> {
                 if (settings.isAutomationEnabled) {
@@ -545,6 +568,7 @@ class PebbleCommandService : BasePebbleListenerService() {
                             addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
                         }
                         sendBroadcast(intent)
+                        KmpDependencies.trackerEngine.pebbleMessenger?.sendBanner("AUTOMATION")
                     }
                 }
             }

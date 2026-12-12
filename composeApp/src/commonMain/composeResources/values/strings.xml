@@ -183,6 +183,7 @@
     <string name="gpx_courses_sheet_title">GPX Planned Courses</string>
     <string name="gpx_courses_sheet_desc">Manage GPX courses to overlay on Pebble map snapshots.</string>
     <string name="settings_longpress_mode_assistant">Voice Assistant</string>
+    <string name="settings_longpress_mode_voice_memo">Voice Memo (Dictation)</string>
     <string name="settings_longpress_mode_intent">External Integration (Custom Intent)</string>
     <string name="settings_longpress_mode_none">Disabled</string>
     <string name="settings_longpress_assistant_note">* To use while screen is off, enable \"Assistant on Lock Screen\" in Android Google Assistant settings.</string>

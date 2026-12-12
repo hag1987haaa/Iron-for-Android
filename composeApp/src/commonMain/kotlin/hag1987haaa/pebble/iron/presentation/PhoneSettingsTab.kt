@@ -745,6 +745,7 @@ fun LongPressButtonSettingDropdown(
         LongPressMode.MUSIC -> musicLabel
         LongPressMode.MAP -> stringResource(Res.string.settings_longpress_mode_map)
         LongPressMode.ASSISTANT -> stringResource(Res.string.settings_longpress_mode_assistant)
+        LongPressMode.VOICE_MEMO -> stringResource(Res.string.settings_longpress_mode_voice_memo)
         LongPressMode.INTENT -> stringResource(Res.string.settings_longpress_mode_intent)
         LongPressMode.NONE -> stringResource(Res.string.settings_longpress_mode_none)
     }
@@ -753,6 +754,7 @@ fun LongPressButtonSettingDropdown(
         LongPressMode.MUSIC -> Icons.Default.MusicNote
         LongPressMode.MAP -> Icons.Default.Map
         LongPressMode.ASSISTANT -> Icons.Default.Mic
+        LongPressMode.VOICE_MEMO -> Icons.Default.EditNote
         LongPressMode.INTENT -> Icons.Default.Terminal
         LongPressMode.NONE -> Icons.Default.Block
     }
@@ -829,6 +831,14 @@ fun LongPressButtonSettingDropdown(
                         leadingIcon = { Icon(Icons.Default.Mic, null, modifier = Modifier.size(20.dp)) },
                         onClick = {
                             onModeChanged(LongPressMode.ASSISTANT)
+                            expanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.settings_longpress_mode_voice_memo)) },
+                        leadingIcon = { Icon(Icons.Default.EditNote, null, modifier = Modifier.size(20.dp)) },
+                        onClick = {
+                            onModeChanged(LongPressMode.VOICE_MEMO)
                             expanded = false
                         }
                     )

@@ -4,6 +4,7 @@ enum class LongPressMode {
     MUSIC,
     MAP,
     ASSISTANT,
+    VOICE_MEMO,
     INTENT,
     NONE
 }

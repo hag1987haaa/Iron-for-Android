@@ -452,6 +452,18 @@ class AndroidPebbleMessenger(
         )
     }
 
+    override fun sendBanner(message: String) {
+        commandQueue.trySend(
+            PebbleMessageRequest(
+                "BANNER",
+                mapOf(
+                    PebbleProtocolKeys.KEY_ALERT_MSG to PebbleDictionaryItem.Text(message),
+                ),
+                retryCount = 1,
+            )
+        )
+    }
+
     override fun sendLowerData(lowerDataString: String) {
         commandQueue.trySend(
             PebbleMessageRequest("LOWER_DATA", mapOf(PebbleProtocolKeys.KEY_LOWER_DATA to PebbleDictionaryItem.Text(lowerDataString)))

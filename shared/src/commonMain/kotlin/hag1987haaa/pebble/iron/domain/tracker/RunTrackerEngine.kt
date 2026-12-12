@@ -404,6 +404,50 @@ class RunTrackerEngine(
         pebbleMessenger?.sendActivitiesData(WorkoutTypeRegistry.toPebbleProtocolString(orderedDefs))
     }
 
+    /**
+     * Appends a Pebble-dictated voice memo to the active workout's [RunStatistics.notes]
+     * prefixed with wall-clock time, elapsed workout time, and current distance.
+     * Example: `[15:02 / 25:10 / 4.2km] Water stop`
+     */
+    fun appendVoiceNote(
+        rawText: String,
+        now: Instant = Clock.System.now(),
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Boolean {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) return false
+
+        val stats = _statistics.value
+        val allowed = stats.status == RunStatus.ACTIVE ||
+            stats.status == RunStatus.PAUSED ||
+            stats.status == RunStatus.FINISHED
+        if (!allowed) return false
+
+        val local = now.toLocalDateTime(timeZone)
+        val hh = local.hour.toString().padStart(2, '0')
+        val mm = local.minute.toString().padStart(2, '0')
+        val clockStr = "$hh:$mm"
+
+        val isMetric = appSettings?.isMetric ?: true
+        val usesGps = WorkoutTypeRegistry.getDefinition(stats.activityType).usesGps
+        val header = if (usesGps || stats.totalDistanceMeters > 0.0) {
+            val distVal = if (isMetric) stats.totalDistanceMeters / 1000.0 else stats.totalDistanceMeters / 1609.344
+            val tenths = kotlin.math.round(distVal * 10.0).toLong().coerceAtLeast(0L)
+            val distStr = "${tenths / 10}.${tenths % 10}${if (isMetric) "km" else "mi"}"
+            "[$clockStr / ${stats.formattedTime} / $distStr]"
+        } else {
+            "[$clockStr / ${stats.formattedTime}]"
+        }
+
+        val entry = "$header $trimmed"
+        val existing = stats.notes?.trimEnd()
+        val updatedNotes = if (existing.isNullOrBlank()) entry else "$existing\n$entry"
+
+        _statistics.update { it.copy(notes = updatedNotes) }
+        RunState.updateStats(_statistics.value)
+        return true
+    }
+
     // ---- Low watch battery warning -----------------------------------------------------
     // A flat watch battery stops heart-rate tracking mid-workout, so warn while preparing.
     companion object {

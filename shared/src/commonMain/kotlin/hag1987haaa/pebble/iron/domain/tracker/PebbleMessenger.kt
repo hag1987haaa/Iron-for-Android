@@ -63,6 +63,18 @@ interface PebbleMessenger {
     fun sendAlert(message: String) {}
 
     /**
+     * Shows a short marquee banner on the watch with a brief confirmation vibration (no CMD=10 long buzz).
+     */
+    fun sendBanner(message: String) {}
+
+    /**
+     * Triggers Pebble's native DictationSession (CMD=32) to record a workout voice memo.
+     */
+    fun sendStartVoiceMemo() {
+        sendNotification(32)
+    }
+
+    /**
      * 下段の表示データ文字列を送信する
      */
     fun sendLowerData(lowerDataString: String)
