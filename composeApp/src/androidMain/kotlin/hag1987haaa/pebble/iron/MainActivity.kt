@@ -658,7 +658,7 @@ class MainActivity : ComponentActivity() {
                     try {
                         startActivity(mapIntent)
                     } catch (_: android.content.ActivityNotFoundException) {
-                        val webUri = android.net.Uri.parse("https://maps.google.com/?q=$latitude,$longitude")
+                        val webUri = android.net.Uri.parse("https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=17/$latitude/$longitude")
                         startActivity(Intent(Intent.ACTION_VIEW, webUri))
                     }
                 } catch (e: Exception) {
