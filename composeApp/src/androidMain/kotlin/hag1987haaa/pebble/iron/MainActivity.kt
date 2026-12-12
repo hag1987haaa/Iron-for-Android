@@ -655,9 +655,9 @@ class MainActivity : ComponentActivity() {
                     val encodedLabel = android.net.Uri.encode(label.ifBlank { "Note" })
                     val geoUri = android.net.Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude($encodedLabel)")
                     val mapIntent = Intent(Intent.ACTION_VIEW, geoUri)
-                    if (mapIntent.resolveActivity(packageManager) != null) {
+                    try {
                         startActivity(mapIntent)
-                    } else {
+                    } catch (_: android.content.ActivityNotFoundException) {
                         val webUri = android.net.Uri.parse("https://maps.google.com/?q=$latitude,$longitude")
                         startActivity(Intent(Intent.ACTION_VIEW, webUri))
                     }

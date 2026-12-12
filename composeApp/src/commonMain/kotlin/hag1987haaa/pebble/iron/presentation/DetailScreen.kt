@@ -383,7 +383,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                 val run = previewRepairResult?.let { rawRun.copy(route = it.repairedRoute) } ?: rawRun
                 val hasGpsRoute = remember(run.route) { run.route.hasValidGpsRoute() }
                 val voiceNotePins = remember(run.notes, run.route) { VoiceNotePinResolver.resolve(run.notes, run.route) }
-                var selectedNotePin by remember(run.id) { mutableStateOf<VoiceNotePin?>(null) }
+                var selectedNotePin by remember(run.id, run.notes) { mutableStateOf<VoiceNotePin?>(null) }
                 val effectiveMapPinned = hasGpsRoute && isMapPinned
                 if (!hasGpsRoute && isMapFullScreen) {
                     isMapFullScreen = false
