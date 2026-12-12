@@ -31,3 +31,19 @@ fun LocationPoint.hasValidGpsCoordinate(): Boolean =
         (latitude != 0.0 || longitude != 0.0)
 
 fun List<LocationPoint>.hasValidGpsRoute(): Boolean = any { it.hasValidGpsCoordinate() }
+
+/**
+ * GPS points whose times Health Connect accepts in an exercise route: each strictly later than the
+ * one before, and strictly before [endTime]. Health Connect rejects the whole route otherwise, so
+ * the odd offending point is dropped instead. Compared in milliseconds, the precision it stores.
+ */
+fun List<LocationPoint>.toHealthConnectRoutePoints(endTime: Instant): List<LocationPoint> {
+    val endMs = endTime.toEpochMilliseconds()
+    var prevMs = Long.MIN_VALUE
+    return filter { pt ->
+        val tMs = pt.timestamp.toEpochMilliseconds()
+        val keep = pt.hasValidGpsCoordinate() && tMs > prevMs && tMs < endMs
+        if (keep) prevMs = tMs
+        keep
+    }
+}
