@@ -225,6 +225,36 @@ class PebbleCommandService : BasePebbleListenerService() {
         data[KEY_VOICE_NOTE]?.let { parsePebbleItemToString(it) }?.let { voiceNote ->
             val saved = engine.appendVoiceNote(voiceNote)
             Log.i("PebbleCommand", "Voice Note received (saved=$saved): $voiceNote")
+            if (saved && engine.statistics.value.status == RunStatus.RESULT) {
+                val savedId = engine.lastSavedRunId
+                val updatedNotes = engine.statistics.value.notes
+                if (savedId != null && savedId > 0L) {
+                    try {
+                        val existing = KmpDependencies.runRepository.getRunDetails(savedId)
+                        if (existing != null) {
+                            KmpDependencies.runRepository.updateRunWeatherAndNotes(
+                                runId = savedId,
+                                weatherCondition = existing.weatherCondition,
+                                temperatureC = existing.temperatureC,
+                                windSpeedMs = existing.windSpeedMs,
+                                windDirectionDeg = existing.windDirectionDeg,
+                                notes = updatedNotes,
+                            )
+                            if (existing.healthConnectId != null) {
+                                try {
+                                    AndroidDependencies.healthConnectManager.writeRunActivity(
+                                        existing.copy(notes = updatedNotes)
+                                    )
+                                } catch (hcErr: Exception) {
+                                    Log.w("PebbleCommand", "Health Connect re-sync after RESULT voice note failed", hcErr)
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.e("PebbleCommand", "Failed to persist RESULT voice note to DB", e)
+                    }
+                }
+            }
         }
 
         // 2. イベント・コマンドの処理
@@ -537,7 +567,8 @@ class PebbleCommandService : BasePebbleListenerService() {
                 val status = KmpDependencies.trackerEngine.statistics.value.status
                 val canRecordNote = status == RunStatus.ACTIVE ||
                     status == RunStatus.PAUSED ||
-                    status == RunStatus.FINISHED
+                    status == RunStatus.FINISHED ||
+                    status == RunStatus.RESULT
                 if (canRecordNote) {
                     Log.i("PebbleCommand", "Long Press Voice Memo Triggered (cmd=$cmd)")
                     KmpDependencies.trackerEngine.pebbleMessenger?.sendStartVoiceMemo()

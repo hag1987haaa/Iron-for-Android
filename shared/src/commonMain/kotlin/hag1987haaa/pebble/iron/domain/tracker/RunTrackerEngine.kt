@@ -404,10 +404,13 @@ class RunTrackerEngine(
         pebbleMessenger?.sendActivitiesData(WorkoutTypeRegistry.toPebbleProtocolString(orderedDefs))
     }
 
+    /** ID of the run most recently saved to DB, used for appending post-workout voice notes in RESULT. */
+    var lastSavedRunId: Long? = null
+
     /**
-     * Appends a Pebble-dictated voice memo to the active workout's [RunStatistics.notes]
-     * prefixed with wall-clock time, elapsed workout time, and current distance.
-     * Example: `[15:02 / 25:10 / 4.2km] Water stop`
+     * Appends a Pebble-dictated voice memo to the workout's [RunStatistics.notes].
+     * - During ACTIVE / PAUSED / FINISHED: stamps configured fields (e.g. `[03:02 PM / 25m10s / 4.2km] Water stop`).
+     * - During RESULT (after save): inserts a `--- Post ---` divider once and stamps clock time only (`[03:15 PM] Great run`).
      */
     fun appendVoiceNote(
         rawText: String,
@@ -418,14 +421,16 @@ class RunTrackerEngine(
         if (trimmed.isEmpty()) return false
 
         val stats = _statistics.value
+        val isPostWorkout = stats.status == RunStatus.RESULT
         val allowed = stats.status == RunStatus.ACTIVE ||
             stats.status == RunStatus.PAUSED ||
-            stats.status == RunStatus.FINISHED
+            stats.status == RunStatus.FINISHED ||
+            isPostWorkout
         if (!allowed) return false
 
         val includeClock = appSettings?.voiceMemoIncludeClockTime ?: true
-        val includeElapsed = appSettings?.voiceMemoIncludeElapsedTime ?: true
-        val includeDistance = appSettings?.voiceMemoIncludeDistance ?: true
+        val includeElapsed = !isPostWorkout && (appSettings?.voiceMemoIncludeElapsedTime ?: true)
+        val includeDistance = !isPostWorkout && (appSettings?.voiceMemoIncludeDistance ?: true)
 
         val parts = mutableListOf<String>()
         if (includeClock) {
@@ -470,7 +475,16 @@ class RunTrackerEngine(
             trimmed
         }
         val existing = stats.notes?.trimEnd()
-        val updatedNotes = if (existing.isNullOrBlank()) entry else "$existing\n$entry"
+        val postDivider = "--- Post ---"
+        val updatedNotes = if (isPostWorkout) {
+            when {
+                existing.isNullOrBlank() -> "$postDivider\n$entry"
+                existing.lines().any { it.trim() == postDivider } -> "$existing\n$entry"
+                else -> "$existing\n$postDivider\n$entry"
+            }
+        } else {
+            if (existing.isNullOrBlank()) entry else "$existing\n$entry"
+        }
 
         _statistics.update { it.copy(notes = updatedNotes) }
         RunState.updateStats(_statistics.value)
@@ -565,6 +579,7 @@ class RunTrackerEngine(
     }
 
     private fun clearWorkoutData() {
+        lastSavedRunId = null
         timeoutJob?.cancel(); timeoutJob = null
         trackingJob?.cancel(); trackingJob = null
         timerJob?.cancel(); timerJob = null

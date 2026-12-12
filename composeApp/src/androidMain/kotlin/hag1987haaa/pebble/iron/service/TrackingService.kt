@@ -301,6 +301,7 @@ class TrackingService : Service() {
 
                 // 1. まずデータベースへ即座に保存（Health Connect の応答待ちで保存が遅れたり UI 側と競合するのを防止）
                 val savedId = KmpDependencies.runRepository.saveRun(run)
+                KmpDependencies.trackerEngine.lastSavedRunId = savedId.takeIf { it > 0L }
 
                 // 2. Health Connect 同期を試行し、成功したら DB の healthConnectId を更新
                 var hcId: String? = null
@@ -393,6 +394,7 @@ class TrackingService : Service() {
                 
                 // 1. まずデータベースへ即座に保存
                 val savedId = KmpDependencies.runRepository.saveRun(run)
+                KmpDependencies.trackerEngine.lastSavedRunId = savedId.takeIf { it > 0L }
 
                 // 2. Health Connect 同期を試行し、成功したら DB の healthConnectId を更新
                 var hcId: String? = null
