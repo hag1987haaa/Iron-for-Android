@@ -51,12 +51,24 @@ object WorkoutNotificationHelper {
                 SaveMode.OFFLINE_MERGED -> appContext.getString(R.string.notif_offline_merged_title)
             }
 
-            val workoutLabel = run.name?.takeIf { it.isNotBlank() }
-                ?: WorkoutTypeRegistry.getDefinition(run.type).displayName
             val durationStr = formatDuration(run.durationSeconds)
+            val isMetric = try {
+                hag1987haaa.pebble.iron.KmpDependencies.appSettings.isMetric
+            } catch (_: Exception) {
+                true
+            }
 
             val details = mutableListOf<String>()
-            details.add("$workoutLabel ($durationStr)")
+            details.add(durationStr)
+            if (run.distanceMeters > 0.0) {
+                val distVal = if (isMetric) run.distanceMeters / 1000.0 else run.distanceMeters / 1609.344
+                val unit = if (isMetric) "km" else "mi"
+                details.add("%.2f%s".format(distVal, unit))
+            }
+            val noteCount = countNotes(run.notes)
+            if (noteCount > 0) {
+                details.add(appContext.getString(R.string.notif_summary_notes_count, noteCount))
+            }
             if (healthConnectSynced) {
                 details.add(appContext.getString(R.string.notif_summary_hc_synced))
             }
@@ -133,6 +145,13 @@ object WorkoutNotificationHelper {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to post tap-to-enable-GPS notification", e)
         }
+    }
+
+    private fun countNotes(notes: String?): Int {
+        if (notes.isNullOrBlank()) return 0
+        return notes.lineSequence()
+            .map { it.trim() }
+            .count { it.isNotEmpty() && it != "--- Post ---" }
     }
 
     private fun formatDuration(totalSeconds: Long): String {

@@ -15,6 +15,7 @@
     <string name="notif_offline_merged_title">オフラインデータを統合しました</string>
     <string name="notif_summary_hc_synced">Health Connect連携済</string>
     <string name="notif_summary_exported">%s出力済</string>
+    <string name="notif_summary_notes_count">メモ%d件</string>
     <string name="notif_tap_enable_gps_title">オフラインワークアウト継続中</string>
     <string name="notif_tap_enable_gps_body">タップしてアプリを開き、%sのGPS記録を開始します</string>
     <string name="ble_unsupported_device_removed">非対応のデバイスのため登録を解除しました</string>

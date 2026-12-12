@@ -15,6 +15,7 @@
     <string name="notif_offline_merged_title">Offline Data Merged</string>
     <string name="notif_summary_hc_synced">Health Connect synced</string>
     <string name="notif_summary_exported">Exported: %s</string>
+    <string name="notif_summary_notes_count">%d notes</string>
     <string name="notif_tap_enable_gps_title">Offline Workout Active</string>
     <string name="notif_tap_enable_gps_body">Tap to open Iron and enable GPS tracking for %s.</string>
     <string name="ble_unsupported_device_removed">Unsupported device — registration removed</string>
