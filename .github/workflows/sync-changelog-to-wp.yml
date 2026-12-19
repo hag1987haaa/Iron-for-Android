@@ -1,0 +1,92 @@
+name: Sync CHANGELOG to WordPress
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install markdown converter
+        run: pip install markdown
+
+      - name: Render CHANGELOG.md and update WordPress page
+        env:
+          WP_SITE_URL: ${{ secrets.WP_SITE_URL }}
+          WP_PAGE_ID: ${{ secrets.WP_PAGE_ID }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME || secrets.WP_ID }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          python - << 'EOF'
+          import base64
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+          import markdown
+
+          site_url = os.environ.get("WP_SITE_URL", "").strip().rstrip("/")
+          page_id = os.environ.get("WP_PAGE_ID", "").strip()
+          username = os.environ.get("WP_USERNAME", "").strip()
+          app_password = os.environ.get("WP_APP_PASSWORD", "").strip()
+
+          if not all([site_url, page_id, username, app_password]):
+              print("WordPress sync secrets are not configured (likely a fork). Skipping sync.")
+              sys.exit(0)
+
+          with open("CHANGELOG.md", "r", encoding="utf-8") as f:
+              md_text = f.read()
+
+          # Remove leading H1 line so it doesn't duplicate the WordPress page title
+          lines = md_text.splitlines()
+          if lines and lines[0].startswith("# "):
+              md_text = "\n".join(lines[1:]).lstrip()
+
+          html_body = markdown.markdown(
+              md_text,
+              extensions=["extra", "sane_lists"],
+          )
+
+          # Use ?rest_route= so it works even with plain WordPress permalinks (?page_id=...)
+          endpoint = f"{site_url}/?rest_route=/wp/v2/pages/{page_id}"
+          payload = json.dumps({"content": html_body}).encode("utf-8")
+
+          token = base64.b64encode(f"{username}:{app_password}".encode("utf-8")).decode("ascii")
+          req = urllib.request.Request(
+              endpoint,
+              data=payload,
+              method="POST",
+              headers={
+                  "Authorization": f"Basic {token}",
+                  "Content-Type": "application/json; charset=utf-8",
+                  "User-Agent": "Iron-Changelog-Sync/1.0",
+              },
+          )
+
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  print(f"Successfully updated WordPress page (HTTP {resp.status}).")
+          except urllib.error.HTTPError as e:
+              body = e.read().decode("utf-8", errors="replace")
+              print(f"WordPress API error: HTTP {e.code}", file=sys.stderr)
+              print(body[:1000], file=sys.stderr)
+              sys.exit(1)
+          EOF
