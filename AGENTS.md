@@ -4,7 +4,9 @@ This repository is public (and forked by third parties). Follow these project ru
 
 ## 1. Release & `CHANGELOG.md` Maintenance
 
-- Whenever bumping the version of the **Android companion app** (`composeApp/build.gradle.kts`: `versionName` / `versionCode`) or releasing a new **Pebble watchapp** version, update `CHANGELOG.md` as part of the release workflow.
+- Whenever bumping the version of the **Android companion app** (`composeApp/build.gradle.kts`: `versionName` / `versionCode`) or releasing a new **Pebble watchapp** version, follow the `release-changelog` skill (`.agents/skills/release-changelog/SKILL.md`):
+  - Diff commits since the previous version bump (including the Pebble watchapp workspace if present), separate user-facing changes from hidden/experimental/internal changes, and **always consult the user before writing `CHANGELOG.md`** so hidden features are never published accidentally.
+  - After approval, update `CHANGELOG.md` and also generate ready-to-paste release notes for **Google Play** (EN & JA, strictly ≤ 500 characters each) and **Pebble Appstore** (EN + JA) when applicable.
 - Keep `CHANGELOG.md` strictly separated into two chronological sections (newest first):
   - First half: `## 🇺🇸 English Release Notes`
   - Second half: `## 🇯🇵 日本語 バージョンアップ履歴`
