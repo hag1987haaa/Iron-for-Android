@@ -117,6 +117,13 @@ object AndroidDependencies {
         // グラフ・通知設定の読み込み
         val graphTypesStr = prefs.getString("graph_types", "0,1,2,3,4,5") ?: "0,1,2,3,4,5"
         settings.enabledGraphTypes = graphTypesStr.split(",").filter { it.isNotEmpty() }.map { it.toInt() }
+        val cockpitSlotsStr = prefs.getString("cockpit_slots", null)
+        if (!cockpitSlotsStr.isNullOrBlank()) {
+            val parsed = cockpitSlotsStr.split(",").mapNotNull { it.trim().toIntOrNull() }
+            if (parsed.size == hag1987haaa.pebble.iron.domain.settings.CockpitSlotType.SLOT_COUNT) {
+                settings.cockpitSlots = parsed
+            }
+        }
         settings.notificationDistanceStep = prefs.getFloat("notif_dist_step", 1.0f)
         settings.notificationTimeSeconds = prefs.getInt("notif_time", 0)
         settings.isAutoLaunchOnDistanceNotificationEnabled = prefs.getBoolean("auto_launch_dist", false)
@@ -405,6 +412,7 @@ object AndroidDependencies {
                 putString("activity_lower_types", settings.activityLowerTypes.entries.joinToString(";") { "${it.key}:${it.value.joinToString(",")}" })
                 putString("mid_types", settings.enabledMidTypes.joinToString(","))
                 putString("lower_types", settings.enabledLowerTypes.joinToString(","))
+                putString("cockpit_slots", settings.cockpitSlots.joinToString(","))
                 putBoolean("is_metric", settings.isMetric)
                 putString("body_unit", settings.bodyUnit.name)
                 putString("temperature_unit", settings.temperatureUnit.name)

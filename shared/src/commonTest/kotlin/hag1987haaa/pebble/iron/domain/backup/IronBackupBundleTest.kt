@@ -51,6 +51,7 @@ class IronBackupBundleTest {
             mapRouteColor = MapColorPreset.BLUE
             upLongPressMode = LongPressMode.INTENT
             wheelCircumferenceMm = 2136
+            cockpitSlots = listOf(7, 8, 5, 4)
             savedGpxCourses = listOf(
                 GpxCourse(
                     id = "course-1",
@@ -123,6 +124,8 @@ class IronBackupBundleTest {
         targetSettings.applySettingsBackup(decoded.settings!!)
 
         assertEquals(1, saveCalls)
+        assertEquals(1, targetSettings.settingsRevisionFlow.value)
+        assertEquals(listOf(7, 8, 5, 4), targetSettings.cockpitSlots)
         assertEquals(false, targetSettings.isMetric)
         assertEquals(BodyUnit.METRIC, targetSettings.bodyUnit)
         assertEquals(TemperatureUnit.CELSIUS, targetSettings.temperatureUnit)

@@ -168,11 +168,13 @@ class AndroidPebbleMessenger(
         }
     }
 
+    @Volatile private var lastSentCockpitData: String? = null
+
     override fun sendStatistics(stats: RunStatistics) {
         if (isMapTransferring) return
         ensureSessionInitialized(stats.status, settings, stats.activityType)
 
-        val dict = mapOf(
+        val dict = mutableMapOf<UInt, PebbleDictionaryItem>(
             PebbleProtocolKeys.KEY_CMD to PebbleDictionaryItem.Int32(1),
             PebbleProtocolKeys.KEY_TIME to PebbleDictionaryItem.Text(stats.formattedTime),
             PebbleProtocolKeys.KEY_DISTANCE to PebbleDictionaryItem.Text(
@@ -192,6 +194,11 @@ class AndroidPebbleMessenger(
             PebbleProtocolKeys.KEY_MID_ID to PebbleDictionaryItem.Int32(currentMidDataId),
             PebbleProtocolKeys.KEY_LOWER_ID to PebbleDictionaryItem.Int32(currentLowerDataId)
         )
+        val cockpitData = PebbleMetricsFormatter.generateCockpitDataString(stats, settings)
+        if (cockpitData != lastSentCockpitData) {
+            dict[PebbleProtocolKeys.KEY_COCKPIT_DATA] = PebbleDictionaryItem.Text(cockpitData)
+            lastSentCockpitData = cockpitData
+        }
         nextStatsRequest = PebbleMessageRequest("STATS", dict)
         sendMidData(stats)
         sendLowerData(stats)
@@ -372,6 +379,10 @@ class AndroidPebbleMessenger(
             }
         }
 
+        val cockpitData = PebbleMetricsFormatter.generateCockpitDataString(stats, settings)
+        dict[PebbleProtocolKeys.KEY_COCKPIT_DATA] = PebbleDictionaryItem.Text(cockpitData)
+        lastSentCockpitData = cockpitData
+
         commandQueue.trySend(PebbleMessageRequest("STATE_CHANGE_WITH_DATA", dict, retryCount = 5))
     }
 
@@ -395,7 +406,10 @@ class AndroidPebbleMessenger(
                 WorkoutTypeRegistry.findByActivityType(stats.activityType)?.id ?: stats.activityType.ordinal
             ),
             PebbleProtocolKeys.KEY_HR_INTERVAL to PebbleDictionaryItem.UInt32(settings.hrSamplingInterval.toUInt()),
-            PebbleProtocolKeys.KEY_COMPANION_TYPE to PebbleDictionaryItem.Int32(1)
+            PebbleProtocolKeys.KEY_COMPANION_TYPE to PebbleDictionaryItem.Int32(1),
+            PebbleProtocolKeys.KEY_COCKPIT_DATA to PebbleDictionaryItem.Text(
+                PebbleMetricsFormatter.generateCockpitDataString(stats, settings).also { lastSentCockpitData = it }
+            )
         )
         commandQueue.trySend(PebbleMessageRequest("SYNC", dict, retryCount = 3))
         sendGraphData(stats)

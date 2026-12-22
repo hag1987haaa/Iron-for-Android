@@ -234,6 +234,80 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     val pebblePlatform: StateFlow<String?> = settings.pebblePlatformFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settings.pebblePlatform)
 
+    val cockpitSlots: StateFlow<List<Int>> = settings.cockpitSlotsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settings.cockpitSlots)
+
+    init {
+        viewModelScope.launch {
+            var initialized = false
+            settings.settingsRevisionFlow.collect {
+                if (initialized) {
+                    syncFromSettings()
+                }
+                initialized = true
+            }
+        }
+    }
+
+    fun syncFromSettings() {
+        _isMusicControlEnabled.value = settings.isMusicControlEnabled
+        _isMusicSwipeInverted.value = settings.isMusicSwipeInverted
+        _isLongPressEnabled.value = settings.isLongPressEnabled
+        _upLongPressMode.value = settings.upLongPressMode
+        _selectLongPressMode.value = settings.selectLongPressMode
+        _downLongPressMode.value = settings.downLongPressMode
+        _voiceMemoIncludeClockTime.value = settings.voiceMemoIncludeClockTime
+        _voiceMemoIncludeElapsedTime.value = settings.voiceMemoIncludeElapsedTime
+        _voiceMemoIncludeDistance.value = settings.voiceMemoIncludeDistance
+        _isAutomationEnabled.value = settings.isAutomationEnabled
+        _isCommand50Enabled.value = settings.isCommand50Enabled
+        _isCommand51Enabled.value = settings.isCommand51Enabled
+        _isCommand52Enabled.value = settings.isCommand52Enabled
+        _userWeight.value = settings.userWeightKg
+        _userHeightCm.value = settings.userHeightCm
+        _userBodyFatPct.value = settings.userBodyFatPct
+        _userRestingHr.value = settings.userRestingHr
+        _userBmr.value = settings.userBmrKcalPerDay
+        _userSex.value = settings.userSex
+        _userBirthDate.value = settings.userBirthDate
+        _enabledGraphTypes.value = settings.enabledGraphTypes
+        _enabledMidTypes.value = settings.enabledMidTypes
+        _enabledLowerTypes.value = settings.enabledLowerTypes
+        _isMetric.value = settings.isMetric
+        _bodyUnit.value = settings.bodyUnit
+        _temperatureUnit.value = settings.temperatureUnit
+        _windSpeedUnit.value = settings.windSpeedUnit
+        _notifDistanceStep.value = settings.notificationDistanceStep
+        _mapAutoCloseTimeoutSeconds.value = settings.mapAutoCloseTimeoutSeconds
+        _isMapSwipePanEnabled.value = settings.isMapSwipePanEnabled
+        _isMapHeadingUp.value = settings.isMapHeadingUp
+        _isAutoShowMapOnReadyEnabled.value = settings.isAutoShowMapOnReadyEnabled
+        _isNotificationVibrationEnabled.value = settings.isNotificationVibrationEnabled
+        _autoShowMapAfterNotificationSeconds.value = settings.autoShowMapAfterNotificationSeconds
+        _notifTime.value = settings.notificationTimeSeconds
+        _isAutoLaunchDistEnabled.value = settings.isAutoLaunchOnDistanceNotificationEnabled
+        _isAutoLaunchTimeEnabled.value = settings.isAutoLaunchOnTimeNotificationEnabled
+        _isAutoExportTcxEnabled.value = settings.isAutoExportTcxEnabled
+        _isAutoExportGpxEnabled.value = settings.isAutoExportGpxEnabled
+        _isAutoExportFitEnabled.value = settings.isAutoExportFitEnabled
+        _autoExportTcxUri.value = settings.autoExportTcxUri
+        _autoExportGpxUri.value = settings.autoExportGpxUri
+        _autoExportFitUri.value = settings.autoExportFitUri
+        _hrSamplingInterval.value = settings.hrSamplingInterval
+        _preferBleHeartRate.value = settings.preferBleHeartRate
+        _wheelCircumferenceMm.value = settings.wheelCircumferenceMm
+    }
+
+    fun updateCockpitSlot(index: Int, slotId: Int) {
+        settings.setCockpitSlot(index, slotId)
+        hag1987haaa.pebble.iron.KmpDependencies.trackerEngine.triggerStatisticsUpdate()
+    }
+
+    fun resetCockpitSlots() {
+        settings.resetCockpitSlots()
+        hag1987haaa.pebble.iron.KmpDependencies.trackerEngine.triggerStatisticsUpdate()
+    }
+
     fun updateMusicControlEnabled(enabled: Boolean) {
         settings.isMusicControlEnabled = enabled
         _isMusicControlEnabled.value = enabled

@@ -128,4 +128,49 @@ class PebbleMetricsFormatterTest {
         val paceSeconds = parts[0].toInt() * 60 + parts[1].toInt()
         kotlin.test.assertTrue(paceSeconds in 179..181, "Expected ~3:00/km (180s), got $pace")
     }
+
+    @Test
+    fun cockpitDataFormatsDefaultAndCustomSlots() {
+        val baseEpoch = 1_700_000_000L
+        val stats = RunStatistics(
+            totalDistanceMeters = 10_000.0,
+            totalSeconds = 1800L,
+            steps = 1234,
+            currentHeartRate = 142,
+            heartRates = listOf(120, 150, 180),
+            calories = 345.7,
+            totalElevationGain = 100.0,
+            route = listOf(
+                LocationPoint(latitude = 35.0, longitude = 139.0, altitude = 200.0, timestamp = Instant.fromEpochSeconds(baseEpoch))
+            ),
+            powers = listOf(180, 200),
+            cadences = listOf(0, 80, 90)
+        )
+        val settings = AppSettings().apply { isMetric = true }
+
+        // Default slots: DISTANCE(1), STEPS(2), HEART_RATE(3), CLOCK(4 -> empty for watch-local clock)
+        assertEquals("1,10.00|2,1234|3,142|4,", PebbleMetricsFormatter.generateCockpitDataString(stats, settings))
+
+        // Custom summary slots: AVG_HR(5), MAX_HR(6), CALORIES(7), ELEVATION_GAIN(8)
+        settings.cockpitSlots = listOf(5, 6, 7, 8)
+        assertEquals("5,150|6,180|7,345|8,100", PebbleMetricsFormatter.generateCockpitDataString(stats, settings))
+
+        // Custom slots: ALTITUDE(9), AVG_PACE(10), AVG_SPEED(11), AVG_POWER(12)
+        settings.cockpitSlots = listOf(9, 10, 11, 12)
+        assertEquals("9,200|10,3:00|11,20.0|12,190", PebbleMetricsFormatter.generateCockpitDataString(stats, settings))
+
+        // AVG_CADENCE(13) + NONE(0) + Imperial elevation check
+        settings.isMetric = false
+        settings.cockpitSlots = listOf(13, 0, 8, 9)
+        assertEquals("13,85|0,|8,328|9,656", PebbleMetricsFormatter.generateCockpitDataString(stats, settings))
+    }
+
+    @Test
+    fun cockpitDataFallbacksToDashesWhenMetricsMissing() {
+        val emptyStats = RunStatistics()
+        val settings = AppSettings().apply {
+            cockpitSlots = listOf(5, 6, 9, 12)
+        }
+        assertEquals("5,--|6,--|9,--|12,--", PebbleMetricsFormatter.generateCockpitDataString(emptyStats, settings))
+    }
 }

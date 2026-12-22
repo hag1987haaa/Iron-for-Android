@@ -531,4 +531,27 @@
     <string name="detail_route_repair_sync_auto_export_option">Auto-export is configured. Export the repaired file(s) to the configured folder.</string>
     <string name="detail_route_repair_sync_confirm_btn">Update Selected</string>
     <string name="detail_route_repair_sync_skip_btn">Skip</string>
+    <!-- Cockpit 4-Slot Display -->
+    <string name="settings_cockpit_title">Cockpit 4-Slot Display</string>
+    <string name="settings_cockpit_desc">Customize the 4 summary items shown on Pebble during Pause, Result, and Detail mode (shared across all workouts).</string>
+    <string name="settings_cockpit_tap_hint">Tap any of the 4 slots on the watch preview to change it.</string>
+    <string name="settings_cockpit_slot_tl">Top Left</string>
+    <string name="settings_cockpit_slot_tr">Top Right</string>
+    <string name="settings_cockpit_slot_bl">Bottom Left</string>
+    <string name="settings_cockpit_slot_br">Bottom Right</string>
+    <string name="settings_cockpit_reset">Reset to Default</string>
+    <string name="cockpit_metric_none">None (Hidden)</string>
+    <string name="cockpit_metric_distance">Distance</string>
+    <string name="cockpit_metric_steps">Steps</string>
+    <string name="cockpit_metric_hr">Current Heart Rate</string>
+    <string name="cockpit_metric_clock">Clock</string>
+    <string name="cockpit_metric_avg_hr">Average Heart Rate</string>
+    <string name="cockpit_metric_max_hr">Max Heart Rate</string>
+    <string name="cockpit_metric_calories">Calories</string>
+    <string name="cockpit_metric_elev_gain">Elevation Gain</string>
+    <string name="cockpit_metric_altitude">Current Altitude</string>
+    <string name="cockpit_metric_avg_pace">Average Pace</string>
+    <string name="cockpit_metric_avg_speed">Average Speed</string>
+    <string name="cockpit_metric_avg_power">Average Power</string>
+    <string name="cockpit_metric_avg_cadence">Average Cadence</string>
 </resources>

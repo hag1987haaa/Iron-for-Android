@@ -69,6 +69,7 @@ data class SettingsBackup(
     val hrZoneRepeatIntervalSeconds: Int? = null,
     val hrSamplingInterval: Int? = null,
     val isManualPauseMoveReminderEnabled: Boolean? = null,
+    val cockpitSlots: List<Int>? = null,
 
     // Map, display & controls
     val isMapSwipePanEnabled: Boolean? = null,
@@ -213,6 +214,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     hrZoneRepeatIntervalSeconds = hrZoneRepeatIntervalSeconds,
     hrSamplingInterval = hrSamplingInterval,
     isManualPauseMoveReminderEnabled = isManualPauseMoveReminderEnabled,
+    cockpitSlots = cockpitSlots,
     isMapSwipePanEnabled = isMapSwipePanEnabled,
     isMapHeadingUp = isMapHeadingUp,
     isAutoShowMapOnReadyEnabled = isAutoShowMapOnReadyEnabled,
@@ -285,6 +287,7 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.hrZoneRepeatIntervalSeconds?.let { hrZoneRepeatIntervalSeconds = it }
         backup.hrSamplingInterval?.let { hrSamplingInterval = it }
         backup.isManualPauseMoveReminderEnabled?.let { isManualPauseMoveReminderEnabled = it }
+        backup.cockpitSlots?.let { cockpitSlots = it }
 
         backup.isMapSwipePanEnabled?.let { isMapSwipePanEnabled = it }
         backup.isMapHeadingUp?.let { isMapHeadingUp = it }
@@ -330,4 +333,5 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         onSettingsChanged = savedCallback
     }
     save()
+    notifyBulkSettingsRestored()
 }

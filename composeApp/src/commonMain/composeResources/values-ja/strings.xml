@@ -531,4 +531,27 @@
     <string name="detail_route_repair_sync_auto_export_option">自動エクスポートが設定されています。修復後のファイルを出力する</string>
     <string name="detail_route_repair_sync_confirm_btn">選択した項目を実行</string>
     <string name="detail_route_repair_sync_skip_btn">スキップ</string>
+    <!-- Cockpit 4-Slot Display -->
+    <string name="settings_cockpit_title">コックピット4項目表示</string>
+    <string name="settings_cockpit_desc">一時停止中・終了画面・計測中DETAILでPebbleの中段に表示する4項目をカスタマイズします（全種目共通）。</string>
+    <string name="settings_cockpit_tap_hint">ウォッチ画面の4項目をタップして直接変更できます。</string>
+    <string name="settings_cockpit_slot_tl">左上</string>
+    <string name="settings_cockpit_slot_tr">右上</string>
+    <string name="settings_cockpit_slot_bl">左下</string>
+    <string name="settings_cockpit_slot_br">右下</string>
+    <string name="settings_cockpit_reset">デフォルトに戻す</string>
+    <string name="cockpit_metric_none">なし（非表示）</string>
+    <string name="cockpit_metric_distance">距離</string>
+    <string name="cockpit_metric_steps">歩数</string>
+    <string name="cockpit_metric_hr">現在心拍数</string>
+    <string name="cockpit_metric_clock">現在時刻</string>
+    <string name="cockpit_metric_avg_hr">平均心拍数</string>
+    <string name="cockpit_metric_max_hr">最大心拍数</string>
+    <string name="cockpit_metric_calories">消費カロリー</string>
+    <string name="cockpit_metric_elev_gain">獲得標高</string>
+    <string name="cockpit_metric_altitude">現在標高</string>
+    <string name="cockpit_metric_avg_pace">平均ペース</string>
+    <string name="cockpit_metric_avg_speed">平均速度</string>
+    <string name="cockpit_metric_avg_power">平均パワー</string>
+    <string name="cockpit_metric_avg_cadence">平均ケイデンス</string>
 </resources>

@@ -1,10 +1,13 @@
 package hag1987haaa.pebble.iron.presentation
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -12,10 +15,22 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import hag1987haaa.pebble.iron.*
+import hag1987haaa.pebble.iron.domain.settings.CockpitSlotType
 import hag1987haaa.pebble.iron.domain.settings.MapColorPreset
 import org.jetbrains.compose.resources.stringResource
 
@@ -29,10 +44,12 @@ fun WatchSettingsTab(viewModel: SettingsViewModel, actions: AppActions) {
     val isMetric by viewModel.isMetric.collectAsState()
 
     var isNotifExpanded by remember { mutableStateOf(false) }
+    var isCockpitExpanded by remember { mutableStateOf(false) }
+    val cockpitSlots by viewModel.cockpitSlots.collectAsState()
     val scrollState = rememberScrollState()
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(16.dp)) {
-        // 1. ウォッチ通知（共通）
+        // 1. ウォッチ通知・コックピット表示（共通）
         SettingsSectionHeader(stringResource(Res.string.settings_section_common))
         ExpandableSubSection(
             title = stringResource(Res.string.settings_section_notification),
@@ -46,6 +63,18 @@ fun WatchSettingsTab(viewModel: SettingsViewModel, actions: AppActions) {
                 launchTime = isAutoLaunchTimeEnabled,
                 isMetric = isMetric,
                 viewModel = viewModel
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        ExpandableSubSection(
+            title = stringResource(Res.string.settings_cockpit_title),
+            expanded = isCockpitExpanded,
+            onToggle = { isCockpitExpanded = !isCockpitExpanded }
+        ) {
+            CockpitSlotsSettingsContent(
+                slots = cockpitSlots,
+                onSlotChange = { idx, slotId -> viewModel.updateCockpitSlot(idx, slotId) },
+                onReset = { viewModel.resetCockpitSlots() }
             )
         }
 
@@ -81,6 +110,395 @@ fun WatchSettingsTab(viewModel: SettingsViewModel, actions: AppActions) {
             )
         }
         Spacer(Modifier.height(32.dp))
+    }
+}
+
+@Composable
+private fun cockpitSlotLabel(slot: CockpitSlotType): String = when (slot) {
+    CockpitSlotType.NONE -> stringResource(Res.string.cockpit_metric_none)
+    CockpitSlotType.DISTANCE -> stringResource(Res.string.cockpit_metric_distance)
+    CockpitSlotType.STEPS -> stringResource(Res.string.cockpit_metric_steps)
+    CockpitSlotType.HEART_RATE -> stringResource(Res.string.cockpit_metric_hr)
+    CockpitSlotType.CLOCK -> stringResource(Res.string.cockpit_metric_clock)
+    CockpitSlotType.AVG_HR -> stringResource(Res.string.cockpit_metric_avg_hr)
+    CockpitSlotType.MAX_HR -> stringResource(Res.string.cockpit_metric_max_hr)
+    CockpitSlotType.CALORIES -> stringResource(Res.string.cockpit_metric_calories)
+    CockpitSlotType.ELEVATION_GAIN -> stringResource(Res.string.cockpit_metric_elev_gain)
+    CockpitSlotType.ALTITUDE -> stringResource(Res.string.cockpit_metric_altitude)
+    CockpitSlotType.AVG_PACE -> stringResource(Res.string.cockpit_metric_avg_pace)
+    CockpitSlotType.AVG_SPEED -> stringResource(Res.string.cockpit_metric_avg_speed)
+    CockpitSlotType.AVG_POWER -> stringResource(Res.string.cockpit_metric_avg_power)
+    CockpitSlotType.AVG_CADENCE -> stringResource(Res.string.cockpit_metric_avg_cadence)
+}
+
+private fun cockpitSlotIcon(slot: CockpitSlotType): ImageVector = when (slot) {
+    CockpitSlotType.NONE -> Icons.Default.VisibilityOff
+    CockpitSlotType.DISTANCE -> Icons.Default.LocationOn
+    CockpitSlotType.STEPS -> Icons.Default.DirectionsRun
+    CockpitSlotType.HEART_RATE -> Icons.Default.Favorite
+    CockpitSlotType.CLOCK -> Icons.Default.Schedule
+    CockpitSlotType.AVG_HR -> Icons.Default.MonitorHeart
+    CockpitSlotType.MAX_HR -> Icons.Default.FavoriteBorder
+    CockpitSlotType.CALORIES -> Icons.Default.LocalFireDepartment
+    CockpitSlotType.ELEVATION_GAIN -> Icons.Default.TrendingUp
+    CockpitSlotType.ALTITUDE -> Icons.Default.Terrain
+    CockpitSlotType.AVG_PACE -> Icons.Default.Timer
+    CockpitSlotType.AVG_SPEED -> Icons.Default.Speed
+    CockpitSlotType.AVG_POWER -> Icons.Default.Bolt
+    CockpitSlotType.AVG_CADENCE -> Icons.Default.Loop
+}
+
+private fun cockpitSlotSampleValue(slot: CockpitSlotType): String = when (slot) {
+    CockpitSlotType.NONE -> "---"
+    CockpitSlotType.DISTANCE -> "1.26"
+    CockpitSlotType.STEPS -> "110"
+    CockpitSlotType.HEART_RATE -> "90"
+    CockpitSlotType.CLOCK -> "12:34"
+    CockpitSlotType.AVG_HR -> "148"
+    CockpitSlotType.MAX_HR -> "172"
+    CockpitSlotType.CALORIES -> "320"
+    CockpitSlotType.ELEVATION_GAIN -> "145"
+    CockpitSlotType.ALTITUDE -> "420"
+    CockpitSlotType.AVG_PACE -> "5:12"
+    CockpitSlotType.AVG_SPEED -> "24.5"
+    CockpitSlotType.AVG_POWER -> "185"
+    CockpitSlotType.AVG_CADENCE -> "82"
+}
+
+@Composable
+private fun CockpitSlotsSettingsContent(
+    slots: List<Int>,
+    onSlotChange: (Int, Int) -> Unit,
+    onReset: () -> Unit
+) {
+    val normalized = CockpitSlotType.normalizeSlots(slots)
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(Res.string.settings_cockpit_desc),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(14.dp))
+
+        // Pebble Watch ビジュアルプレビュー（中段4セルを直接タップして選択）
+        PebbleCockpitInteractiveMockup(
+            slots = normalized,
+            onSlotChange = onSlotChange
+        )
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = stringResource(Res.string.settings_cockpit_tap_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(Modifier.height(4.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onReset) {
+                Text(stringResource(Res.string.settings_cockpit_reset))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PebbleCockpitInteractiveMockup(
+    slots: List<Int>,
+    onSlotChange: (Int, Int) -> Unit
+) {
+    val bezelColor = Color(0xFF2B2D30)
+    val bezelBorder = Color(0xFF4A4D52)
+    val bandColor = Color(0xFF1F2124)
+    val screenBg = Color(0xFF0E0F11)
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // 上ストラップ
+        Box(
+            modifier = Modifier
+                .width(116.dp)
+                .height(14.dp)
+                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                .background(bandColor)
+        )
+
+        // 本体 + 左右の物理ボタン
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // 左ボタン (BACK)
+            Box(
+                modifier = Modifier
+                    .width(5.dp)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp))
+                    .background(bezelBorder)
+            )
+
+            // ウォッチベゼル
+            Box(
+                modifier = Modifier
+                    .width(276.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(bezelColor)
+                    .border(2.dp, bezelBorder, RoundedCornerShape(22.dp))
+                    .padding(12.dp)
+            ) {
+                // 画面（黒背景 + 右端にアクションバー）
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(screenBg)
+                        .border(1.dp, Color(0xFF3A3C40), RoundedCornerShape(10.dp))
+                ) {
+                    // メイン表示エリア
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // 上段: 経過時間モック
+                        Text(
+                            text = "35:15",
+                            color = Color.White,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 1.sp
+                        )
+
+                        Spacer(Modifier.height(4.dp))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.65f), thickness = 1.dp)
+                        Spacer(Modifier.height(6.dp))
+
+                        // 中段: 2x2 インタラクティブスロット
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            CockpitWatchSlotCell(
+                                slot = CockpitSlotType.fromId(slots[0]),
+                                onSelect = { onSlotChange(0, it) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            CockpitWatchSlotCell(
+                                slot = CockpitSlotType.fromId(slots[1]),
+                                onSelect = { onSlotChange(1, it) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            CockpitWatchSlotCell(
+                                slot = CockpitSlotType.fromId(slots[2]),
+                                onSelect = { onSlotChange(2, it) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            CockpitWatchSlotCell(
+                                slot = CockpitSlotType.fromId(slots[3]),
+                                onSelect = { onSlotChange(3, it) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        Spacer(Modifier.height(6.dp))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.65f), thickness = 1.dp)
+                        Spacer(Modifier.height(6.dp))
+
+                        // 下段: ミニ折れ線グラフモック
+                        Text(
+                            text = "PAUSED / RESULT",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        )
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(26.dp)
+                                .padding(horizontal = 4.dp, vertical = 4.dp)
+                        ) {
+                            val w = size.width
+                            val h = size.height
+                            val pts = listOf(
+                                Offset(0f, h * 0.55f),
+                                Offset(w * 0.25f, h * 0.55f),
+                                Offset(w * 0.45f, h * 0.90f),
+                                Offset(w * 0.72f, h * 0.45f),
+                                Offset(w, h * 0.12f)
+                            )
+                            val path = Path().apply {
+                                moveTo(pts.first().x, pts.first().y)
+                                pts.drop(1).forEach { lineTo(it.x, it.y) }
+                            }
+                            drawPath(
+                                path = path,
+                                color = Color.White,
+                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
+                            drawCircle(color = Color.White, radius = 2.5.dp.toPx(), center = pts.first())
+                        }
+                    }
+
+                    // 右端の白いアクションバー（Pebble UI再現）
+                    Column(
+                        modifier = Modifier
+                            .width(28.dp)
+                            .height(226.dp)
+                            .background(Color.White),
+                        verticalArrangement = Arrangement.SpaceEvenly,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Icon(
+                            imageVector = Icons.Default.CheckBox,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ShowChart,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            // 右ボタン (UP / SELECT / DOWN)
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                repeat(3) {
+                    Box(
+                        modifier = Modifier
+                            .width(5.dp)
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp))
+                            .background(bezelBorder)
+                    )
+                }
+            }
+        }
+
+        // 下ストラップ
+        Box(
+            modifier = Modifier
+                .width(116.dp)
+                .height(14.dp)
+                .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                .background(bandColor)
+        )
+    }
+}
+
+@Composable
+private fun CockpitWatchSlotCell(
+    slot: CockpitSlotType,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val isNone = slot == CockpitSlotType.NONE
+    val borderColor = if (isNone) Color.White.copy(alpha = 0.2f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+    val bgColor = if (isNone) Color.White.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.10f)
+    val contentColor = if (isNone) Color.White.copy(alpha = 0.45f) else Color.White
+
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(6.dp))
+                .background(bgColor)
+                .border(1.dp, borderColor, RoundedCornerShape(6.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 6.dp, vertical = 5.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = cockpitSlotIcon(slot),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = cockpitSlotSampleValue(slot),
+                    color = contentColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    tint = contentColor.copy(alpha = 0.8f),
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Text(
+                text = cockpitSlotLabel(slot),
+                color = contentColor.copy(alpha = 0.72f),
+                fontSize = 9.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            CockpitSlotType.entries.forEach { option ->
+                val isSelected = option == slot
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(
+                            imageVector = cockpitSlotIcon(option),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = if (isSelected) MaterialTheme.colorScheme.primary else LocalContentColor.current
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = cockpitSlotLabel(option),
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Unspecified
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    } else null,
+                    onClick = {
+                        onSelect(option.id)
+                        expanded = false
+                    }
+                )
+            }
+        }
     }
 }
 

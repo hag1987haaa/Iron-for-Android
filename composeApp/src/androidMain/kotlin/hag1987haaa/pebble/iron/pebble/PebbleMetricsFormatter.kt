@@ -3,6 +3,7 @@ package hag1987haaa.pebble.iron.pebble
 import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
 import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
 import hag1987haaa.pebble.iron.domain.settings.AppSettings
+import hag1987haaa.pebble.iron.domain.settings.CockpitSlotType
 import hag1987haaa.pebble.iron.domain.tracker.RunStatistics
 import hag1987haaa.pebble.iron.domain.tracker.RunStatus
 import hag1987haaa.pebble.iron.util.LocationUtils
@@ -90,6 +91,55 @@ internal object PebbleMetricsFormatter {
             else -> return null
         }
         return "$typeId,$name,$value,$unit"
+    }
+
+    /**
+     * 2x2 コックピット表示（中断中 / 終了画面 / 計測中 DETAIL 共通）用のペイロードを生成する。
+     * 形式: "id0,val0|id1,val1|id2,val2|id3,val3"
+     * CLOCK は Watch 側のローカル時計を使うため値を空文字で送り、無駄な通信を抑える。
+     */
+    fun generateCockpitDataString(stats: RunStatistics, settings: AppSettings): String {
+        val slots = CockpitSlotType.normalizeSlots(settings.cockpitSlots)
+        return slots.joinToString("|") { slotId ->
+            val slot = CockpitSlotType.fromId(slotId)
+            val value = formatCockpitSlotValue(slot, stats, settings)
+            "${slot.id},$value"
+        }
+    }
+
+    internal fun formatCockpitSlotValue(
+        slot: CockpitSlotType,
+        stats: RunStatistics,
+        settings: AppSettings
+    ): String {
+        val validHrs = stats.heartRates.filter { it > 0 }
+        return when (slot) {
+            CockpitSlotType.NONE -> ""
+            CockpitSlotType.DISTANCE -> formatDistance(stats.totalDistanceMeters, settings.isMetric)
+            CockpitSlotType.STEPS -> stats.steps.toString()
+            CockpitSlotType.HEART_RATE -> stats.currentHeartRate?.takeIf { it > 0 }?.toString() ?: "--"
+            CockpitSlotType.CLOCK -> ""
+            CockpitSlotType.AVG_HR -> if (validHrs.isNotEmpty()) validHrs.average().roundToInt().toString() else "--"
+            CockpitSlotType.MAX_HR -> validHrs.maxOrNull()?.toString() ?: "--"
+            CockpitSlotType.CALORIES -> stats.calories.toInt().toString()
+            CockpitSlotType.ELEVATION_GAIN -> {
+                val gain = if (settings.isMetric) stats.totalElevationGain.toInt() else (stats.totalElevationGain * 3.28084).toInt()
+                gain.toString()
+            }
+            CockpitSlotType.ALTITUDE -> {
+                val rawAlt = stats.route.lastOrNull()?.altitude ?: stats.currentLocation?.altitude
+                if (rawAlt != null) {
+                    val alt = if (settings.isMetric) rawAlt.toInt() else (rawAlt * 3.28084).toInt()
+                    alt.toString()
+                } else {
+                    "--"
+                }
+            }
+            CockpitSlotType.AVG_PACE -> formatPace(stats.totalDistanceMeters, stats.totalSeconds, settings.isMetric)
+            CockpitSlotType.AVG_SPEED -> formatSpeed(stats.totalDistanceMeters, stats.totalSeconds, settings.isMetric)
+            CockpitSlotType.AVG_POWER -> stats.avgPower?.roundToInt()?.toString() ?: "--"
+            CockpitSlotType.AVG_CADENCE -> (stats.nonZeroAvgCadence ?: stats.avgCadence)?.roundToInt()?.toString() ?: "--"
+        }
     }
 
     fun formatDistance(meters: Double, isMetric: Boolean): String {

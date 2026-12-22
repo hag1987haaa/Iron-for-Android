@@ -221,6 +221,7 @@ class MainActivity : ComponentActivity() {
                             KmpDependencies.appSettings.applySettingsBackup(backupSettings)
                             try {
                                 KmpDependencies.trackerEngine.syncActivitiesToWatch()
+                                KmpDependencies.trackerEngine.triggerStatisticsUpdate()
                             } catch (_: Exception) {}
                         }
                         Triple(restoredSettings, result.importedCount, result.skippedCount)

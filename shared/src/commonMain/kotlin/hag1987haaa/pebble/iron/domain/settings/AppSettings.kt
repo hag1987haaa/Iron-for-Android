@@ -600,6 +600,35 @@ class AppSettings {
             save()
         }
 
+    // コックピット2x2表示（中断中・終了画面・計測中DETAIL 共通）の4スロット設定（左上, 右上, 左下, 右下）
+    private val _cockpitSlots = MutableStateFlow(CockpitSlotType.DEFAULT_SLOTS)
+    val cockpitSlotsFlow: StateFlow<List<Int>> = _cockpitSlots.asStateFlow()
+    var cockpitSlots: List<Int>
+        get() = _cockpitSlots.value
+        set(value) {
+            _cockpitSlots.value = CockpitSlotType.normalizeSlots(value)
+            save()
+        }
+
+    fun setCockpitSlot(index: Int, slotId: Int) {
+        if (index !in 0 until CockpitSlotType.SLOT_COUNT) return
+        val updated = _cockpitSlots.value.toMutableList()
+        updated[index] = CockpitSlotType.fromId(slotId).id
+        cockpitSlots = updated
+    }
+
+    fun resetCockpitSlots() {
+        cockpitSlots = CockpitSlotType.DEFAULT_SLOTS
+    }
+
+    // バックアップ復元などの一括更新を ViewModel へ通知するリビジョンカウンタ
+    private val _settingsRevision = MutableStateFlow(0)
+    val settingsRevisionFlow: StateFlow<Int> = _settingsRevision.asStateFlow()
+
+    fun notifyBulkSettingsRestored() {
+        _settingsRevision.value += 1
+    }
+
     // プラットフォーム固有の保存処理用コールバック
     var onSettingsChanged: (() -> Unit)? = null
 
