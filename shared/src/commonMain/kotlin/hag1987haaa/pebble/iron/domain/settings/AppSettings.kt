@@ -265,10 +265,11 @@ class AppSettings {
     var selectLongPressMode: LongPressMode = LongPressMode.MUSIC
     var downLongPressMode: LongPressMode = LongPressMode.MUSIC
 
-    // 音声メモ（ディクテーション）のスタンプ項目設定
+    // 音声メモ（ディクテーション）のスタンプ項目・通知設定
     var voiceMemoIncludeClockTime: Boolean = true
     var voiceMemoIncludeElapsedTime: Boolean = true
     var voiceMemoIncludeDistance: Boolean = true
+    var isVoiceMemoNotificationEnabled: Boolean = true
 
     // 自動化・外部アプリ連携設定 (INTENTモード時に使用)
     var isAutomationEnabled: Boolean = false

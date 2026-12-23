@@ -20,6 +20,9 @@ object WorkoutNotificationHelper {
     private const val TAG = "WorkoutNotification"
     private const val SUMMARY_CHANNEL_ID = "workout_summary_channel"
     private const val SUMMARY_NOTIFICATION_BASE_ID = 2000
+    private const val VOICE_NOTE_CHANNEL_ID = "voice_note_channel"
+    private const val VOICE_NOTE_NOTIFICATION_BASE_ID = 3000
+    private var voiceNoteNotifCounter = 0
 
     enum class SaveMode {
         NORMAL,
@@ -144,6 +147,52 @@ object WorkoutNotificationHelper {
             manager.notify(SUMMARY_NOTIFICATION_BASE_ID + 999, notification)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to post tap-to-enable-GPS notification", e)
+        }
+    }
+
+    /**
+     * Posts a confirmation notification containing the saved voice memo transcription
+     * on a dedicated channel so Pebble can mirror it to the watch without blocking dictation.
+     */
+    fun notifyVoiceNoteSaved(context: Context, savedEntry: String) {
+        val text = savedEntry.trim()
+        if (text.isEmpty()) return
+        try {
+            val appContext = context.applicationContext
+            val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
+
+            val channel = NotificationChannel(
+                VOICE_NOTE_CHANNEL_ID,
+                appContext.getString(R.string.notif_voice_note_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+            manager.createNotificationChannel(channel)
+
+            val launchIntent = Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val notifId = VOICE_NOTE_NOTIFICATION_BASE_ID + (voiceNoteNotifCounter++ % 200)
+            val pendingIntent = PendingIntent.getActivity(
+                appContext,
+                notifId,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+            val notification = NotificationCompat.Builder(appContext, VOICE_NOTE_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_iron)
+                .setContentTitle(appContext.getString(R.string.notif_voice_note_saved_title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setContentIntent(pendingIntent)
+                .build()
+
+            manager.notify(notifId, notification)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to post voice note saved notification", e)
         }
     }
 

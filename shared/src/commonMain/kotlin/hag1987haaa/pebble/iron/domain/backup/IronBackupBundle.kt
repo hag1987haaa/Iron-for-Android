@@ -91,6 +91,7 @@ data class SettingsBackup(
     val voiceMemoIncludeClockTime: Boolean? = null,
     val voiceMemoIncludeElapsedTime: Boolean? = null,
     val voiceMemoIncludeDistance: Boolean? = null,
+    val isVoiceMemoNotificationEnabled: Boolean? = null,
     val isAutomationEnabled: Boolean? = null,
     val isCommand50Enabled: Boolean? = null,
     val isCommand51Enabled: Boolean? = null,
@@ -234,6 +235,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     voiceMemoIncludeClockTime = voiceMemoIncludeClockTime,
     voiceMemoIncludeElapsedTime = voiceMemoIncludeElapsedTime,
     voiceMemoIncludeDistance = voiceMemoIncludeDistance,
+    isVoiceMemoNotificationEnabled = isVoiceMemoNotificationEnabled,
     isAutomationEnabled = isAutomationEnabled,
     isCommand50Enabled = isCommand50Enabled,
     isCommand51Enabled = isCommand51Enabled,
@@ -320,6 +322,7 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.voiceMemoIncludeClockTime?.let { voiceMemoIncludeClockTime = it }
         backup.voiceMemoIncludeElapsedTime?.let { voiceMemoIncludeElapsedTime = it }
         backup.voiceMemoIncludeDistance?.let { voiceMemoIncludeDistance = it }
+        backup.isVoiceMemoNotificationEnabled?.let { isVoiceMemoNotificationEnabled = it }
         backup.isAutomationEnabled?.let { isAutomationEnabled = it }
         backup.isCommand50Enabled?.let { isCommand50Enabled = it }
         backup.isCommand51Enabled?.let { isCommand51Enabled = it }

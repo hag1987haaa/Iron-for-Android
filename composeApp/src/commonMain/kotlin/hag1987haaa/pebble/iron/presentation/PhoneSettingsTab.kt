@@ -653,6 +653,7 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
     val voiceMemoClock by viewModel.voiceMemoIncludeClockTime.collectAsState()
     val voiceMemoElapsed by viewModel.voiceMemoIncludeElapsedTime.collectAsState()
     val voiceMemoDistance by viewModel.voiceMemoIncludeDistance.collectAsState()
+    val isVoiceMemoNotifyEnabled by viewModel.isVoiceMemoNotificationEnabled.collectAsState()
     val isAutoEnabled by viewModel.isAutomationEnabled.collectAsState()
     val isCmd50Enabled by viewModel.isCommand50Enabled.collectAsState()
     val isCmd51Enabled by viewModel.isCommand51Enabled.collectAsState()
@@ -799,6 +800,27 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
                                 text = stringResource(Res.string.settings_voice_memo_stamp_gps_note),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 0.5.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Notifications, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(Res.string.settings_voice_memo_notify_title),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = stringResource(Res.string.settings_voice_memo_notify_desc),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                            Switch(
+                                checked = isVoiceMemoNotifyEnabled,
+                                onCheckedChange = { viewModel.updateVoiceMemoNotificationEnabled(it) }
                             )
                         }
                     }

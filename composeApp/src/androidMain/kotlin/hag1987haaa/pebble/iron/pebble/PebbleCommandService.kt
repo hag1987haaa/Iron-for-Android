@@ -225,6 +225,14 @@ class PebbleCommandService : BasePebbleListenerService() {
         data[KEY_VOICE_NOTE]?.let { parsePebbleItemToString(it) }?.let { voiceNote ->
             val saved = engine.appendVoiceNote(voiceNote)
             Log.i("PebbleCommand", "Voice Note received (saved=$saved): $voiceNote")
+            if (saved && KmpDependencies.appSettings.isVoiceMemoNotificationEnabled) {
+                val savedEntry = engine.statistics.value.notes
+                    ?.lineSequence()
+                    ?.map { it.trim() }
+                    ?.lastOrNull { it.isNotEmpty() && it != "--- Post ---" }
+                    ?: voiceNote.trim()
+                hag1987haaa.pebble.iron.util.WorkoutNotificationHelper.notifyVoiceNoteSaved(this, savedEntry)
+            }
             if (saved && engine.statistics.value.status == RunStatus.RESULT) {
                 val savedId = engine.lastSavedRunId
                 val updatedNotes = engine.statistics.value.notes

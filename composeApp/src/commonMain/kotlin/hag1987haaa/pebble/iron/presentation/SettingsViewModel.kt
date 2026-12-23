@@ -42,6 +42,9 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     private val _voiceMemoIncludeDistance = MutableStateFlow(settings.voiceMemoIncludeDistance)
     val voiceMemoIncludeDistance: StateFlow<Boolean> = _voiceMemoIncludeDistance.asStateFlow()
 
+    private val _isVoiceMemoNotificationEnabled = MutableStateFlow(settings.isVoiceMemoNotificationEnabled)
+    val isVoiceMemoNotificationEnabled: StateFlow<Boolean> = _isVoiceMemoNotificationEnabled.asStateFlow()
+
     private val _isAutomationEnabled = MutableStateFlow(settings.isAutomationEnabled)
     val isAutomationEnabled: StateFlow<Boolean> = _isAutomationEnabled.asStateFlow()
 
@@ -259,6 +262,7 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
         _voiceMemoIncludeClockTime.value = settings.voiceMemoIncludeClockTime
         _voiceMemoIncludeElapsedTime.value = settings.voiceMemoIncludeElapsedTime
         _voiceMemoIncludeDistance.value = settings.voiceMemoIncludeDistance
+        _isVoiceMemoNotificationEnabled.value = settings.isVoiceMemoNotificationEnabled
         _isAutomationEnabled.value = settings.isAutomationEnabled
         _isCommand50Enabled.value = settings.isCommand50Enabled
         _isCommand51Enabled.value = settings.isCommand51Enabled
@@ -359,6 +363,12 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     fun updateVoiceMemoIncludeDistance(include: Boolean) {
         settings.voiceMemoIncludeDistance = include
         _voiceMemoIncludeDistance.value = include
+        settings.save()
+    }
+
+    fun updateVoiceMemoNotificationEnabled(enabled: Boolean) {
+        settings.isVoiceMemoNotificationEnabled = enabled
+        _isVoiceMemoNotificationEnabled.value = enabled
         settings.save()
     }
 
