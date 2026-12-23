@@ -7,11 +7,25 @@ import kotlinx.datetime.Instant
 object GpxExporter {
     /**
      * RunActivity のデータを GPX 1.1 形式の文字列に変換します。
-     * - 心拍数、ケイデンス（RPM）、パワー（Watts）を標準の Garmin TrackPointExtension にて出力。
+     * - 心拍数、ケイデンス（RPM）、速度を Garmin TrackPointExtension にて出力。
      * - 一時停止区間で <trkseg> を分割出力。
      */
+    private fun escapeXml(text: String): String = buildString(text.length) {
+        for (ch in text) {
+            when (ch) {
+                '&' -> append("&amp;")
+                '<' -> append("&lt;")
+                '>' -> append("&gt;")
+                '"' -> append("&quot;")
+                '\'' -> append("&apos;")
+                else -> append(ch)
+            }
+        }
+    }
+
     fun export(rawRun: RunActivity): String {
         val run = rawRun.withSanitizedTimestamps()
+        val safeName = escapeXml(run.name ?: "Workout")
         val sb = StringBuilder()
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         sb.append("<gpx version=\"1.1\" creator=\"PebbleTrackerKMP\" \n")
@@ -21,12 +35,12 @@ object GpxExporter {
         sb.append("     xsi:schemaLocation=\"http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.garmin.com/xmlschemas/TrackPointExtension/v1 http://www.garmin.com/xmlschemas/TrackPointExtensionv1.xsd\">\n")
         
         sb.append("  <metadata>\n")
-        sb.append("    <name>${run.name ?: "Workout"}</name>\n")
+        sb.append("    <name>$safeName</name>\n")
         sb.append("    <time>${run.startTime}</time>\n")
         sb.append("  </metadata>\n")
 
         sb.append("  <trk>\n")
-        sb.append("    <name>${run.name ?: "Workout"}</name>\n")
+        sb.append("    <name>$safeName</name>\n")
         sb.append("    <type>${run.type.name}</type>\n")
         sb.append("    <trkseg>\n")
 

@@ -1,9 +1,11 @@
 package hag1987haaa.pebble.iron.util
 
+import hag1987haaa.pebble.iron.domain.model.LocationPoint
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
 import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
 import kotlinx.datetime.Instant
+import kotlin.math.roundToInt
 
 object TcxExporter {
     /**
@@ -13,8 +15,44 @@ object TcxExporter {
      *   Strava, Garmin Connect, TrainingPeaks 等でポーズ時間を正確に除外。
      * - 心拍数、ケイデンス（RPM/SPM）、パワー（Watts）などのセンサーデータをTrackpointに出力。
      */
+    private fun computeStepCadencesSpm(route: List<LocationPoint>, windowSec: Int): List<Double?> {
+        if (windowSec <= 0 || route.size < 2) return List(route.size) { null }
+        val result = MutableList<Double?>(route.size) { null }
+        var segStartIdx = 0
+        for (i in route.indices) {
+            val cur = route[i]
+            if (i > 0 && cur.isSegmentStart) {
+                segStartIdx = i
+            }
+            val curSteps = cur.steps ?: continue
+            if (i == segStartIdx) continue
+            val curSec = cur.timestamp.epochSeconds
+            val targetSec = curSec - windowSec
+            var prevIdx = i - 1
+            while (prevIdx > segStartIdx && route[prevIdx].timestamp.epochSeconds > targetSec) {
+                prevIdx--
+            }
+            val prev = route[prevIdx]
+            val prevSteps = prev.steps ?: continue
+            val dtSec = curSec - prev.timestamp.epochSeconds
+            val stepDiff = curSteps - prevSteps
+            if (dtSec >= 3L && stepDiff >= 0) {
+                result[i] = (stepDiff.toDouble() / dtSec.toDouble() * 60.0).coerceIn(0.0, 250.0)
+            }
+        }
+        return result
+    }
+
     fun export(rawRun: RunActivity): String {
         val run = rawRun.withSanitizedTimestamps()
+        val def = WorkoutTypeRegistry.getDefinition(run.type)
+        val isStepBased = def.stepCadenceWindowSec > 0
+        val derivedStepCadencesSpm = if (isStepBased) {
+            computeStepCadencesSpm(run.route, def.stepCadenceWindowSec)
+        } else {
+            emptyList()
+        }
+
         val sb = StringBuilder()
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         sb.append("<TrainingCenterDatabase \n")
@@ -25,7 +63,7 @@ object TcxExporter {
 
         sb.append("  <Activities>\n")
         
-        val sportType = WorkoutTypeRegistry.getDefinition(run.type).tcxSportType
+        val sportType = def.tcxSportType
         
         sb.append("    <Activity Sport=\"$sportType\">\n")
         sb.append("      <Id>${run.startTime}</Id>\n")
@@ -34,7 +72,7 @@ object TcxExporter {
         sb.append("        <TotalTimeSeconds>${run.durationSeconds}</TotalTimeSeconds>\n")
         sb.append("        <DistanceMeters>${run.distanceMeters}</DistanceMeters>\n")
         
-        val maxSpeed = run.route.maxOfOrNull { it.speed ?: 0.0 } ?: 0.0
+        val maxSpeed = run.route.maxOfOrNull { (it.sensorSpeed ?: it.speed) ?: 0.0 } ?: 0.0
         sb.append("        <MaximumSpeed>$maxSpeed</MaximumSpeed>\n")
         sb.append("        <Calories>${run.calories?.toInt() ?: 0}</Calories>\n")
         
@@ -45,14 +83,15 @@ object TcxExporter {
             sb.append("        <MaximumHeartRateBpm><Value>${it.toInt()}</Value></MaximumHeartRateBpm>\n")
         }
         sb.append("        <Intensity>Active</Intensity>\n")
-        run.avgCadence?.let {
-            sb.append("        <Cadence>${it.toInt()}</Cadence>\n")
+        if (!isStepBased) {
+            run.avgCadence?.let {
+                sb.append("        <Cadence>${it.toInt()}</Cadence>\n")
+            }
         }
         sb.append("        <TriggerMethod>Manual</TriggerMethod>\n")
         
         sb.append("        <Track>\n")
         
-        var prevSteps = 0
         var prevTime: Instant? = null
         val PAUSE_GAP_MS = 10_000L
 
@@ -83,33 +122,36 @@ object TcxExporter {
                 }
             }
 
-            // ケイデンス (センサー値優先、なければ歩数差分計算)
-            val cadenceVal = pt.cadence ?: run {
-                if (WorkoutTypeRegistry.getDefinition(run.type).stepCadenceWindowSec > 0) {
-                    val currentSteps = pt.steps ?: 0
-                    val currentTime = pt.timestamp
-                    prevTime?.let { pTime ->
-                        val timeDiffSec = (currentTime.toEpochMilliseconds() - pTime.toEpochMilliseconds()) / 1000.0
-                        if (timeDiffSec > 0) {
-                            val stepsDiff = (currentSteps - prevSteps).coerceAtLeast(0)
-                            (stepsDiff / (timeDiffSec / 60.0)).toInt().coerceIn(0, 250).takeIf { it > 0 }
-                        } else null
-                    }
-                } else null
+            // ケイデンス:
+            // - バイク等の非歩数系は TCX 標準の <Cadence> (rpm)
+            // - ラン/ウォーク等の歩数系は ActivityExtension v2 の <ns3:RunCadence> (片足 strides/min)
+            var runCadencePerFoot: Int? = null
+            if (isStepBased) {
+                val twoFootSpm = pt.cadence?.toDouble() ?: derivedStepCadencesSpm.getOrNull(index)
+                if (twoFootSpm != null && twoFootSpm > 0.0) {
+                    runCadencePerFoot = (twoFootSpm / 2.0).roundToInt().coerceIn(1, 254)
+                }
+            } else {
+                val bikeCadence = pt.cadence
+                if (bikeCadence != null && bikeCadence > 0) {
+                    sb.append("            <Cadence>$bikeCadence</Cadence>\n")
+                }
             }
-            if (cadenceVal != null && cadenceVal > 0) {
-                sb.append("            <Cadence>$cadenceVal</Cadence>\n")
-            }
-            if (pt.steps != null) prevSteps = pt.steps
 
-            // Extensions: Watts (パワー) & Speed
+            // Extensions: Speed, RunCadence, Watts
+            val effSpeed = pt.sensorSpeed ?: pt.speed
+            val hasSpeed = effSpeed != null
+            val hasRunCadence = runCadencePerFoot != null
             val hasWatts = pt.power != null && pt.power >= 0
-            val hasSpeed = pt.speed != null || pt.sensorSpeed != null
-            if (hasWatts || hasSpeed) {
+            if (hasSpeed || hasRunCadence || hasWatts) {
                 sb.append("            <Extensions>\n")
                 sb.append("              <ns3:TPX>\n")
-                val effSpeed = pt.sensorSpeed ?: pt.speed
-                effSpeed?.let { sb.append("                <ns3:Speed>$it</ns3:Speed>\n") }
+                if (hasSpeed) {
+                    sb.append("                <ns3:Speed>$effSpeed</ns3:Speed>\n")
+                }
+                if (hasRunCadence) {
+                    sb.append("                <ns3:RunCadence>$runCadencePerFoot</ns3:RunCadence>\n")
+                }
                 if (hasWatts) {
                     sb.append("                <ns3:Watts>${pt.power}</ns3:Watts>\n")
                 }

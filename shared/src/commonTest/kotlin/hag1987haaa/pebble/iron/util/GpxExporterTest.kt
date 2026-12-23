@@ -45,4 +45,18 @@ class GpxExporterTest {
         assertTrue(gpx.contains("<trkpt lat=\"35.6812\" lon=\"139.7671\">"))
         assertTrue(gpx.contains("<gpxtpx:hr>150</gpxtpx:hr>"))
     }
+
+    @Test
+    fun escapesXmlSpecialCharactersInWorkoutName() {
+        val run = RunActivity(
+            name = "Run & Walk <5km> \"Morning\"",
+            type = ActivityType.RUNNING,
+            startTime = Instant.parse("2026-04-10T08:00:00Z"),
+            endTime = Instant.parse("2026-04-10T08:10:00Z"),
+            durationSeconds = 600,
+        )
+
+        val gpx = GpxExporter.export(run)
+        assertTrue(gpx.contains("<name>Run &amp; Walk &lt;5km&gt; &quot;Morning&quot;</name>"))
+    }
 }

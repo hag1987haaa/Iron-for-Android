@@ -107,4 +107,138 @@ class FitExporterTest {
         assertEquals(69, boulderingDef.fitSubSport)
         assertEquals(false, boulderingDef.usesGps)
     }
+
+    private data class ParsedMessage(
+        val globalNum: Int,
+        val fields: Map<Int, Long>,
+    )
+
+    private fun parseFitMessages(fit: ByteArray): List<ParsedMessage> {
+        val dataSize = readUInt32LE(fit, 4).toInt()
+        val endOffset = 14 + dataSize
+        val defs = mutableMapOf<Int, Pair<Int, List<Triple<Int, Int, Int>>>>()
+        val messages = mutableListOf<ParsedMessage>()
+        var pos = 14
+        while (pos < endOffset) {
+            val header = fit[pos++].toInt() and 0xFF
+            val isDef = (header and 0x40) != 0
+            val localNum = header and 0x0F
+            if (isDef) {
+                pos++ // reserved
+                pos++ // architecture (0 = LE)
+                val globalNum = readUInt16LE(fit, pos)
+                pos += 2
+                val numFields = fit[pos++].toInt() and 0xFF
+                val fieldDefs = mutableListOf<Triple<Int, Int, Int>>()
+                repeat(numFields) {
+                    val fNum = fit[pos++].toInt() and 0xFF
+                    val fSize = fit[pos++].toInt() and 0xFF
+                    val fType = fit[pos++].toInt() and 0xFF
+                    fieldDefs.add(Triple(fNum, fSize, fType))
+                }
+                defs[localNum] = globalNum to fieldDefs
+            } else {
+                val (globalNum, fieldDefs) = defs.getValue(localNum)
+                val values = mutableMapOf<Int, Long>()
+                for ((fNum, fSize, _) in fieldDefs) {
+                    val v = when (fSize) {
+                        1 -> (fit[pos].toInt() and 0xFF).toLong()
+                        2 -> readUInt16LE(fit, pos).toLong()
+                        4 -> readUInt32LE(fit, pos)
+                        else -> 0L
+                    }
+                    values[fNum] = v
+                    pos += fSize
+                }
+                messages.add(ParsedMessage(globalNum, values))
+            }
+        }
+        return messages
+    }
+
+    @Test
+    fun encodesRunningStepCadenceAsPerFootAndEmitsPauseTimerEvents() {
+        val base = Instant.parse("2026-04-10T07:00:00Z")
+        // 3 steps/sec = 180 spm two-foot -> 90 strides/min per-foot
+        // Segment 1: 0s..10s (30 steps), pause 60s, Segment 2: 70s..80s (+30 steps)
+        val route = listOf(
+            LocationPoint(35.6800, 139.7600, steps = 0, heartRate = 140, timestamp = Instant.fromEpochSeconds(base.epochSeconds + 0)),
+            LocationPoint(35.6802, 139.7600, steps = 15, heartRate = 145, timestamp = Instant.fromEpochSeconds(base.epochSeconds + 5)),
+            LocationPoint(35.6804, 139.7600, steps = 30, heartRate = 150, timestamp = Instant.fromEpochSeconds(base.epochSeconds + 10)),
+            LocationPoint(35.6804, 139.7600, steps = 30, heartRate = 120, timestamp = Instant.fromEpochSeconds(base.epochSeconds + 70), isSegmentStart = true),
+            LocationPoint(35.6806, 139.7600, steps = 45, heartRate = 148, timestamp = Instant.fromEpochSeconds(base.epochSeconds + 75)),
+            LocationPoint(35.6808, 139.7600, steps = 60, heartRate = 152, timestamp = Instant.fromEpochSeconds(base.epochSeconds + 80)),
+        )
+        val run = RunActivity(
+            name = "Morning Run",
+            type = ActivityType.RUNNING,
+            startTime = base,
+            endTime = Instant.fromEpochSeconds(base.epochSeconds + 80),
+            distanceMeters = 100.0,
+            durationSeconds = 20L,
+            avgHeartRate = 145.0,
+            maxHeartRate = 152.0,
+            route = route,
+        )
+
+        val fit = FitExporter.export(run)
+        val dataSize = readUInt32LE(fit, 4).toInt()
+        assertEquals(FitExporter.computeCrc16(fit, 14, 14 + dataSize), readUInt16LE(fit, fit.size - 2))
+
+        val msgs = parseFitMessages(fit)
+        val events = msgs.filter { it.globalNum == 21 }
+        // start(0s), pause stop_all(10s), resume start(70s), final stop_all(80s)
+        assertEquals(4, events.size)
+        assertEquals(0L, events[0].fields[1]) // start
+        assertEquals(4L, events[1].fields[1]) // stop_all at pause
+        assertEquals(FitExporter.toFitTimestamp(Instant.fromEpochSeconds(base.epochSeconds + 10)), events[1].fields[253])
+        assertEquals(0L, events[2].fields[1]) // start at resume
+        assertEquals(FitExporter.toFitTimestamp(Instant.fromEpochSeconds(base.epochSeconds + 70)), events[2].fields[253])
+        assertEquals(4L, events[3].fields[1]) // final stop_all
+
+        val records = msgs.filter { it.globalNum == 20 }
+        assertEquals(6, records.size)
+        // Index 2 (10s) and index 5 (80s) should have per-foot cadence = 90, fractional = 0
+        assertEquals(90L, records[2].fields[4])
+        assertEquals(0L, records[2].fields[53])
+        assertEquals(90L, records[5].fields[4])
+        assertEquals(0L, records[5].fields[53])
+        // Segment start (index 3) must not cross pause boundary
+        assertEquals(0xFFL, records[3].fields[4])
+
+        val session = msgs.first { it.globalNum == 18 }
+        assertEquals(90L, session.fields[18]) // avg_cadence per-foot
+        assertEquals(90L, session.fields[19]) // max_cadence per-foot
+        assertEquals(5000L, session.fields[14]) // avg_speed = 100m / 20s = 5.0 m/s -> 5000
+    }
+
+    @Test
+    fun keepsCyclingCadenceUnchangedInRpm() {
+        val base = Instant.parse("2026-04-10T09:00:00Z")
+        val run = RunActivity(
+            name = "Road Ride",
+            type = ActivityType.CYCLING,
+            startTime = base,
+            endTime = Instant.fromEpochSeconds(base.epochSeconds + 10),
+            distanceMeters = 100.0,
+            durationSeconds = 10L,
+            avgCadence = 92.0,
+            maxCadence = 96.0,
+            route = listOf(
+                LocationPoint(35.6800, 139.7600, cadence = 90, timestamp = base),
+                LocationPoint(35.6810, 139.7600, cadence = 96, timestamp = Instant.fromEpochSeconds(base.epochSeconds + 10)),
+            ),
+        )
+
+        val fit = FitExporter.export(run)
+        val msgs = parseFitMessages(fit)
+        val records = msgs.filter { it.globalNum == 20 }
+        assertEquals(90L, records[0].fields[4])
+        assertEquals(0L, records[0].fields[53])
+        assertEquals(96L, records[1].fields[4])
+
+        val session = msgs.first { it.globalNum == 18 }
+        assertEquals(92L, session.fields[18])
+        assertEquals(96L, session.fields[19])
+    }
 }
