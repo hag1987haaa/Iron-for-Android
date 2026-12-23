@@ -5,6 +5,10 @@
 - **Google Play:** [Iron - Companion for Pebble](https://play.google.com/store/apps/details?id=hag1987haaa.pebble.iron)
 - **Pebble Appstore:** [Iron Watchapp Changelog](https://apps.repebble.com/iron_6c34b655b63f4f8a918844a8/changelog)
 
+### 💬 Feedback & Feature Requests / フィードバック・機能要望
+- **GitHub Discussions:** [Join the community / 議論・進捗を見る](https://github.com/hag1987haaa/Iron-for-Android/discussions)
+- **Anonymous Feedback Form (No account required / アカウント不要・匿名OK):** [Send feedback / フォームから送る](https://docs.google.com/forms/d/e/1FAIpQLScM3uZS1s8kiSlBMc_2fNOgHErHoGFCMxR77tCQ0-ZFDrBSoA/viewform) *(automatically posted to GitHub Discussions / GitHub Discussions に自動投稿されます)*
+
 ---
 
 <a id="english"></a>

@@ -554,4 +554,6 @@
     <string name="cockpit_metric_avg_speed">Average Speed</string>
     <string name="cockpit_metric_avg_power">Average Power</string>
     <string name="cockpit_metric_avg_cadence">Average Cadence</string>
+    <string name="settings_label_release_notes_feedback">Release Notes &amp; Feedback</string>
+    <string name="settings_desc_release_notes_feedback">View changelog, feature requests, and bug reports</string>
 </resources>

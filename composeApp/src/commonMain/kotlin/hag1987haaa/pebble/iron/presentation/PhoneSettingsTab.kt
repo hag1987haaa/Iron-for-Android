@@ -12,6 +12,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
@@ -543,8 +545,46 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
             }
         }
 
-        // Open Source Licenses & Map Attribution Navigation
+        // Release Notes & Feedback (external browser)
+        val uriHandler = LocalUriHandler.current
         Spacer(Modifier.height(24.dp))
+        Surface(
+            tonalElevation = 1.dp,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                runCatching { uriHandler.openUri(ExternalLinks.RELEASE_NOTES_AND_FEEDBACK_URL) }
+            }
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.NewReleases, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(Res.string.settings_label_release_notes_feedback),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        stringResource(Res.string.settings_desc_release_notes_feedback),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+
+        // Open Source Licenses & Map Attribution Navigation
+        Spacer(Modifier.height(12.dp))
         Surface(
             tonalElevation = 1.dp,
             shape = MaterialTheme.shapes.medium,

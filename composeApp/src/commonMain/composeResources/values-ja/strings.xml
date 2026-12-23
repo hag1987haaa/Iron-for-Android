@@ -554,4 +554,6 @@
     <string name="cockpit_metric_avg_speed">平均速度</string>
     <string name="cockpit_metric_avg_power">平均パワー</string>
     <string name="cockpit_metric_avg_cadence">平均ケイデンス</string>
+    <string name="settings_label_release_notes_feedback">バージョンアップ履歴・フィードバック</string>
+    <string name="settings_desc_release_notes_feedback">更新履歴の確認、機能要望・不具合報告はこちら</string>
 </resources>
