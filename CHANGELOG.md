@@ -14,6 +14,16 @@
 <a id="english"></a>
 ## 🇺🇸 English Release Notes
 
+### 2026-12-22 — ⌚ Watch v1.10.0
+- **Customizable 4-Slot Cockpit Display (requires Android v2.10.0+):** Replaced the fixed 4 items on Pause, Result, and Detail screens with 4 customizable slots supporting 14 vector icons (Distance, Steps, Current/Avg/Max HR, Clock, Calories, Elevation Gain, Current Altitude, Avg Pace, Avg Speed, Avg Power, Avg Cadence, and None/Hidden). Slot configuration is persisted on the watch while keeping full backwards compatibility with older companion versions.
+- **Safe Offline `--` Fallback:** During Bluetooth disconnects while tracking or paused, phone-dependent metrics cleanly switch to `--` instead of showing stale values, while local clock, HR (on HR-equipped models), and offline workout steps remain active.
+- **Overflow & Multi-Platform Layout Polish:** Added 3-stage automatic font shrinking and balanced column spacing (especially on 144px models and Chalk) to prevent clipping on 5+ digit values.
+
+### 2026-12-22 — 🤖 Android v2.10.0
+- **Interactive Pebble Watch Cockpit Settings (for Watch v1.10.0+):** Added a visual Pebble Watch preview under `Watch Settings → Common → Cockpit 4-Slot Display` where you can tap any of the 4 middle slots directly to pick from 14 summary metrics (shared across all workouts).
+- **Release Notes & Feedback Link:** Added an external browser link to Release Notes & Feedback (GitHub Discussions + anonymous feedback form) at the bottom of Phone Settings.
+- **Instant Backup Restore UI Refresh:** Restoring a backup now refreshes all Settings screens immediately without restarting the app, and includes the 4-slot cockpit configuration in backups.
+
 ### 2026-12-13 — ⌚ Watch v1.9.0
 - **Pebble Voice Memos:** Long-press and speak into your Pebble's built-in mic to dictate notes during/after workouts; pinned on the map (tap to open in Maps/OSM).
 - **Arc-Dial Activity Picker:** Redesigned the watch activity picker UI into an arc dial (except Aplite).
@@ -256,6 +266,16 @@
 
 <a id="japanese"></a>
 ## 🇯🇵 日本語 バージョンアップ履歴
+
+### 2026-12-22 — ⌚ Watch v1.10.0
+- **コックピット4項目表示のカスタマイズに対応（Android v2.10.0+ 連携）：** 一時停止中・終了画面・計測中 DETAIL で中段に表示される4項目を、全14種のベクターアイコン（距離・歩数・現在/平均/最大心拍・時刻・消費カロリー・獲得標高・現在標高・平均ペース・平均速度・平均パワー・平均ケイデンス・非表示）から自由に切り替え可能になりました。構成はウォッチ本体に永続化され、旧バージョンのコンパニオンアプリとも後方互換を維持します。
+- **Bluetooth 切断時の安全な `--` 表示：** 計測中・一時停止中に Bluetooth が切断された際、スマホ依存の項目は古い値を残さず `--` 表示へ切り替えます（時刻・心拍※搭載機種・オフライン歩数はローカル表示を継続）。
+- **大桁数・全機種レイアウト最適化：** 5桁以上の数値でも表示が溢れない3段階フォント自動縮小と、144px 機種・Chalk 等の左右余白バランスを調整しました。
+
+### 2026-12-22 — 🤖 Android v2.10.0
+- **Pebble コックピット4項目カスタマイズ UI（Watch v1.10.0+ 連携）：** `ウォッチ設定 → 共通設定 → コックピット4項目表示` に Pebble Watch のビジュアルプレビューを追加。中段の4枠を直接タップして14種類のサマリー項目から自由に設定できます（全種目共通）。
+- **バージョンアップ履歴・フィードバック導線の追加：** スマホ設定タブの下部に、標準ブラウザで開く「バージョンアップ履歴・フィードバック」（GitHub Discussions ＆ 匿名フォーム）へのリンクを追加しました。
+- **バックアップ復元時の即時UI反映：** バックアップをインポートした直後に、アプリを再起動することなく設定画面へ即座に反映されるよう改善しました（コックピット4項目設定もバックアップ対象に追加）。
 
 ### 2026-12-13 — ⌚ Watch v1.9.0
 - **Pebble 音声メモ：** ボタン長押し後、Pebble 内蔵マイクに向かって話しかけるとワークアウト中・終了後にメモを記録。詳細マップにピン表示され、タップで地図アプリ（または OpenStreetMap）を開けます。
