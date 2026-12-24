@@ -14,6 +14,17 @@
 <a id="english"></a>
 ## 🇺🇸 English Release Notes
 
+### 2026-12-23 — ⌚ Watch v1.11.0
+- **Reliable Course List Persistence (Up to 20 Courses):** Split saved GPX course data across two persistent storage keys (`PK_COURSES_DATA` / `PK_COURSES_DATA_2`, 10 courses per key) to stay safely within Pebble's 256-byte per-key limit and preserve all courses across app restarts.
+
+### 2026-12-23 — 🤖 Android v2.11.0
+- **Voice Memo Confirmation Notification (`Iron Note`):** Posts a concise Android notification (`Iron Note`) containing the transcribed voice memo text on a dedicated notification channel so you can immediately verify dictation results on your Pebble or phone. Includes an ON/OFF toggle under Voice Memo settings (also saved in backups).
+- **Cleaner Tracking Screen Indicators:** Hid the step badge on non-step workouts (e.g., cycling, strength training) and the GPS badge on indoor workouts, and removed duplicate metric numbers on the main tracking screen (keeping numeric badges in full-screen map mode).
+- **Standards-Compliant FIT / TCX / GPX Exports:**
+  - **FIT:** Derived running/walking cadence from step counts when no BLE cadence sensor is attached, encoded per-foot cadence + `fractional_cadence` per the Garmin FIT spec, emitted timer stop/start events across manual and auto-pause segments, and added `avg_speed` to lap/session summaries.
+  - **TCX:** Aligned running/walking cadence with Garmin ActivityExtension v2 (`<ns3:RunCadence>` per-foot with pause-aware windowing) and used `sensorSpeed` fallback for `MaximumSpeed`.
+  - **GPX:** Properly XML-escaped special characters in workout names.
+
 ### 2026-12-22 — ⌚ Watch v1.10.0
 - **Customizable 4-Slot Cockpit Display (requires Android v2.10.0+):** Replaced the fixed 4 items on Pause, Result, and Detail screens with 4 customizable slots supporting 14 vector icons (Distance, Steps, Current/Avg/Max HR, Clock, Calories, Elevation Gain, Current Altitude, Avg Pace, Avg Speed, Avg Power, Avg Cadence, and None/Hidden). Slot configuration is persisted on the watch while keeping full backwards compatibility with older companion versions.
 - **Safe Offline `--` Fallback:** During Bluetooth disconnects while tracking or paused, phone-dependent metrics cleanly switch to `--` instead of showing stale values, while local clock, HR (on HR-equipped models), and offline workout steps remain active.
@@ -266,6 +277,17 @@
 
 <a id="japanese"></a>
 ## 🇯🇵 日本語 バージョンアップ履歴
+
+### 2026-12-23 — ⌚ Watch v1.11.0
+- **コース一覧の保存安定化（最大20件対応）：** GPX コース一覧の永続データを Pebble の1キーあたり 256 バイト上限に収まるよう2キー分割（10件ずつ）へ変更し、アプリ再起動後も全コースの登録・ON/OFF 状態が確実に保持されるようにしました。
+
+### 2026-12-23 — 🤖 Android v2.11.0
+- **音声メモの保存確認通知（`Iron Note`）：** 音声メモ保存時に、専用通知チャンネルで認識テキストを簡潔な通知（タイトル `Iron Note`）として表示する機能を追加しました。Pebble の通知転送で走りながら認識結果を確認でき、音声メモ設定から ON/OFF 切替（バックアップ対応）も可能です。
+- **トラッキング画面の左インジケーター整理：** サイクリングや筋トレなどの非歩数系ワークアウトでは歩数バッジを、インドア種別では GPS バッジを非表示にし、通常画面での数値重複を整理しました（全画面マップ時は従来どおり数値を表示します）。
+- **FIT / TCX / GPX エクスポートの規格準拠アップデート：**
+  - **FIT：** ラン／ウォーク系で BLE センサーがない場合も歩数からケイデンスを算出し、Garmin FIT 規格（片足＋`fractional_cadence`）で出力。手動・オートポーズ区間の `timer stop/start` イベントおよび `avg_speed` も追加しました。
+  - **TCX：** ラン／ウォーク系のケイデンスを公式 `<ns3:RunCadence>`（片足・ポーズ境界考慮）へ修正し、`MaximumSpeed` もセンサー速度に対応しました。
+  - **GPX：** ワークアウト名に含まれる特殊文字（`&` など）を XML エスケープするよう修正しました。
 
 ### 2026-12-22 — ⌚ Watch v1.10.0
 - **コックピット4項目表示のカスタマイズに対応（Android v2.10.0+ 連携）：** 一時停止中・終了画面・計測中 DETAIL で中段に表示される4項目を、全14種のベクターアイコン（距離・歩数・現在/平均/最大心拍・時刻・消費カロリー・獲得標高・現在標高・平均ペース・平均速度・平均パワー・平均ケイデンス・非表示）から自由に切り替え可能になりました。構成はウォッチ本体に永続化され、旧バージョンのコンパニオンアプリとも後方互換を維持します。
