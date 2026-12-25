@@ -376,9 +376,10 @@ object FitExporter {
             data.writeUInt16LE(powEncoded)
         }
 
-        // 4. event — timer stop_all
+        // 4. event — timer stop_all (use last recorded point timestamp so paused wait before Finish doesn't inflate active time)
+        val finalTimerStopTs = prevFitTs?.coerceIn(startTs, endTs) ?: endTs
         data.writeDataHeader(LOCAL_EVENT)
-        data.writeUInt32LE(endTs)
+        data.writeUInt32LE(finalTimerStopTs)
         data.writeByte(0)
         data.writeByte(4)
         data.writeByte(0)

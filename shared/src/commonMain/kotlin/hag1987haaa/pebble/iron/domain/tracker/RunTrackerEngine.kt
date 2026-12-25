@@ -165,6 +165,28 @@ class RunTrackerEngine(
     private val autoPauseEvaluator = AutoPauseEvaluator()
     private var autoPauseSensorMonitorJob: Job? = null
 
+    // 実時計ベースのアクティブ計測時間管理（delay(1000) の累積ドリフトを防止）
+    private var accumulatedActiveMs: Long = 0L
+    private var activeSegmentStartMs: Long? = null
+    private var lastGraphSentBucket: Long = 0L
+
+    private fun currentActiveSeconds(nowMs: Long = Clock.System.now().toEpochMilliseconds()): Long {
+        val runningMs = activeSegmentStartMs?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L
+        return (accumulatedActiveMs + runningMs) / 1000L
+    }
+
+    private fun startActiveClock(nowMs: Long = Clock.System.now().toEpochMilliseconds()) {
+        activeSegmentStartMs = nowMs
+    }
+
+    private fun freezeActiveClock(nowMs: Long = Clock.System.now().toEpochMilliseconds()): Long {
+        activeSegmentStartMs?.let { segStart ->
+            accumulatedActiveMs += (nowMs - segStart).coerceAtLeast(0L)
+            activeSegmentStartMs = null
+        }
+        return accumulatedActiveMs / 1000L
+    }
+
     init {
         // 心拍センサー連携
         scope.launch {
@@ -600,6 +622,9 @@ class RunTrackerEngine(
 
         isStartPending = false
         isResumePending = false
+        accumulatedActiveMs = 0L
+        activeSegmentStartMs = null
+        lastGraphSentBucket = 0L
         lastIncomingSteps = -1; totalAccumulatedSteps = 0; lastAppliedPebbleStepTs = -1L; workoutEndTime = null
         lastHrTimestamp = 0L; lastBpmValue = null
         lastBleValueChangeTimestamp = 0L; lastBleBpm = null; lastPebbleHrTimestamp = 0L
@@ -621,6 +646,9 @@ class RunTrackerEngine(
         workoutEndTime = null
 
         val now = Clock.System.now()
+        accumulatedActiveMs = 0L
+        lastGraphSentBucket = 0L
+        startActiveClock(now.toEpochMilliseconds())
         autoPauseEvaluator.onSessionStarted(now.toEpochMilliseconds())
         _statistics.update { it.copy(startTime = now, status = RunStatus.ACTIVE, isAutoPaused = false) }
         RunState.updateStats(_statistics.value)
@@ -661,11 +689,16 @@ class RunTrackerEngine(
         val targetStatus = if (isPaused) RunStatus.PAUSED else RunStatus.ACTIVE
         val usesGps = WorkoutTypeRegistry.getDefinition(activityType).usesGps
 
+        val initialActiveSeconds = activeDurationSeconds.coerceAtLeast(0L)
+        accumulatedActiveMs = initialActiveSeconds * 1000L
+        lastGraphSentBucket = initialActiveSeconds / 10L
+        activeSegmentStartMs = if (isPaused) null else Clock.System.now().toEpochMilliseconds()
+
         _statistics.update {
             RunStatistics(
                 activityType = activityType,
                 startTime = startInstant,
-                totalSeconds = activeDurationSeconds.coerceAtLeast(0L),
+                totalSeconds = initialActiveSeconds,
                 steps = initialSteps.coerceAtLeast(0),
                 status = targetStatus,
             )
@@ -692,10 +725,11 @@ class RunTrackerEngine(
     fun pause() {
         timerJob?.cancel(); timerJob = null
         autoPauseSensorMonitorJob?.cancel(); autoPauseSensorMonitorJob = null
+        val frozenSeconds = freezeActiveClock()
         val anchor = _statistics.value.currentLocation ?: _statistics.value.route.lastOrNull()
         autoPauseEvaluator.onManualPause(anchor)
 
-        _statistics.update { it.copy(status = RunStatus.PAUSED, isAutoPaused = false) }
+        _statistics.update { it.copy(status = RunStatus.PAUSED, isAutoPaused = false, totalSeconds = maxOf(it.totalSeconds, frozenSeconds)) }
         val updated = _statistics.value
         RunState.updateStats(updated)
         RunState.setStatus(RunStatus.PAUSED)
@@ -710,7 +744,9 @@ class RunTrackerEngine(
 
     fun resume() {
         autoPauseSensorMonitorJob?.cancel(); autoPauseSensorMonitorJob = null
-        autoPauseEvaluator.onManualResume(Clock.System.now().toEpochMilliseconds())
+        val nowMs = Clock.System.now().toEpochMilliseconds()
+        autoPauseEvaluator.onManualResume(nowMs)
+        startActiveClock(nowMs)
         isResumePending = true
         rawLocationWindow.clear()
         lastAcceptedRawLocation = null
@@ -728,8 +764,9 @@ class RunTrackerEngine(
 
     private fun triggerAutoPause() {
         timerJob?.cancel(); timerJob = null
+        val frozenSeconds = freezeActiveClock()
 
-        _statistics.update { it.copy(status = RunStatus.PAUSED, isAutoPaused = true) }
+        _statistics.update { it.copy(status = RunStatus.PAUSED, isAutoPaused = true, totalSeconds = maxOf(it.totalSeconds, frozenSeconds)) }
         val updated = _statistics.value
         RunState.updateStats(updated)
         RunState.setStatus(RunStatus.PAUSED)
@@ -874,8 +911,11 @@ class RunTrackerEngine(
             )
         }
 
+        accumulatedActiveMs += action.retroactiveSeconds.coerceAtLeast(0L) * 1000L
+        startActiveClock(Clock.System.now().toEpochMilliseconds())
+
         _statistics.update { statsNow ->
-            val nextSeconds = statsNow.totalSeconds + action.retroactiveSeconds
+            val nextSeconds = maxOf(statsNow.totalSeconds + action.retroactiveSeconds, currentActiveSeconds())
             val nextDistance = statsNow.totalDistanceMeters + addedDistance
             val nextElevation = statsNow.totalElevationGain + addedElevation
             val profile = appSettings?.calorieProfile() ?: CalorieProfile(weightKg = 70.0f)
@@ -916,10 +956,11 @@ class RunTrackerEngine(
         autoPauseEvaluator.reset()
 
         val now = Clock.System.now(); val localTime = now.toLocalDateTime(TimeZone.currentSystemDefault())
+        val frozenSeconds = freezeActiveClock(now.toEpochMilliseconds())
         workoutEndTime = now
         val defaultName = "${localTime.year}${localTime.monthNumber.toString().padStart(2, '0')}${localTime.dayOfMonth.toString().padStart(2, '0')}-${localTime.hour.toString().padStart(2, '0')}${localTime.minute.toString().padStart(2, '0')}"
 
-        _statistics.update { it.copy(status = RunStatus.FINISHED, name = defaultName) }
+        _statistics.update { it.copy(status = RunStatus.FINISHED, name = defaultName, totalSeconds = maxOf(it.totalSeconds, frozenSeconds)) }
         RunState.updateStats(_statistics.value)
         RunState.setStatus(RunStatus.FINISHED)
 
@@ -1273,11 +1314,13 @@ class RunTrackerEngine(
                 _statistics.update { stats ->
                     if (stats.status != RunStatus.ACTIVE) return@update stats
 
-                    val nextSeconds = stats.totalSeconds + 1
+                    val nowMs = Clock.System.now().toEpochMilliseconds()
+                    val nextSeconds = maxOf(stats.totalSeconds, currentActiveSeconds(nowMs))
+                    val deltaSec = (nextSeconds - stats.totalSeconds).coerceIn(0L, 10L)
                     val usesGps = WorkoutTypeRegistry.getDefinition(stats.activityType).usesGps
                     val indoorSensorSpeedMps = if (!usesGps) stats.currentSensorSpeedKmh?.let { it / 3.6 } else null
-                    val nextDistanceMeters = if (!usesGps && indoorSensorSpeedMps != null && indoorSensorSpeedMps > 0.0) {
-                        stats.totalDistanceMeters + indoorSensorSpeedMps
+                    val nextDistanceMeters = if (!usesGps && indoorSensorSpeedMps != null && indoorSensorSpeedMps > 0.0 && deltaSec > 0L) {
+                        stats.totalDistanceMeters + indoorSensorSpeedMps * deltaSec
                     } else {
                         stats.totalDistanceMeters
                     }
@@ -1358,7 +1401,9 @@ class RunTrackerEngine(
                     }
                 }
 
-                if (s.totalSeconds % 10 == 0L) {
+                val graphBucket = s.totalSeconds / 10L
+                if (graphBucket > lastGraphSentBucket) {
+                    lastGraphSentBucket = graphBucket
                     pebbleMessenger?.sendGraphData(s)
                 }
 
