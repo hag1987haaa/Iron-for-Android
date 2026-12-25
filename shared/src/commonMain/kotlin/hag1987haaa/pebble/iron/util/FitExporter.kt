@@ -60,7 +60,7 @@ object FitExporter {
 
     private val CRC_TABLE = intArrayOf(
         0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401,
-        0xA001, 0x6C00, 0x7800, 0xB400, 0x5000, 0x9C01, 0x8801, 0x4400,
+        0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400,
     )
 
     private data class FieldDef(
@@ -520,7 +520,8 @@ object FitExporter {
         out.writeUInt16LE(headerCrc)
 
         out.writeBytes(payload)
-        val fileCrc = computeCrc16(payload, 0, payload.size)
+        val fileBytesWithoutCrc = out.toByteArray()
+        val fileCrc = computeCrc16(fileBytesWithoutCrc, 0, fileBytesWithoutCrc.size)
         out.writeUInt16LE(fileCrc)
 
         return out.toByteArray()

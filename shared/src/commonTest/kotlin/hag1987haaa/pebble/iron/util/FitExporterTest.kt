@@ -241,4 +241,51 @@ class FitExporterTest {
         assertEquals(92L, session.fields[18])
         assertEquals(96L, session.fields[19])
     }
+
+    /**
+     * Independent bit-by-bit CRC-16/IBM (ARC, poly 0xA001, init 0x0000) reference implementation
+     * to verify FitExporter.computeCrc16 against the official Garmin FIT specification.
+     */
+    private fun referenceBitwiseFitCrc16(bytes: ByteArray, start: Int = 0, endExclusive: Int = bytes.size): Int {
+        var crc = 0
+        for (i in start until endExclusive) {
+            crc = crc xor (bytes[i].toInt() and 0xFF)
+            repeat(8) {
+                crc = if ((crc and 1) != 0) {
+                    (crc ushr 1) xor 0xA001
+                } else {
+                    crc ushr 1
+                }
+            }
+        }
+        return crc and 0xFFFF
+    }
+
+    @Test
+    fun crc16MatchesStandardBitwiseIbmAcrossAllByteValuesAndFullFile() {
+        val allBytes = ByteArray(256) { it.toByte() }
+        assertEquals(referenceBitwiseFitCrc16(allBytes), FitExporter.computeCrc16(allBytes))
+
+        val base = Instant.parse("2026-04-10T09:00:00Z")
+        val run = RunActivity(
+            name = "CRC Verification Run",
+            type = ActivityType.RUNNING,
+            startTime = base,
+            endTime = Instant.fromEpochSeconds(base.epochSeconds + 30),
+            distanceMeters = 150.0,
+            durationSeconds = 30L,
+            route = listOf(
+                LocationPoint(35.6800, 139.7600, heartRate = 155, steps = 0, timestamp = base),
+                LocationPoint(35.6813, 139.7600, heartRate = 160, steps = 90, timestamp = Instant.fromEpochSeconds(base.epochSeconds + 30)),
+            ),
+        )
+        val fit = FitExporter.export(run)
+        // Header CRC over bytes 0..11 must match reference CRC-16/IBM
+        assertEquals(referenceBitwiseFitCrc16(fit, 0, 12), readUInt16LE(fit, 12))
+        // Header + Header CRC (bytes 0..13) must reduce to 0x0000
+        assertEquals(0, referenceBitwiseFitCrc16(fit, 0, 14))
+        // File CRC over bytes 0..(size-3) must match trailing 2 bytes, and full file must reduce to 0x0000
+        assertEquals(referenceBitwiseFitCrc16(fit, 0, fit.size - 2), readUInt16LE(fit, fit.size - 2))
+        assertEquals(0, referenceBitwiseFitCrc16(fit, 0, fit.size))
+    }
 }
