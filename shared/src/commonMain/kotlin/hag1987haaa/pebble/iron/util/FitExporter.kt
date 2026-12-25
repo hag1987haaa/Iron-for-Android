@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * Pure-Kotlin Garmin FIT 2.0 Activity binary encoder (Beta).
+ * Pure-Kotlin Garmin FIT 2.0 Activity binary encoder.
  *
  * Encodes:
  * - 14-byte FIT header with header CRC-16
