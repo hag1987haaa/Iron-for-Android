@@ -15,8 +15,8 @@
 ## 🇺🇸 English Release Notes
 
 ### 2026-12-25 — 🤖 Android v2.11.1
-- **FIT Export Graduated from Beta:** Fixed a 1-bit CRC-16 table bug (`0xB401`) and computed full-file CRC per the Garmin FIT specification so exported `.fit` files import cleanly into Strava, Intervals.icu, and other platforms. Removed the `(Beta)` label and unified FIT/TCX/GPX share and auto-export labels.
-- **Wall-Clock Workout Timer Accuracy:** Switched active workout duration tracking from per-second `delay(1000)` increments to wall-clock accumulation, eliminating ~1.5% cumulative timer drift on long workouts and aligning Iron's duration and average pace with exported FIT / TCX / GPX timestamps.
+- **FIT Export Officially Supported:** FIT export has graduated from Beta with improved compatibility across third-party fitness platforms and analysis tools. Removed the `(Beta)` label and unified FIT, TCX, and GPX share and auto-export labels.
+- **Improved Workout Timer Accuracy:** Switched active workout duration tracking to wall-clock time to prevent gradual timer drift on long workouts and keep Iron's duration and average pace aligned with exported FIT, TCX, and GPX files.
 
 ### 2026-12-23 — ⌚ Watch v1.11.0
 - **Reliable Course List Persistence (Up to 20 Courses):** Split saved GPX course data across two persistent storage keys (`PK_COURSES_DATA` / `PK_COURSES_DATA_2`, 10 courses per key) to stay safely within Pebble's 256-byte per-key limit and preserve all courses across app restarts.
@@ -283,8 +283,8 @@
 ## 🇯🇵 日本語 バージョンアップ履歴
 
 ### 2026-12-25 — 🤖 Android v2.11.1
-- **FIT エクスポートを正式版へ昇格（Beta 表記を解除）：** Garmin FIT 規格の CRC-16 テーブルの 1 ビット誤り（`0xB401`）とファイル全体 CRC 計算を修正し、Strava や Intervals.icu などの外部サービスへ正常にインポートできるようになりました。あわせて `(Beta)` 表記を外し、FIT / TCX / GPX の共有・自動出力ラベルを統一しました。
-- **ワークアウトタイマーの実時計ベース化：** 計測時間のカウントを `delay(1000)` の加算方式から実時計ベースの累積計算へ変更し、長時間ワークアウト時の約 1.5% のタイマー遅れを解消しました。Iron アプリ上の時間・平均ペースと FIT / TCX / GPX 出力のタイムスタンプが一致します。
+- **FIT エクスポートの正式対応：** FIT 形式のエクスポートをベータ版から正式版へ昇格し、外部のフィットネスサービスや分析ツールとの互換性を改善しました。あわせて `(Beta)` 表記を外し、FIT・TCX・GPX の共有および自動出力ラベルを統一しました。
+- **ワークアウト時間の計測精度改善：** 長時間計測時のタイマーのわずかな遅れを解消し、アプリ上の時間・平均ペースと FIT・TCX・GPX エクスポートファイルが一致するようにしました。
 
 ### 2026-12-23 — ⌚ Watch v1.11.0
 - **コース一覧の保存安定化（最大20件対応）：** GPX コース一覧の永続データを Pebble の1キーあたり 256 バイト上限に収まるよう2キー分割（10件ずつ）へ変更し、アプリ再起動後も全コースの登録・ON/OFF 状態が確実に保持されるようにしました。
