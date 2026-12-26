@@ -346,6 +346,68 @@ class MainActivity : ComponentActivity() {
             override fun discardTracking() = sendCommand("STOP")
             override fun resetTracking() = sendCommand("RESET")
 
+            override fun hasIntervalsIcuApiKey(): Boolean =
+                AndroidDependencies.intervalsIcuSyncManager.hasApiKey()
+
+            override fun saveIntervalsIcuApiKey(apiKey: String) {
+                AndroidDependencies.intervalsIcuSyncManager.saveApiKey(apiKey)
+            }
+
+            override fun clearIntervalsIcuApiKey() {
+                AndroidDependencies.intervalsIcuSyncManager.clearApiKey()
+            }
+
+            override fun testIntervalsIcuConnection(
+                overrideApiKey: String?,
+                onComplete: (Boolean, String) -> Unit,
+            ) {
+                lifecycleScope.launch {
+                    when (val res = AndroidDependencies.intervalsIcuSyncManager.testConnection(overrideApiKey)) {
+                        is hag1987haaa.pebble.iron.data.remote.IntervalsResult.Success -> {
+                            val info = res.data
+                            val label = listOfNotNull(info.name?.takeIf { it.isNotBlank() }, "ID: ${info.id}").joinToString(" · ")
+                            onComplete(true, "Connected ($label)")
+                        }
+                        is hag1987haaa.pebble.iron.data.remote.IntervalsResult.Failure -> {
+                            onComplete(false, res.message)
+                        }
+                    }
+                }
+            }
+
+            override fun syncWithIntervalsIcu(runId: Long, onComplete: (Boolean, String?) -> Unit) {
+                lifecycleScope.launch {
+                    when (val res = AndroidDependencies.intervalsIcuSyncManager.syncOrUpdateRunNow(runId)) {
+                        is hag1987haaa.pebble.iron.data.remote.IntervalsResult.Success -> {
+                            onComplete(true, res.data)
+                        }
+                        is hag1987haaa.pebble.iron.data.remote.IntervalsResult.Failure -> {
+                            onComplete(false, res.message)
+                        }
+                    }
+                }
+            }
+
+            override fun updateIntervalsIcuMetadata(runId: Long, onComplete: (Boolean, String?) -> Unit) {
+                lifecycleScope.launch {
+                    when (val res = AndroidDependencies.intervalsIcuSyncManager.updateRunMetadataNow(runId)) {
+                        is hag1987haaa.pebble.iron.data.remote.IntervalsResult.Success -> {
+                            onComplete(true, "Updated title & notes on Intervals.icu")
+                        }
+                        is hag1987haaa.pebble.iron.data.remote.IntervalsResult.Failure -> {
+                            onComplete(false, res.message)
+                        }
+                    }
+                }
+            }
+
+            override fun flushIntervalsIcuPending(onComplete: (Int, Int) -> Unit) {
+                lifecycleScope.launch {
+                    val outcome = AndroidDependencies.intervalsIcuSyncManager.flushPendingUploads()
+                    onComplete(outcome.syncedCount, outcome.failedCount)
+                }
+            }
+
             override fun syncWithHealthConnect(run: RunActivity, onComplete: (Boolean, String?) -> Unit) {
                 lifecycleScope.launch {
                     try {

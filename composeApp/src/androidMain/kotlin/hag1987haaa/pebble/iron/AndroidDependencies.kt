@@ -15,6 +15,8 @@ import kotlinx.serialization.encodeToString
 import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.tracker.RunTrackerEngine
 import hag1987haaa.pebble.iron.health.HealthConnectManager
+import hag1987haaa.pebble.iron.security.AndroidKeyStoreSecretStorage
+import hag1987haaa.pebble.iron.sync.IntervalsIcuSyncManager
 import hag1987haaa.pebble.iron.location.AndroidLocationTracker
 import hag1987haaa.pebble.iron.pebble.AndroidPebbleMessenger
 import hag1987haaa.pebble.iron.ble.AndroidBleScanner
@@ -29,9 +31,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 object AndroidDependencies {
     private var isInitialized = false
     private var _healthConnectManager: HealthConnectManager? = null
+    private var _intervalsIcuSyncManager: IntervalsIcuSyncManager? = null
 
     val healthConnectManager: HealthConnectManager
         get() = _healthConnectManager ?: throw IllegalStateException("AndroidDependencies not initialized")
+
+    val intervalsIcuSyncManager: IntervalsIcuSyncManager
+        get() = _intervalsIcuSyncManager ?: throw IllegalStateException("AndroidDependencies not initialized")
 
     fun initialize(context: Context) {
         if (isInitialized) return
@@ -75,6 +81,9 @@ object AndroidDependencies {
         settings.isVoiceMemoNotificationEnabled = prefs.getBoolean("voice_memo_notification_enabled", true)
         settings.isAutomationEnabled = prefs.getBoolean("auto_enabled", false)
         settings.isAssistantIntegrationEnabled = prefs.getBoolean("assistant_integration_enabled", false)
+        settings.isIntervalsIcuEnabled = prefs.getBoolean("intervals_icu_enabled", false)
+        settings.isIntervalsIcuAutoSyncEnabled = prefs.getBoolean("intervals_icu_auto_sync", false)
+        settings.isIntervalsIcuWifiOnly = prefs.getBoolean("intervals_icu_wifi_only", false)
         settings.isCommand50Enabled = prefs.getBoolean("cmd50_enabled", true)
         settings.isCommand51Enabled = prefs.getBoolean("cmd51_enabled", true)
         settings.isCommand52Enabled = prefs.getBoolean("cmd52_enabled", true)
@@ -370,6 +379,9 @@ object AndroidDependencies {
                 putBoolean("voice_memo_notification_enabled", settings.isVoiceMemoNotificationEnabled)
                 putBoolean("auto_enabled", settings.isAutomationEnabled)
                 putBoolean("assistant_integration_enabled", settings.isAssistantIntegrationEnabled)
+                putBoolean("intervals_icu_enabled", settings.isIntervalsIcuEnabled)
+                putBoolean("intervals_icu_auto_sync", settings.isIntervalsIcuAutoSyncEnabled)
+                putBoolean("intervals_icu_wifi_only", settings.isIntervalsIcuWifiOnly)
                 putBoolean("cmd50_enabled", settings.isCommand50Enabled)
                 putBoolean("cmd51_enabled", settings.isCommand51Enabled)
                 putBoolean("cmd52_enabled", settings.isCommand52Enabled)
@@ -474,6 +486,13 @@ object AndroidDependencies {
         }
 
         _healthConnectManager = HealthConnectManager(appContext)
+        val secretStorage = AndroidKeyStoreSecretStorage(appContext)
+        _intervalsIcuSyncManager = IntervalsIcuSyncManager(appContext, secretStorage)
+        // Safety guard: never allow Intervals.icu integration to stay enabled without an API key
+        // (e.g., after restoring a backup on a new device where keys are intentionally excluded).
+        if (settings.isIntervalsIcuEnabled && !secretStorage.hasKey(hag1987haaa.pebble.iron.domain.security.SecretKeys.INTERVALS_ICU_API_KEY)) {
+            settings.isIntervalsIcuEnabled = false
+        }
         
         val driver = DatabaseDriverFactory(appContext).createDriver()
         val database = PebbleTrackerDatabase(driver)
@@ -517,7 +536,8 @@ object AndroidDependencies {
             bleScanner,
             bleHeartRateManager,
             bleCscManager,
-            blePowerManager
+            blePowerManager,
+            secretStorage,
         )
         
         // 起動時に保存済みコースの有効ルートを復元

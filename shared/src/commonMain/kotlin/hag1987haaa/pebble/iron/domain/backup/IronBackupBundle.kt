@@ -97,6 +97,9 @@ data class SettingsBackup(
     val isCommand51Enabled: Boolean? = null,
     val isCommand52Enabled: Boolean? = null,
     val isAssistantIntegrationEnabled: Boolean? = null,
+    // Intervals.icu general preferences only (API key & enabled flag are NEVER backed up)
+    val isIntervalsIcuAutoSyncEnabled: Boolean? = null,
+    val isIntervalsIcuWifiOnly: Boolean? = null,
 
     // Portable sensor preferences (no device MAC addresses) & GPX courses
     val preferBleHeartRate: Boolean? = null,
@@ -241,6 +244,8 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     isCommand51Enabled = isCommand51Enabled,
     isCommand52Enabled = isCommand52Enabled,
     isAssistantIntegrationEnabled = isAssistantIntegrationEnabled,
+    isIntervalsIcuAutoSyncEnabled = isIntervalsIcuAutoSyncEnabled,
+    isIntervalsIcuWifiOnly = isIntervalsIcuWifiOnly,
     preferBleHeartRate = preferBleHeartRate,
     wheelCircumferenceMm = wheelCircumferenceMm,
     savedGpxCourses = savedGpxCourses,
@@ -328,6 +333,8 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.isCommand51Enabled?.let { isCommand51Enabled = it }
         backup.isCommand52Enabled?.let { isCommand52Enabled = it }
         backup.isAssistantIntegrationEnabled?.let { isAssistantIntegrationEnabled = it }
+        backup.isIntervalsIcuAutoSyncEnabled?.let { isIntervalsIcuAutoSyncEnabled = it }
+        backup.isIntervalsIcuWifiOnly?.let { isIntervalsIcuWifiOnly = it }
 
         backup.preferBleHeartRate?.let { preferBleHeartRate = it }
         backup.wheelCircumferenceMm?.let { wheelCircumferenceMm = it }

@@ -1243,6 +1243,103 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                         }
                                     }
                                 }
+
+                                // Intervals.icu BYOK Sync (visible ONLY when explicitly enabled in Experimental settings)
+                                val isIntervalsEnabled by KmpDependencies.appSettings.isIntervalsIcuEnabledFlow.collectAsState()
+                                if (isIntervalsEnabled) {
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    var isIntervalsSyncing by remember { mutableStateOf(false) }
+                                    var intervalsFeedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+                                    val isIntervalsSynced = run.intervalsSyncStatus == "SYNCED" || !run.intervalsActivityId.isNullOrBlank()
+                                    val isIntervalsPending = run.intervalsSyncStatus == "PENDING"
+
+                                    Surface(
+                                        tonalElevation = 2.dp,
+                                        shape = MaterialTheme.shapes.medium,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Text(
+                                                text = "Intervals.icu (Experimental)",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            val statusText = when {
+                                                isIntervalsSynced -> "Status: Synced" + (run.intervalsActivityId?.let { " (ID: $it)" } ?: "")
+                                                isIntervalsPending -> "Status: Pending auto-upload (waiting for network)"
+                                                run.intervalsSyncStatus == "FAILED" -> "Status: Failed"
+                                                else -> "Status: Not synced"
+                                            }
+                                            Text(
+                                                text = statusText,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = when {
+                                                    isIntervalsSynced -> MaterialTheme.colorScheme.primary
+                                                    run.intervalsSyncStatus == "FAILED" -> MaterialTheme.colorScheme.error
+                                                    else -> MaterialTheme.colorScheme.outline
+                                                }
+                                            )
+                                            run.intervalsLastError?.takeIf { it.isNotBlank() }?.let { errText ->
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = errText,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            Button(
+                                                onClick = {
+                                                    isIntervalsSyncing = true
+                                                    intervalsFeedback = null
+                                                    actions.syncWithIntervalsIcu(run.id) { ok, msg ->
+                                                        isIntervalsSyncing = false
+                                                        intervalsFeedback = ok to (msg ?: if (ok) "Synced" else "Failed")
+                                                        viewModel.viewModelScope.launch {
+                                                            viewModel.getRunDetails(runId)?.let { runActivity = it }
+                                                        }
+                                                    }
+                                                },
+                                                enabled = !isIntervalsSyncing,
+                                                modifier = Modifier.fillMaxWidth(),
+                                                colors = if (isIntervalsSynced) {
+                                                    ButtonDefaults.buttonColors(
+                                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                                    )
+                                                } else {
+                                                    ButtonDefaults.buttonColors()
+                                                }
+                                            ) {
+                                                if (isIntervalsSyncing) {
+                                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                                } else {
+                                                    Icon(
+                                                        imageVector = if (isIntervalsSynced) Icons.Default.Sync else Icons.Default.CloudUpload,
+                                                        contentDescription = null
+                                                    )
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Text(if (isIntervalsSynced) "Update on Intervals.icu" else "Upload to Intervals.icu")
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = "※ One-way sync (Iron → Intervals.icu). Overwrites title & description on Intervals.icu.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.outline
+                                            )
+                                            intervalsFeedback?.let { (ok, msg) ->
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Text(
+                                                    text = msg,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             Spacer(modifier = Modifier.height(32.dp))
                         }

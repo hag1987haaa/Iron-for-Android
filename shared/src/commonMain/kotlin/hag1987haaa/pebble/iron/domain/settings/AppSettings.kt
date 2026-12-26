@@ -287,6 +287,35 @@ class AppSettings {
             _isAssistantIntegrationEnabled.value = value
             save()
         }
+
+    // Intervals.icu 連携（BYOK / 実験的機能・プライバシー保護のため初期値は完全無効 false）
+    // API キー自体は SecretStorage (AndroidKeyStore) のみに保存し、AppSettings には保持しない
+    private val _isIntervalsIcuEnabled = MutableStateFlow(value = false)
+    val isIntervalsIcuEnabledFlow: StateFlow<Boolean> = _isIntervalsIcuEnabled.asStateFlow()
+    var isIntervalsIcuEnabled: Boolean
+        get() = _isIntervalsIcuEnabled.value
+        set(value) {
+            _isIntervalsIcuEnabled.value = value
+            save()
+        }
+
+    private val _isIntervalsIcuAutoSyncEnabled = MutableStateFlow(value = false)
+    val isIntervalsIcuAutoSyncEnabledFlow: StateFlow<Boolean> = _isIntervalsIcuAutoSyncEnabled.asStateFlow()
+    var isIntervalsIcuAutoSyncEnabled: Boolean
+        get() = _isIntervalsIcuAutoSyncEnabled.value
+        set(value) {
+            _isIntervalsIcuAutoSyncEnabled.value = value
+            save()
+        }
+
+    private val _isIntervalsIcuWifiOnly = MutableStateFlow(value = false)
+    val isIntervalsIcuWifiOnlyFlow: StateFlow<Boolean> = _isIntervalsIcuWifiOnly.asStateFlow()
+    var isIntervalsIcuWifiOnly: Boolean
+        get() = _isIntervalsIcuWifiOnly.value
+        set(value) {
+            _isIntervalsIcuWifiOnly.value = value
+            save()
+        }
     
     private val _isPrivacyMapModeEnabled = MutableStateFlow(value = false)
     val isPrivacyMapModeEnabledFlow: StateFlow<Boolean> = _isPrivacyMapModeEnabled.asStateFlow()

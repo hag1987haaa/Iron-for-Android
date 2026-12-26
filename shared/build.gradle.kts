@@ -15,6 +15,7 @@ kotlin {
             api(libs.kotlinx.datetime)
             api(libs.sqldelight.runtime)
             api(libs.kotlinx.serialization.json)
+            api(libs.ktor.client.core)
             implementation(libs.logging.kermit)
             implementation(libs.sqldelight.coroutines)
         }
@@ -25,6 +26,7 @@ kotlin {
             implementation(libs.androidx.core.ktx)
             implementation(libs.sqlcipher)
             implementation(libs.androidx.security)
+            api(libs.ktor.client.okhttp)
             implementation("com.google.android.gms:play-services-location:21.3.0")
             api(libs.sqldelight.android.driver)
         }

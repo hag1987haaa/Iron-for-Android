@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -379,6 +381,201 @@ fun MapSimulationScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
+                }
+            }
+
+            // Intervals.icu BYOK Integration (Experimental / Hidden)
+            val isIntervalsEnabled by KmpDependencies.appSettings.isIntervalsIcuEnabledFlow.collectAsState()
+            val isIntervalsAutoSync by KmpDependencies.appSettings.isIntervalsIcuAutoSyncEnabledFlow.collectAsState()
+            val isIntervalsWifiOnly by KmpDependencies.appSettings.isIntervalsIcuWifiOnlyFlow.collectAsState()
+            var hasIntervalsKey by remember { mutableStateOf(actions.hasIntervalsIcuApiKey()) }
+            var intervalsApiKeyInput by remember { mutableStateOf("") }
+            var showIntervalsKey by remember { mutableStateOf(false) }
+            var isTestingIntervals by remember { mutableStateOf(false) }
+            var intervalsTestResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+            var isFlushingIntervals by remember { mutableStateOf(false) }
+            var intervalsFlushMsg by remember { mutableStateOf<String?>(null) }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.fillMaxWidth(0.9f)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Intervals.icu Integration (Experimental)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Direct device-to-Intervals.icu BYOK sync (no developer server, disabled by default). API key is stored encrypted in AndroidKeyStore and never included in backups.\n※ One-way sync (Iron → Intervals.icu). Changes made on Intervals.icu are not synced back.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                            )
+                        }
+                        Switch(
+                            checked = isIntervalsEnabled,
+                            onCheckedChange = { checked ->
+                                if (checked && !hasIntervalsKey && intervalsApiKeyInput.trim().isNotEmpty()) {
+                                    actions.saveIntervalsIcuApiKey(intervalsApiKeyInput.trim())
+                                    intervalsApiKeyInput = ""
+                                    hasIntervalsKey = actions.hasIntervalsIcuApiKey()
+                                }
+                                KmpDependencies.appSettings.isIntervalsIcuEnabled = checked && hasIntervalsKey
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = when {
+                            isIntervalsEnabled && hasIntervalsKey -> "Status: Enabled (API key stored in AndroidKeyStore)"
+                            hasIntervalsKey -> "Status: Disabled (API key stored, integration OFF)"
+                            else -> "Status: Disabled (No API key configured — Default)"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isIntervalsEnabled && hasIntervalsKey) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = intervalsApiKeyInput,
+                        onValueChange = { intervalsApiKeyInput = it },
+                        label = { Text(if (hasIntervalsKey) "Replace Personal API Key" else "Personal API Key (intervals.icu/settings)") },
+                        singleLine = true,
+                        visualTransformation = if (showIntervalsKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { showIntervalsKey = !showIntervalsKey }) {
+                                Icon(
+                                    imageVector = if (showIntervalsKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = "Toggle API key visibility"
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                val trimmed = intervalsApiKeyInput.trim()
+                                if (trimmed.isNotEmpty()) {
+                                    actions.saveIntervalsIcuApiKey(trimmed)
+                                    intervalsApiKeyInput = ""
+                                    hasIntervalsKey = actions.hasIntervalsIcuApiKey()
+                                    intervalsTestResult = true to "API key encrypted & saved in AndroidKeyStore"
+                                }
+                            },
+                            enabled = intervalsApiKeyInput.trim().isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Save Key")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                isTestingIntervals = true
+                                intervalsTestResult = null
+                                val keyArg = intervalsApiKeyInput.trim().takeIf { it.isNotEmpty() }
+                                actions.testIntervalsIcuConnection(keyArg) { ok, msg ->
+                                    isTestingIntervals = false
+                                    intervalsTestResult = ok to msg
+                                }
+                            },
+                            enabled = !isTestingIntervals && (hasIntervalsKey || intervalsApiKeyInput.trim().isNotEmpty()),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (isTestingIntervals) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Test")
+                            }
+                        }
+                        if (hasIntervalsKey) {
+                            OutlinedButton(
+                                onClick = {
+                                    actions.clearIntervalsIcuApiKey()
+                                    hasIntervalsKey = false
+                                    intervalsApiKeyInput = ""
+                                    intervalsTestResult = true to "API key deleted & integration disabled"
+                                },
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                            ) {
+                                Text("Clear")
+                            }
+                        }
+                    }
+                    intervalsTestResult?.let { (ok, msg) ->
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        )
+                    }
+                    if (hasIntervalsKey) {
+                        HorizontalDivider(Modifier.padding(vertical = 10.dp), thickness = 0.5.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Auto-Upload on Workout Finish", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(
+                                    "Queue FIT + title + notes automatically when a workout is saved (retried offline via WorkManager)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                            Switch(
+                                checked = isIntervalsAutoSync,
+                                enabled = isIntervalsEnabled,
+                                onCheckedChange = { KmpDependencies.appSettings.isIntervalsIcuAutoSyncEnabled = it }
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Wi-Fi Only for Auto-Upload", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(
+                                    if (isIntervalsWifiOnly) "Auto-upload waits for unmetered Wi-Fi" else "Auto-upload uses Wi-Fi or mobile data (4G/5G)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                            Switch(
+                                checked = isIntervalsWifiOnly,
+                                enabled = isIntervalsEnabled && isIntervalsAutoSync,
+                                onCheckedChange = { KmpDependencies.appSettings.isIntervalsIcuWifiOnly = it }
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                isFlushingIntervals = true
+                                intervalsFlushMsg = null
+                                actions.flushIntervalsIcuPending { synced, failed ->
+                                    isFlushingIntervals = false
+                                    intervalsFlushMsg = "Pending queue flushed: $synced synced, $failed failed"
+                                }
+                            },
+                            enabled = isIntervalsEnabled && !isFlushingIntervals,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (isFlushingIntervals) "Flushing pending uploads..." else "Flush Pending Queue Now")
+                        }
+                        intervalsFlushMsg?.let { msg ->
+                            Spacer(Modifier.height(4.dp))
+                            Text(msg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
             }
 

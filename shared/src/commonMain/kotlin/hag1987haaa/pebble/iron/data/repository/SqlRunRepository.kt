@@ -71,6 +71,15 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 notes = run.notes,
                 id = runId,
             )
+            if (run.intervalsActivityId != null || run.intervalsExternalId != null || run.intervalsSyncStatus != null) {
+                queries.updateIntervalsSyncStatus(
+                    intervalsActivityId = run.intervalsActivityId,
+                    intervalsExternalId = run.intervalsExternalId,
+                    intervalsSyncStatus = run.intervalsSyncStatus,
+                    intervalsLastError = run.intervalsLastError,
+                    id = runId,
+                )
+            }
         }
         insertedId
     }
@@ -120,6 +129,10 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                             windSpeedMs = entity.windSpeedMs,
                             windDirectionDeg = entity.windDirectionDeg?.toInt(),
                             notes = entity.notes,
+                            intervalsActivityId = entity.intervalsActivityId,
+                            intervalsExternalId = entity.intervalsExternalId,
+                            intervalsSyncStatus = entity.intervalsSyncStatus,
+                            intervalsLastError = entity.intervalsLastError,
                         )
                     } catch (_: Exception) {
                         null
@@ -185,6 +198,10 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 windSpeedMs = runEntity.windSpeedMs,
                 windDirectionDeg = runEntity.windDirectionDeg?.toInt(),
                 notes = runEntity.notes,
+                intervalsActivityId = runEntity.intervalsActivityId,
+                intervalsExternalId = runEntity.intervalsExternalId,
+                intervalsSyncStatus = runEntity.intervalsSyncStatus,
+                intervalsLastError = runEntity.intervalsLastError,
                 route = locations,
             )
             action(runActivity)
@@ -252,6 +269,15 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                     notes = run.notes,
                     id = runId,
                 )
+                if (run.intervalsActivityId != null || run.intervalsExternalId != null || run.intervalsSyncStatus != null) {
+                    queries.updateIntervalsSyncStatus(
+                        intervalsActivityId = run.intervalsActivityId,
+                        intervalsExternalId = run.intervalsExternalId,
+                        intervalsSyncStatus = run.intervalsSyncStatus,
+                        intervalsLastError = run.intervalsLastError,
+                        id = runId,
+                    )
+                }
                 importedCount++
                 onProgress?.invoke(index + 1, total)
             }
@@ -304,6 +330,10 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
             windSpeedMs = runEntity.windSpeedMs,
             windDirectionDeg = runEntity.windDirectionDeg?.toInt(),
             notes = runEntity.notes,
+            intervalsActivityId = runEntity.intervalsActivityId,
+            intervalsExternalId = runEntity.intervalsExternalId,
+            intervalsSyncStatus = runEntity.intervalsSyncStatus,
+            intervalsLastError = runEntity.intervalsLastError,
             route = locations,
         )
     }
@@ -365,6 +395,26 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
 
     override suspend fun updateHealthConnectId(runId: Long, healthConnectId: String?) = withContext(Dispatchers.IO) {
         queries.updateHealthConnectId(healthConnectId, runId)
+    }
+
+    override suspend fun updateIntervalsSyncStatus(
+        runId: Long,
+        activityId: String?,
+        externalId: String?,
+        syncStatus: String?,
+        lastError: String?,
+    ) = withContext(Dispatchers.IO) {
+        queries.updateIntervalsSyncStatus(
+            intervalsActivityId = activityId,
+            intervalsExternalId = externalId,
+            intervalsSyncStatus = syncStatus,
+            intervalsLastError = lastError,
+            id = runId,
+        )
+    }
+
+    override suspend fun getPendingIntervalsRunIds(): List<Long> = withContext(Dispatchers.IO) {
+        queries.getPendingIntervalsRuns().executeAsList().map { it.id }
     }
 
     override suspend fun updateRunTelemetry(run: RunActivity) = withContext(Dispatchers.IO) {

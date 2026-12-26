@@ -36,6 +36,7 @@ kotlin {
             implementation(libs.androidx.appcompat)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.health.connect)
+            implementation(libs.androidx.work.runtime.ktx)
             implementation(libs.kotlinx.coroutines.android)
             implementation("androidx.documentfile:documentfile:1.0.1")
             implementation(libs.osmdroid)

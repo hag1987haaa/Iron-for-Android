@@ -82,7 +82,11 @@ class DatabaseDriverFactory(private val context: Context) {
             "ALTER TABLE RunEntity ADD COLUMN temperatureC REAL;",
             "ALTER TABLE RunEntity ADD COLUMN windSpeedMs REAL;",
             "ALTER TABLE RunEntity ADD COLUMN windDirectionDeg INTEGER;",
-            "ALTER TABLE RunEntity ADD COLUMN notes TEXT;"
+            "ALTER TABLE RunEntity ADD COLUMN notes TEXT;",
+            "ALTER TABLE RunEntity ADD COLUMN intervalsActivityId TEXT;",
+            "ALTER TABLE RunEntity ADD COLUMN intervalsExternalId TEXT;",
+            "ALTER TABLE RunEntity ADD COLUMN intervalsSyncStatus TEXT;",
+            "ALTER TABLE RunEntity ADD COLUMN intervalsLastError TEXT;"
         )
         for (sql in addColumns) {
             try {

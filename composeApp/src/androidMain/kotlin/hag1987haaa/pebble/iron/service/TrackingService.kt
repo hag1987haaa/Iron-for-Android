@@ -321,6 +321,11 @@ class TrackingService : Service() {
                 } else {
                     emptyList()
                 }
+                try {
+                    AndroidDependencies.intervalsIcuSyncManager.enqueueAutoSync(savedId)
+                } catch (e: Exception) {
+                    Log.e("TrackingService", "Intervals.icu auto-sync enqueue failed", e)
+                }
 
                 // 4. 保存・連携・エクスポート完了のサマリー通知を送出（Pebbleへも転送）
                 WorkoutNotificationHelper.notifyWorkoutSaved(
@@ -413,6 +418,11 @@ class TrackingService : Service() {
                     AutoExporter.execute(applicationContext, savedRun)
                 } else {
                     emptyList()
+                }
+                try {
+                    AndroidDependencies.intervalsIcuSyncManager.enqueueAutoSync(savedId)
+                } catch (e: Exception) {
+                    Log.e("TrackingService", "Intervals.icu auto-sync enqueue failed", e)
                 }
 
                 // 4. 保存・連携・エクスポート完了のサマリー通知を送出（Pebbleへも転送）

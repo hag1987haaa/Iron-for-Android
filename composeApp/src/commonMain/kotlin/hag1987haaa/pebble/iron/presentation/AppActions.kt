@@ -27,4 +27,13 @@ interface AppActions {
     fun copyToClipboard(text: String, label: String = "Intent Action") // クリップボードへのコピー
     fun pickGpxFile(onGpxLoaded: (content: String) -> Unit) // GPXファイルの選択・読み込み
     fun openLocationInMaps(latitude: Double, longitude: Double, label: String = "") {} // 外部マップアプリで指定地点を開く
+
+    // Intervals.icu BYOK integration (Experimental / Hidden, default OFF)
+    fun hasIntervalsIcuApiKey(): Boolean = false
+    fun saveIntervalsIcuApiKey(apiKey: String) {}
+    fun clearIntervalsIcuApiKey() {}
+    fun testIntervalsIcuConnection(overrideApiKey: String? = null, onComplete: (success: Boolean, message: String) -> Unit) {}
+    fun syncWithIntervalsIcu(runId: Long, onComplete: (success: Boolean, message: String?) -> Unit) {}
+    fun updateIntervalsIcuMetadata(runId: Long, onComplete: (success: Boolean, message: String?) -> Unit) {}
+    fun flushIntervalsIcuPending(onComplete: (syncedCount: Int, failedCount: Int) -> Unit) {}
 }

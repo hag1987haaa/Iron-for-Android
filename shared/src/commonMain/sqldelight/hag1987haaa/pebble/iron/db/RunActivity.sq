@@ -22,7 +22,11 @@ CREATE TABLE RunEntity (
     temperatureC REAL,
     windSpeedMs REAL,
     windDirectionDeg INTEGER,
-    notes TEXT
+    notes TEXT,
+    intervalsActivityId TEXT,
+    intervalsExternalId TEXT,
+    intervalsSyncStatus TEXT,
+    intervalsLastError TEXT
 );
 
 CREATE TABLE LocationEntity (
@@ -82,6 +86,17 @@ WHERE id = ?;
 
 updateHealthConnectId:
 UPDATE RunEntity SET healthConnectId = ? WHERE id = ?;
+
+updateIntervalsSyncStatus:
+UPDATE RunEntity SET
+    intervalsActivityId = ?,
+    intervalsExternalId = ?,
+    intervalsSyncStatus = ?,
+    intervalsLastError = ?
+WHERE id = ?;
+
+getPendingIntervalsRuns:
+SELECT * FROM RunEntity WHERE intervalsSyncStatus = 'PENDING' ORDER BY startTime ASC;
 
 updateRunName:
 UPDATE RunEntity SET name = ? WHERE id = ?;
