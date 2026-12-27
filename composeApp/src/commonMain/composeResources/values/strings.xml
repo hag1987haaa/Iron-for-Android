@@ -91,6 +91,13 @@
     <string name="settings_pebble_app_desc">Choose the app (Coreapp, Cobble, etc.) used for communication</string>
     <string name="settings_button_configure">Configure</string>
     <string name="settings_section_profile">User Profile</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_desc">AMOLED uses true black, which switches OLED pixels off and saves battery.</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_amoled">AMOLED black</string>
     <string name="settings_section_exercise">Exercise Settings</string>
     <string name="settings_exercise_surface_title">Notifications, Graphs &amp; Stats</string>
     <string name="settings_label_weight">Weight (kg)</string>

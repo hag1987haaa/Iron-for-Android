@@ -36,6 +36,7 @@ import hag1987haaa.pebble.iron.domain.tracker.RunStatus
 import hag1987haaa.pebble.iron.domain.tracker.RunState
 import hag1987haaa.pebble.iron.presentation.*
 import hag1987haaa.pebble.iron.theme.IronColors
+import hag1987haaa.pebble.iron.theme.IronTheme
 import hag1987haaa.pebble.iron.util.toActivePlannedCourses
 import hag1987haaa.pebble.iron.util.toActivePlannedPoints
 import hag1987haaa.pebble.iron.util.getDisplayName
@@ -81,7 +82,8 @@ fun App(actions: AppActions) {
         }
     }
 
-    MaterialTheme {
+    val themeMode by KmpDependencies.appSettings.themeModeFlow.collectAsState()
+    IronTheme(themeMode) {
         NavHost(navController = navController, startDestination = "main") {
             composable(
                 route = "main?tab={tab}",

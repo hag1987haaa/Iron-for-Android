@@ -57,9 +57,9 @@ fun SimpleLineChart(
             Text(text = title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Min: ${formatVal(rawMin)}", fontSize = 10.sp, color = Color.Gray)
-                Text("Avg: ${formatVal(avgVal)}", fontSize = 10.sp, color = Color.Gray)
-                Text("Max: ${formatVal(rawMax)}", fontSize = 10.sp, color = Color.Gray)
+                Text("Min: ${formatVal(rawMin)}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Avg: ${formatVal(avgVal)}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Max: ${formatVal(rawMax)}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         
@@ -67,7 +67,7 @@ fun SimpleLineChart(
         
         if (data.size < 2) {
             Box(modifier = Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-                Text("データ不足", fontSize = 12.sp, color = Color.Gray)
+                Text("データ不足", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             Row(modifier = Modifier.fillMaxWidth().height(120.dp)) {
@@ -113,9 +113,9 @@ fun SimpleLineChart(
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End
                 ) {
-                    Text(text = formatVal(effectiveMax), fontSize = 9.sp, color = Color.Gray)
-                    Text(text = formatVal((effectiveMax + effectiveMin) / 2), fontSize = 9.sp, color = Color.Gray)
-                    Text(text = formatVal(effectiveMin), fontSize = 9.sp, color = Color.Gray)
+                    Text(text = formatVal(effectiveMax), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = formatVal((effectiveMax + effectiveMin) / 2), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = formatVal(effectiveMin), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             
@@ -123,8 +123,8 @@ fun SimpleLineChart(
 
             // 横軸のガイド
             Row(modifier = Modifier.fillMaxWidth().padding(end = 32.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Start", fontSize = 10.sp, color = Color.Gray)
-                Text("End", fontSize = 10.sp, color = Color.Gray)
+                Text("Start", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("End", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -160,8 +160,8 @@ fun SimpleBarChart(
         ) {
             Text(text = title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Avg: ${formatVal(avgVal)}", fontSize = 10.sp, color = Color.Gray)
-                Text("Max: ${formatVal(maxVal)}", fontSize = 10.sp, color = Color.Gray)
+                Text("Avg: ${formatVal(avgVal)}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Max: ${formatVal(maxVal)}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         
@@ -169,7 +169,7 @@ fun SimpleBarChart(
         
         if (data.size < 1) {
             Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                Text("データ不足", fontSize = 12.sp, color = Color.Gray)
+                Text("データ不足", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             Row(modifier = Modifier.fillMaxWidth().height(100.dp)) {
@@ -199,14 +199,14 @@ fun SimpleBarChart(
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End
                 ) {
-                    Text(text = formatVal(maxVal), fontSize = 9.sp, color = Color.Gray)
-                    Text(text = "0", fontSize = 9.sp, color = Color.Gray)
+                    Text(text = formatVal(maxVal), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = "0", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             
             Row(modifier = Modifier.fillMaxWidth().padding(end = 32.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Start", fontSize = 10.sp, color = Color.Gray)
-                Text("End", fontSize = 10.sp, color = Color.Gray)
+                Text("Start", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("End", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

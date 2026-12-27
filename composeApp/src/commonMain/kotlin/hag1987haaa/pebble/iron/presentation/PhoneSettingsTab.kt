@@ -23,6 +23,7 @@ import hag1987haaa.pebble.iron.*
 import hag1987haaa.pebble.iron.domain.settings.BodyUnit
 import hag1987haaa.pebble.iron.domain.settings.LongPressMode
 import hag1987haaa.pebble.iron.domain.settings.TemperatureUnit
+import hag1987haaa.pebble.iron.domain.settings.ThemeMode
 import hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit
 import hag1987haaa.pebble.iron.domain.model.BiologicalSex
 import kotlinx.datetime.Instant
@@ -39,10 +40,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLicenses: () -> Unit, onShowSimulation: () -> Unit) {
     val userWeight by viewModel.userWeight.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
     val isMetric by viewModel.isMetric.collectAsState()
     val bodyUnit by viewModel.bodyUnit.collectAsState()
     val temperatureUnit by viewModel.temperatureUnit.collectAsState()
@@ -78,6 +80,31 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
     val scrollState = rememberScrollState()
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(16.dp)) {
+        // 0. 外観（テーマ）
+        SettingsSectionHeader(stringResource(Res.string.settings_section_appearance))
+        Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(stringResource(Res.string.settings_theme_title))
+                Text(stringResource(Res.string.settings_theme_desc), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.height(8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        ThemeMode.SYSTEM to Res.string.settings_theme_system,
+                        ThemeMode.LIGHT to Res.string.settings_theme_light,
+                        ThemeMode.DARK to Res.string.settings_theme_dark,
+                        ThemeMode.AMOLED to Res.string.settings_theme_amoled,
+                    ).forEach { (mode, label) ->
+                        FilterChip(
+                            selected = themeMode == mode,
+                            onClick = { viewModel.updateThemeMode(mode) },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
         // 1. プロファイル
         SettingsSectionHeader(stringResource(Res.string.settings_section_profile))
         Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {

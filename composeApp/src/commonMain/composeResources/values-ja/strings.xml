@@ -91,6 +91,13 @@
     <string name="settings_pebble_app_desc">通信に使用するアプリ（Coreapp/Cobble等）を指定します</string>
     <string name="settings_button_configure">設定</string>
     <string name="settings_section_profile">ユーザープロファイル</string>
+    <string name="settings_section_appearance">外観</string>
+    <string name="settings_theme_title">テーマ</string>
+    <string name="settings_theme_desc">AMOLEDは完全な黒を使用し、有機ELの画素を消灯させて電池消費を抑えます。</string>
+    <string name="settings_theme_system">システム</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_theme_amoled">AMOLEDブラック</string>
     <string name="settings_section_exercise">エクササイズ設定</string>
     <string name="settings_exercise_surface_title">通知・グラフ・統計設定</string>
     <string name="settings_label_weight">体重 (kg)</string>
