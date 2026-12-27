@@ -37,11 +37,9 @@ class IntervalsIcuClientTest {
         val settings = AppSettings()
         assertFalse(settings.isIntervalsIcuEnabled)
         assertFalse(settings.isIntervalsIcuAutoSyncEnabled)
-        assertFalse(settings.isIntervalsIcuWifiOnly)
 
         settings.isIntervalsIcuEnabled = true
         settings.isIntervalsIcuAutoSyncEnabled = true
-        settings.isIntervalsIcuWifiOnly = true
 
         val json = Json.encodeToString(settings.toSettingsBackup())
         assertFalse(json.contains("isIntervalsIcuEnabled"), "Backup must never serialize enabled flag")

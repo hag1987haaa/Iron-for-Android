@@ -307,15 +307,6 @@ class AppSettings {
             _isIntervalsIcuAutoSyncEnabled.value = value
             save()
         }
-
-    private val _isIntervalsIcuWifiOnly = MutableStateFlow(value = false)
-    val isIntervalsIcuWifiOnlyFlow: StateFlow<Boolean> = _isIntervalsIcuWifiOnly.asStateFlow()
-    var isIntervalsIcuWifiOnly: Boolean
-        get() = _isIntervalsIcuWifiOnly.value
-        set(value) {
-            _isIntervalsIcuWifiOnly.value = value
-            save()
-        }
     
     private val _isPrivacyMapModeEnabled = MutableStateFlow(value = false)
     val isPrivacyMapModeEnabledFlow: StateFlow<Boolean> = _isPrivacyMapModeEnabled.asStateFlow()

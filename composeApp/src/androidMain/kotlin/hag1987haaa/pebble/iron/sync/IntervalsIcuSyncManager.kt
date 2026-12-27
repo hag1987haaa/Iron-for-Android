@@ -279,10 +279,8 @@ class IntervalsIcuSyncManager(
 
     fun schedulePendingUploads() {
         try {
-            val wifiOnly = KmpDependencies.appSettings.isIntervalsIcuWifiOnly
-            val networkType = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(networkType)
+                .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
             val request = OneTimeWorkRequestBuilder<IntervalsIcuUploadWorker>()
                 .setConstraints(constraints)
@@ -293,7 +291,7 @@ class IntervalsIcuSyncManager(
                 ExistingWorkPolicy.REPLACE,
                 request,
             )
-            Log.i(TAG, "Scheduled Intervals.icu upload work (wifiOnly=$wifiOnly)")
+            Log.i(TAG, "Scheduled Intervals.icu upload work (NetworkType.CONNECTED)")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to schedule Intervals.icu upload work", e)
         }

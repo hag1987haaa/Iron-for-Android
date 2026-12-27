@@ -387,7 +387,6 @@ fun MapSimulationScreen(
             // Intervals.icu BYOK Integration (Experimental / Hidden)
             val isIntervalsEnabled by KmpDependencies.appSettings.isIntervalsIcuEnabledFlow.collectAsState()
             val isIntervalsAutoSync by KmpDependencies.appSettings.isIntervalsIcuAutoSyncEnabledFlow.collectAsState()
-            val isIntervalsWifiOnly by KmpDependencies.appSettings.isIntervalsIcuWifiOnlyFlow.collectAsState()
             var hasIntervalsKey by remember { mutableStateOf(actions.hasIntervalsIcuApiKey()) }
             var intervalsApiKeyInput by remember { mutableStateOf("") }
             var showIntervalsKey by remember { mutableStateOf(false) }
@@ -534,26 +533,6 @@ fun MapSimulationScreen(
                                 checked = isIntervalsAutoSync,
                                 enabled = isIntervalsEnabled,
                                 onCheckedChange = { KmpDependencies.appSettings.isIntervalsIcuAutoSyncEnabled = it }
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Wi-Fi Only for Auto-Upload", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                Text(
-                                    if (isIntervalsWifiOnly) "Auto-upload waits for unmetered Wi-Fi" else "Auto-upload uses Wi-Fi or mobile data (4G/5G)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline
-                                )
-                            }
-                            Switch(
-                                checked = isIntervalsWifiOnly,
-                                enabled = isIntervalsEnabled && isIntervalsAutoSync,
-                                onCheckedChange = { KmpDependencies.appSettings.isIntervalsIcuWifiOnly = it }
                             )
                         }
                         Spacer(Modifier.height(8.dp))
