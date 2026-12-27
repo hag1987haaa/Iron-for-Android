@@ -296,12 +296,18 @@ actual fun PlatformMapView(
                             }
                         }
 
-                        val lapStep = when {
-                            totalDistance > 150_000.0 -> 10_000.0 // 150km超: 10kmごと
-                            totalDistance > 60_000.0 -> 5_000.0   // 60km超: 5kmごと
-                            totalDistance > 25_000.0 -> 2_000.0   // 25km超: 2kmごと
-                            else -> 1_000.0                       // 通常: 1kmごと
+                        // 単位設定に合わせて km またはマイルごとにマーカーを置く
+                        val isMetric = hag1987haaa.pebble.iron.KmpDependencies.appSettings.isMetric
+                        val unitMeters = if (isMetric) 1_000.0 else 1_609.344
+                        val unitLabel = if (isMetric) "km" else "mi"
+                        val totalUnits = totalDistance / unitMeters
+                        val lapStepUnits = when {
+                            totalUnits > 150.0 -> 10 // 150km/mi超: 10ごと
+                            totalUnits > 60.0 -> 5   // 60km/mi超: 5ごと
+                            totalUnits > 25.0 -> 2   // 25km/mi超: 2ごと
+                            else -> 1                // 通常: 1ごと
                         }
+                        val lapStep = lapStepUnits * unitMeters
 
                         var accumulatedDistance = 0.0
                         var nextLapDistance = lapStep
@@ -317,12 +323,12 @@ actual fun PlatformMapView(
                                     val curGeo = GeoPoint(pt.latitude, pt.longitude)
                                     accumulatedDistance += prevGeo.distanceToAsDouble(curGeo)
                                     if (accumulatedDistance >= nextLapDistance) {
-                                        val lapKm = (nextLapDistance / 1000.0).roundToInt()
+                                        val lapNumber = (nextLapDistance / unitMeters).roundToInt()
                                         view.overlays.add(Marker(view).apply {
                                             position = curGeo
                                             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                                            icon = createNumberIcon(view.context, lapKm)
-                                            title = "$lapKm km"
+                                            icon = createNumberIcon(view.context, lapNumber)
+                                            title = "$lapNumber $unitLabel"
                                         })
                                         nextLapDistance += lapStep
                                     }
