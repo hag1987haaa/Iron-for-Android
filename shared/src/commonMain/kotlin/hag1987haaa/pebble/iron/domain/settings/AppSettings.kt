@@ -588,6 +588,13 @@ class AppSettings {
     var lastSettingsTabName: String = "PHONE"
     var lastHistoryViewModeName: String = "SCROLL"
 
+    // 履歴カレンダーの週の始まり（false = 月曜, true = 日曜）
+    private val _weekStartsOnSunday = MutableStateFlow(false)
+    val weekStartsOnSundayFlow: StateFlow<Boolean> = _weekStartsOnSunday.asStateFlow()
+    var weekStartsOnSunday: Boolean
+        get() = _weekStartsOnSunday.value
+        set(value) { _weekStartsOnSunday.value = value }
+
     // BLE センサー設定
     var bleHeartRateDeviceAddress: String? = null // 下位互換用（現在選択中または最後に繋がったもの）
     var bleHeartRateDeviceName: String? = null

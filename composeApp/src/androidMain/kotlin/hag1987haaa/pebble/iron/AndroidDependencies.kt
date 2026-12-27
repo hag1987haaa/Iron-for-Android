@@ -304,6 +304,7 @@ object AndroidDependencies {
         settings.lastMainTab = prefs.getInt("last_main_tab", 0)
         settings.lastSettingsTabName = prefs.getString("last_settings_tab", "PHONE") ?: "PHONE"
         settings.lastHistoryViewModeName = prefs.getString("last_history_view", "SCROLL") ?: "SCROLL"
+        settings.weekStartsOnSunday = prefs.getBoolean("week_starts_on_sunday", false)
         settings.pebblePlatform = prefs.getString("pebble_platform", null)
 
         // BLE センサー設定
@@ -447,6 +448,7 @@ object AndroidDependencies {
                 putInt("last_main_tab", settings.lastMainTab)
                 putString("last_settings_tab", settings.lastSettingsTabName)
                 putString("last_history_view", settings.lastHistoryViewModeName)
+                putBoolean("week_starts_on_sunday", settings.weekStartsOnSunday)
                 if (!settings.pebblePlatform.isNullOrEmpty()) {
                     putString("pebble_platform", settings.pebblePlatform)
                 }
