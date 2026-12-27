@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import hag1987haaa.pebble.iron.importer.FitImportManager
+import androidx.core.content.IntentCompat
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
@@ -153,6 +155,31 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private val fitImportLauncher = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) {
+            lifecycleScope.launch { FitImportManager.importUris(this@MainActivity, uris) }
+        }
+    }
+
+    /** FIT files shared to Iron ("Share" / "Open with") from another app, e.g. Bryton Active. */
+    private fun handleFitImportIntent(intent: Intent?) {
+        if (intent == null) return
+        val uris: List<Uri> = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            )
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(
+                intent, Intent.EXTRA_STREAM, Uri::class.java
+            ).orEmpty()
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" })
+            else -> emptyList()
+        }
+        if (uris.isEmpty()) return
+        // Consume the intent so a configuration change does not import the file again.
+        intent.action = null
+        lifecycleScope.launch { FitImportManager.importUris(this@MainActivity, uris) }
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -626,6 +653,10 @@ class MainActivity : ComponentActivity() {
                 importLauncher.launch("*/*")
             }
 
+            override fun importFitFiles() {
+                fitImportLauncher.launch("*/*")
+            }
+
             override fun requestOverlayPermission() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     val intent = Intent(
@@ -887,6 +918,7 @@ class MainActivity : ComponentActivity() {
 
         // アシスタント / App Actions からの起動 Intent の処理
         AssistantActionHandler.handleIntent(this, intent)
+        if (savedInstanceState == null) handleFitImportIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -894,6 +926,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         // 既存インスタンス再利用時のアシスタント Intent 処理
         AssistantActionHandler.handleIntent(this, intent)
+        handleFitImportIntent(intent)
     }
 
     override fun onResume() {

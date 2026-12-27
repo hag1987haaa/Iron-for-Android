@@ -54,4 +54,5 @@
     <string name="activity_kayaking">カヤック</string>
     <string name="activity_rowing">ボート</string>
     <string name="activity_other">その他</string>
+    <string name="fit_import_share_label">Iron に読み込む</string>
 </resources>

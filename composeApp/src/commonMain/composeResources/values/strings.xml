@@ -490,6 +490,22 @@
     <string name="settings_backup_desc">Export all workout history (including weather &amp; notes) and app settings to a single JSON file for device migration.</string>
     <string name="settings_backup_export_btn">Export</string>
     <string name="settings_backup_import_btn">Import</string>
+    <string name="fit_import_title">Import workout file (FIT)</string>
+    <string name="fit_import_desc">Bring in rides recorded on a bike computer or watch, such as a Bryton. Share a .fit file to Iron, or pick one here. Imported workouts are saved to Health Connect like any other.</string>
+    <string name="fit_import_btn">Import FIT file</string>
+    <string name="fit_import_overlap_title">This ride overlaps a workout in Iron</string>
+    <string name="fit_import_overlap_imported">Imported file</string>
+    <string name="fit_import_overlap_existing">Already in Iron</string>
+    <string name="fit_import_overlap_desc">Replace removes the Iron workout (and its Health Connect copy) and keeps the imported ride, filling any heart rate gaps from the Iron recording.</string>
+    <string name="fit_import_replace">Replace</string>
+    <string name="fit_import_keep_both">Keep both</string>
+    <string name="fit_import_cancel">Don\'t import</string>
+    <string name="fit_import_done">Imported %1$s</string>
+    <string name="fit_import_done_hc">Imported %1$s · saved to Health Connect</string>
+    <string name="fit_import_duplicate">This ride is already in Iron</string>
+    <string name="fit_import_not_fit">Not a FIT workout file</string>
+    <string name="fit_import_no_data">The FIT file has no workout data</string>
+    <string name="fit_import_failed">Couldn\'t read the workout file</string>
 
     <!-- Indoor GPX export notes -->
     <string name="export_dialog_gpx_indoor_note">GPX export is unavailable because this workout has no GPS route. Use FIT or TCX to export heart rate, calories, and duration.</string>

@@ -562,6 +562,30 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
             }
         }
 
+        // 5-5. ワークアウトファイル (FIT) の読み込み（Bryton などのサイクルコンピューター）
+        Spacer(Modifier.height(12.dp))
+        Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(stringResource(Res.string.fit_import_title), style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(Res.string.fit_import_desc),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = { actions.importFitFiles() },
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.fit_import_btn), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+
         // Release Notes & Feedback (external browser)
         val uriHandler = LocalUriHandler.current
         Spacer(Modifier.height(24.dp))

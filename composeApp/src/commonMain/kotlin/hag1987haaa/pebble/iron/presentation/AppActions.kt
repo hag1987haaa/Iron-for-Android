@@ -19,6 +19,7 @@ interface AppActions {
     fun shareRunData(run: RunActivity, format: String) // ファイルを共有 (format: "gpx" or "tcx")
     fun exportData() // 全データをエクスポート
     fun importData() // バックアップからインポート
+    fun importFitFiles() {} // FIT ワークアウトファイルの読み込み（Bryton などのサイクルコンピューター）
     fun requestOverlayPermission() // 「他のアプリの上に重ねて表示」権限
     fun selectAutoExportFolder(format: String) // 自動エクスポート先フォルダ選択 (format: "gpx" or "tcx")
     fun openAutoExportFolder(format: String) // 自動エクスポート先フォルダを開く

@@ -54,4 +54,5 @@
     <string name="activity_kayaking">Kayaking</string>
     <string name="activity_rowing">Rowing</string>
     <string name="activity_other">Other</string>
+    <string name="fit_import_share_label">Import to Iron</string>
 </resources>
