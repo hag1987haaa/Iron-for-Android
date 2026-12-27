@@ -399,6 +399,13 @@ class AppSettings {
      * 0: Pace, 1: Distance, 2: Steps, 3: Altitude, 4: HR, 5: Calories, 7: Avg Pace, 8: Current Speed, 9: Clock, 10: Gain, 11: Cadence, 25: Avg Speed, 99: Cockpit
      */
     companion object {
+        /** Every activity type that existed before Iron tracked which types an install had seen. */
+        val LEGACY_ACTIVITY_TYPES: List<String> = listOf(
+            "RUNNING", "WALKING", "CYCLING", "HIKING", "KAYAKING", "ROWING", "OTHER",
+            "TRAIL_RUNNING", "MTB", "SKIING", "SNOWBOARDING", "SUP", "INLINE_SKATING",
+            "TREADMILL", "INDOOR_CYCLING", "STRENGTH_TRAINING", "CLIMBING", "BOULDERING",
+        )
+
         fun getDefaultMidTypes(activityType: ActivityType): List<Int> {
             return WorkoutTypeRegistry.getDefinition(activityType).watchDefaults.midTypes
         }
@@ -575,6 +582,24 @@ class AppSettings {
 
     fun resetEnabledActivityTypes() {
         enabledActivityTypes = defaultEnabledActivityTypes
+    }
+
+    /** Activity types this install has already offered (persisted), so newly added types can be enabled once. */
+    var knownActivityTypes: List<String> = emptyList()
+
+    /**
+     * Adds activity types introduced by an app update to the end of a saved activity list, so
+     * they show up without the user hunting for them; types the user later disables stay off.
+     * Returns true when the settings changed and should be saved.
+     */
+    fun enableNewlyAddedActivityTypes(): Boolean {
+        val all = ActivityType.entries.map { it.name }
+        val known = knownActivityTypes.ifEmpty { LEGACY_ACTIVITY_TYPES }.toSet()
+        val added = all.filter { it !in known && it !in _enabledActivityTypes.value }
+        val knownChanged = knownActivityTypes != all
+        knownActivityTypes = all
+        if (added.isNotEmpty()) _enabledActivityTypes.value = _enabledActivityTypes.value + added
+        return knownChanged || added.isNotEmpty()
     }
 
     // 最後に使用したアクティビティ種別
