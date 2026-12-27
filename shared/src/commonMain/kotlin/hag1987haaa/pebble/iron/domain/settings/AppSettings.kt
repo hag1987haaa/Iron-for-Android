@@ -642,6 +642,40 @@ class AppSettings {
         cockpitSlots = CockpitSlotType.DEFAULT_SLOTS
     }
 
+    // アクティビティ別のコックピット設定（未設定の種目は上の共通設定を使う）
+    private val _activityCockpitSlots = MutableStateFlow<Map<String, List<Int>>>(emptyMap())
+    val activityCockpitSlotsFlow: StateFlow<Map<String, List<Int>>> = _activityCockpitSlots.asStateFlow()
+    var activityCockpitSlots: Map<String, List<Int>>
+        get() = _activityCockpitSlots.value
+        set(value) {
+            val validNames = ActivityType.entries.map { it.name }.toSet()
+            _activityCockpitSlots.value = value
+                .filterKeys { it in validNames }
+                .mapValues { (_, slots) -> CockpitSlotType.normalizeSlots(slots) }
+            save()
+        }
+
+    /** Cockpit slots for [activityType]: its own layout if it has one, otherwise the shared one. */
+    fun getCockpitSlots(activityType: ActivityType): List<Int> =
+        _activityCockpitSlots.value[activityType.name] ?: cockpitSlots
+
+    fun hasCustomCockpitSlots(activityType: ActivityType): Boolean =
+        _activityCockpitSlots.value.containsKey(activityType.name)
+
+    /** Changes one slot of [activityType]'s layout, starting it from the shared layout if needed. */
+    fun setCockpitSlot(activityType: ActivityType, index: Int, slotId: Int) {
+        if (index !in 0 until CockpitSlotType.SLOT_COUNT) return
+        val updated = getCockpitSlots(activityType).toMutableList()
+        updated[index] = CockpitSlotType.fromId(slotId).id
+        activityCockpitSlots = activityCockpitSlots + (activityType.name to updated)
+    }
+
+    /** Drops [activityType]'s own layout so it follows the shared one again. */
+    fun clearCockpitSlots(activityType: ActivityType) {
+        if (!hasCustomCockpitSlots(activityType)) return
+        activityCockpitSlots = activityCockpitSlots - activityType.name
+    }
+
     // バックアップ復元などの一括更新を ViewModel へ通知するリビジョンカウンタ
     private val _settingsRevision = MutableStateFlow(0)
     val settingsRevisionFlow: StateFlow<Int> = _settingsRevision.asStateFlow()

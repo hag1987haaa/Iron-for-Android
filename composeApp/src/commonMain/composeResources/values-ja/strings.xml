@@ -542,6 +542,11 @@
     <string name="settings_cockpit_slot_bl">左下</string>
     <string name="settings_cockpit_slot_br">右下</string>
     <string name="settings_cockpit_reset">デフォルトに戻す</string>
+    <string name="settings_cockpit_all_activities">すべてのアクティビティ</string>
+    <string name="settings_cockpit_shared_note">共通レイアウト：専用の設定がないアクティビティで使われます。</string>
+    <string name="settings_cockpit_follows_shared_note">%1$s は共通レイアウトを使っています。スロットを変更すると専用レイアウトになります。</string>
+    <string name="settings_cockpit_custom_note">%1$s は専用レイアウトです。</string>
+    <string name="settings_cockpit_use_shared">共通レイアウトに戻す</string>
     <string name="cockpit_metric_none">なし（非表示）</string>
     <string name="cockpit_metric_distance">距離</string>
     <string name="cockpit_metric_steps">歩数</string>

@@ -1,5 +1,9 @@
 package hag1987haaa.pebble.iron.presentation
 
+import hag1987haaa.pebble.iron.domain.model.ActivityType
+import hag1987haaa.pebble.iron.util.getDisplayName
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +50,10 @@ fun WatchSettingsTab(viewModel: SettingsViewModel, actions: AppActions) {
     var isNotifExpanded by remember { mutableStateOf(false) }
     var isCockpitExpanded by remember { mutableStateOf(false) }
     val cockpitSlots by viewModel.cockpitSlots.collectAsState()
+    val activityCockpitSlots by viewModel.activityCockpitSlots.collectAsState()
+    val enabledActivityTypeNames by viewModel.enabledActivityTypes.collectAsState()
+    // null = the shared layout used by every activity without its own
+    var cockpitActivity by remember { mutableStateOf<ActivityType?>(null) }
     val scrollState = rememberScrollState()
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(16.dp)) {
@@ -71,10 +79,34 @@ fun WatchSettingsTab(viewModel: SettingsViewModel, actions: AppActions) {
             expanded = isCockpitExpanded,
             onToggle = { isCockpitExpanded = !isCockpitExpanded }
         ) {
+            val activityChoices = enabledActivityTypeNames
+                .mapNotNull { name -> ActivityType.entries.find { it.name == name } }
+                .ifEmpty { ActivityType.entries }
+            val selected = cockpitActivity
+            val isCustom = selected != null && activityCockpitSlots.containsKey(selected.name)
+            CockpitActivitySelector(
+                choices = activityChoices,
+                customized = activityCockpitSlots.keys,
+                selected = selected,
+                onSelect = { cockpitActivity = it },
+            )
             CockpitSlotsSettingsContent(
-                slots = cockpitSlots,
-                onSlotChange = { idx, slotId -> viewModel.updateCockpitSlot(idx, slotId) },
-                onReset = { viewModel.resetCockpitSlots() }
+                slots = selected?.let { activityCockpitSlots[it.name] } ?: cockpitSlots,
+                onSlotChange = { idx, slotId ->
+                    if (selected == null) viewModel.updateCockpitSlot(idx, slotId)
+                    else viewModel.updateCockpitSlot(selected, idx, slotId)
+                },
+                onReset = {
+                    if (selected == null) viewModel.resetCockpitSlots()
+                    else viewModel.clearCockpitSlots(selected)
+                },
+                layoutNote = when {
+                    selected == null -> stringResource(Res.string.settings_cockpit_shared_note)
+                    isCustom -> stringResource(Res.string.settings_cockpit_custom_note, selected.getDisplayName())
+                    else -> stringResource(Res.string.settings_cockpit_follows_shared_note, selected.getDisplayName())
+                },
+                resetLabel = if (selected != null && isCustom) stringResource(Res.string.settings_cockpit_use_shared) else null,
+                showReset = selected == null || isCustom,
             )
         }
 
@@ -166,10 +198,42 @@ private fun cockpitSlotSampleValue(slot: CockpitSlotType): String = when (slot) 
 }
 
 @Composable
+private fun CockpitActivitySelector(
+    choices: List<ActivityType>,
+    customized: Set<String>,
+    selected: ActivityType?,
+    onSelect: (ActivityType?) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FilterChip(
+            selected = selected == null,
+            onClick = { onSelect(null) },
+            label = { Text(stringResource(Res.string.settings_cockpit_all_activities)) },
+        )
+        choices.forEach { type ->
+            FilterChip(
+                selected = selected == type,
+                onClick = { onSelect(type) },
+                label = { Text(type.getDisplayName()) },
+                leadingIcon = if (type.name in customized) {
+                    { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp)) }
+                } else null,
+            )
+        }
+    }
+}
+
+@Composable
 private fun CockpitSlotsSettingsContent(
     slots: List<Int>,
     onSlotChange: (Int, Int) -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    layoutNote: String? = null,
+    resetLabel: String? = null,
+    showReset: Boolean = true,
 ) {
     val normalized = CockpitSlotType.normalizeSlots(slots)
 
@@ -183,6 +247,15 @@ private fun CockpitSlotsSettingsContent(
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.fillMaxWidth()
         )
+        if (layoutNote != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = layoutNote,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Spacer(Modifier.height(14.dp))
 
         // Pebble Watch ビジュアルプレビュー（中段4セルを直接タップして選択）
@@ -199,9 +272,11 @@ private fun CockpitSlotsSettingsContent(
         )
 
         Spacer(Modifier.height(4.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onReset) {
-                Text(stringResource(Res.string.settings_cockpit_reset))
+        if (showReset) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onReset) {
+                    Text(resetLabel ?: stringResource(Res.string.settings_cockpit_reset))
+                }
             }
         }
     }

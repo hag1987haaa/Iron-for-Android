@@ -70,6 +70,7 @@ data class SettingsBackup(
     val hrSamplingInterval: Int? = null,
     val isManualPauseMoveReminderEnabled: Boolean? = null,
     val cockpitSlots: List<Int>? = null,
+    val activityCockpitSlots: Map<String, List<Int>>? = null,
 
     // Map, display & controls
     val isMapSwipePanEnabled: Boolean? = null,
@@ -218,6 +219,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     hrSamplingInterval = hrSamplingInterval,
     isManualPauseMoveReminderEnabled = isManualPauseMoveReminderEnabled,
     cockpitSlots = cockpitSlots,
+    activityCockpitSlots = activityCockpitSlots,
     isMapSwipePanEnabled = isMapSwipePanEnabled,
     isMapHeadingUp = isMapHeadingUp,
     isAutoShowMapOnReadyEnabled = isAutoShowMapOnReadyEnabled,
@@ -293,6 +295,7 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.hrSamplingInterval?.let { hrSamplingInterval = it }
         backup.isManualPauseMoveReminderEnabled?.let { isManualPauseMoveReminderEnabled = it }
         backup.cockpitSlots?.let { cockpitSlots = it }
+        backup.activityCockpitSlots?.let { activityCockpitSlots = it }
 
         backup.isMapSwipePanEnabled?.let { isMapSwipePanEnabled = it }
         backup.isMapHeadingUp?.let { isMapHeadingUp = it }

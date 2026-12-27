@@ -1,5 +1,6 @@
 package hag1987haaa.pebble.iron.pebble
 
+import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.LocationPoint
 import hag1987haaa.pebble.iron.domain.settings.AppSettings
 import hag1987haaa.pebble.iron.domain.tracker.RunStatistics
@@ -163,6 +164,24 @@ class PebbleMetricsFormatterTest {
         settings.isMetric = false
         settings.cockpitSlots = listOf(13, 0, 8, 9)
         assertEquals("13,85|0,|8,328|9,656", PebbleMetricsFormatter.generateCockpitDataString(stats, settings))
+    }
+
+    @Test
+    fun cockpitDataUsesTheActivitysOwnLayout() {
+        val settings = AppSettings().apply { cockpitSlots = listOf(5, 6, 9, 12) }
+        settings.setCockpitSlot(ActivityType.CYCLING, 0, 11) // starts from the shared layout
+        val cycling = RunStatistics(activityType = ActivityType.CYCLING)
+        val running = RunStatistics(activityType = ActivityType.RUNNING)
+
+        assertEquals("11,0.0|6,--|9,--|12,--", PebbleMetricsFormatter.generateCockpitDataString(cycling, settings))
+        assertEquals("5,--|6,--|9,--|12,--", PebbleMetricsFormatter.generateCockpitDataString(running, settings))
+
+        // Editing the shared layout doesn't touch an activity that has its own…
+        settings.cockpitSlots = listOf(1, 2, 3, 4)
+        assertEquals("11,0.0|6,--|9,--|12,--", PebbleMetricsFormatter.generateCockpitDataString(cycling, settings))
+        // …until it goes back to the shared layout.
+        settings.clearCockpitSlots(ActivityType.CYCLING)
+        assertEquals(listOf(1, 2, 3, 4), settings.getCockpitSlots(ActivityType.CYCLING))
     }
 
     @Test

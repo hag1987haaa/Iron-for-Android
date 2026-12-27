@@ -312,6 +312,18 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
         hag1987haaa.pebble.iron.KmpDependencies.trackerEngine.triggerStatisticsUpdate()
     }
 
+    val activityCockpitSlots: StateFlow<Map<String, List<Int>>> = settings.activityCockpitSlotsFlow
+
+    fun updateCockpitSlot(activityType: ActivityType, index: Int, slotId: Int) {
+        settings.setCockpitSlot(activityType, index, slotId)
+        hag1987haaa.pebble.iron.KmpDependencies.trackerEngine.triggerStatisticsUpdate()
+    }
+
+    fun clearCockpitSlots(activityType: ActivityType) {
+        settings.clearCockpitSlots(activityType)
+        hag1987haaa.pebble.iron.KmpDependencies.trackerEngine.triggerStatisticsUpdate()
+    }
+
     fun updateMusicControlEnabled(enabled: Boolean) {
         settings.isMusicControlEnabled = enabled
         _isMusicControlEnabled.value = enabled
