@@ -75,6 +75,10 @@ class HealthConnectManager(private val context: Context) {
     }
 
     suspend fun writeRunActivityResult(run: RunActivity): HealthSyncResult {
+        if (run.type == ActivityType.HR_ONLY) {
+            // Heart-rate-only recordings are merged into an imported ride, which is written instead.
+            return HealthSyncResult.Error("Heart Rate Only recordings are not written to Health Connect")
+        }
         if (!isAvailable()) {
             return HealthSyncResult.Error("Health Connect is not available on this device")
         }
@@ -155,6 +159,7 @@ class HealthConnectManager(private val context: Context) {
                 ActivityType.CLIMBING -> ExerciseSessionRecord.EXERCISE_TYPE_ROCK_CLIMBING
                 ActivityType.BOULDERING -> ExerciseSessionRecord.EXERCISE_TYPE_ROCK_CLIMBING
                 ActivityType.OTHER -> ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
+                ActivityType.HR_ONLY -> ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
             }
 
             val recordVersion = System.currentTimeMillis()

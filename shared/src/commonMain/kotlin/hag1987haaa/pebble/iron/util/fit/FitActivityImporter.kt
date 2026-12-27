@@ -202,7 +202,7 @@ object FitActivityImporter {
      * case for bike-computer files; the type can be changed on the detail screen.
      */
     fun activityTypeFor(sport: Int?, subSport: Int?, hasGps: Boolean): ActivityType {
-        val defs = ActivityType.entries.map { it to WorkoutTypeRegistry.getDefinition(it) }
+        val defs = ActivityType.entries.filter { it != ActivityType.HR_ONLY }.map { it to WorkoutTypeRegistry.getDefinition(it) }
         val type = when {
             sport == null -> ActivityType.CYCLING
             else -> defs.firstOrNull { (_, d) -> d.fitSport == sport && subSport != null && subSport != 0 && d.fitSubSport == subSport }?.first
@@ -266,6 +266,32 @@ object FitActivityImporter {
         if (abs(imported.startTime.epochSeconds - existing.startTime.epochSeconds) > 60) return false
         val d = max(imported.distanceMeters, existing.distanceMeters)
         return d < 1.0 || abs(imported.distanceMeters - existing.distanceMeters) / d <= 0.02
+    }
+
+    data class HeartRateMerge(
+        /** The imported ride with heart-rate gaps filled. */
+        val run: RunActivity,
+        /** Heart Rate Only recordings used up by this ride; safe to delete. */
+        val consumed: List<RunActivity>,
+    )
+
+    /**
+     * Merges Heart Rate Only recordings ([ActivityType.HR_ONLY], full details with route) into
+     * [imported] without asking. A recording is reported as consumed only when the ride covers at
+     * least [consumeCoverage] of it, so one that spans two bike-computer files can fill both.
+     */
+    fun mergeHeartRateOnly(imported: RunActivity, recordings: List<RunActivity>, consumeCoverage: Double = 0.8): HeartRateMerge {
+        var run = imported
+        val consumed = mutableListOf<RunActivity>()
+        for (rec in recordings.filter { it.type == ActivityType.HR_ONLY }.sortedBy { it.startTime }) {
+            val start = max(imported.startTime.epochSeconds, rec.startTime.epochSeconds)
+            val end = min(imported.endOrStart().epochSeconds, rec.endOrStart().epochSeconds)
+            if (end <= start) continue
+            run = withHeartRateFrom(run, rec)
+            val recLength = (rec.endOrStart().epochSeconds - rec.startTime.epochSeconds).coerceAtLeast(1)
+            if ((end - start).toDouble() / recLength >= consumeCoverage) consumed += rec
+        }
+        return HeartRateMerge(run, consumed)
     }
 
     /** Workouts in Iron that cover mostly the same time as [imported]. */

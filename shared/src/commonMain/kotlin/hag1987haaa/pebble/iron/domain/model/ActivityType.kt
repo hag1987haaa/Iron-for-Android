@@ -21,5 +21,8 @@ enum class ActivityType(val displayName: String) {
     INDOOR_CYCLING("Indoor Cycling"),
     STRENGTH_TRAINING("Strength Training"),
     CLIMBING("Climbing"),
-    BOULDERING("Bouldering")
+    BOULDERING("Bouldering"),
+    // Records only the Pebble's heart rate (no GPS), to be merged into a ride imported from a
+    // bike computer. Registry id 19 (18 is reserved for Downhill Skiing).
+    HR_ONLY("Heart Rate Only")
 }

@@ -15,6 +15,7 @@ import hag1987haaa.pebble.iron.fit_import_failed
 import hag1987haaa.pebble.iron.fit_import_no_data
 import hag1987haaa.pebble.iron.fit_import_not_fit
 import hag1987haaa.pebble.iron.presentation.FitImportUi
+import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
 import hag1987haaa.pebble.iron.util.fit.FitActivityImporter
 import kotlinx.coroutines.Dispatchers
@@ -72,12 +73,21 @@ object FitImportManager {
         var run = FitActivityImporter.toRunActivity(summary, settings.calorieProfile())
 
         val existing = repo.getAllRuns().first()
-        existing.firstOrNull { FitActivityImporter.isSameRide(run, it) }?.let { same ->
+        val (hrOnly, workouts) = existing.partition { it.type == ActivityType.HR_ONLY }
+        workouts.firstOrNull { FitActivityImporter.isSameRide(run, it) }?.let { same ->
             toast(context, getString(Res.string.fit_import_duplicate))
             return same.id
         }
 
-        val overlapping = FitActivityImporter.findOverlapping(run, existing)
+        // Heart Rate Only recordings (the Pebble worn alongside the bike computer) merge in
+        // automatically; only real workouts that overlap need the user's decision.
+        val hrRecordings = hrOnly
+            .filter { FitActivityImporter.overlapFraction(run, it) > 0.0 }
+            .mapNotNull { repo.getRunDetails(it.id) }
+        val merge = FitActivityImporter.mergeHeartRateOnly(run, hrRecordings)
+        run = merge.run
+
+        val overlapping = FitActivityImporter.findOverlapping(run, workouts)
         val decision = if (overlapping.isEmpty()) {
             FitImportUi.Decision.KEEP_BOTH
         } else {
@@ -85,21 +95,24 @@ object FitImportManager {
         }
         if (decision == FitImportUi.Decision.CANCEL) return null
 
+        val toDelete = merge.consumed.toMutableList()
         if (decision == FitImportUi.Decision.REPLACE) {
             val details = overlapping.mapNotNull { repo.getRunDetails(it.id) }
             // Use the Iron recording with the most heart rate samples (usually the Pebble) to fill gaps.
             details.maxByOrNull { d -> d.route.count { it.heartRate != null } }?.let { source ->
                 run = FitActivityImporter.withHeartRateFrom(run, source)
             }
-            for (old in details) {
-                try {
-                    AndroidDependencies.healthConnectManager.deleteRunActivity(old)
-                } catch (e: Exception) {
-                    Log.w(TAG, "Could not delete Health Connect copy of run ${old.id}", e)
-                }
-                repo.deleteRun(old.id)
-            }
+            toDelete += details
         }
+        for (old in toDelete) {
+            try {
+                AndroidDependencies.healthConnectManager.deleteRunActivity(old)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not delete Health Connect copy of run ${old.id}", e)
+            }
+            repo.deleteRun(old.id)
+        }
+        if (merge.consumed.isNotEmpty()) Log.i(TAG, "Merged ${merge.consumed.size} Heart Rate Only recording(s) into the import")
 
         val savedId = repo.saveRun(run)
         val saved = repo.getRunDetails(savedId) ?: run.copy(id = savedId)

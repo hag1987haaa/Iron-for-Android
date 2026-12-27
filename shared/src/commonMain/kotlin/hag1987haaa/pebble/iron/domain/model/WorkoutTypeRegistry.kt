@@ -434,6 +434,35 @@ object WorkoutTypeRegistry {
                 lowerTypes = listOf(104, 105),
             ),
         )
+        ActivityType.HR_ONLY -> WorkoutTypeDefinition(
+            // Heart rate only: the Pebble's heart rate is recorded alongside a bike computer
+            // and merged into the ride when its FIT file is imported. Not sent to Health
+            // Connect on its own, so the ride is not counted twice.
+            // id 19, not 18: 18 is taken by Downhill Skiing (ski/snowboard PR). Types are looked
+            // up by id, so it need not equal the enum position.
+            id = 19,
+            name = "HR_ONLY",
+            displayName = "Heart Rate Only",
+            pebbleLabel = "HR ONLY",
+            baseActivityType = ActivityType.HR_ONLY,
+            usesGps = false,
+            supportsAutoPause = false,
+            maxReasonableSpeedMps = 5.0,
+            preferSpeedOverPace = false,
+            cadenceUnit = "rpm",
+            stepCadenceWindowSec = 0,
+            tcxSportType = "Other",
+            fitSport = 0,
+            fitSubSport = 0,
+            assistantKeywords = listOf("heart rate only", "hr only", "心拍のみ"),
+            watchDefaults = WatchWorkoutDefaults(
+                mapZoom = 16,
+                hrZoneMin = 110,
+                hrZoneMax = 160,
+                midTypes = listOf(4, 9, 5, 13),
+                lowerTypes = listOf(104, 105),
+            ),
+        )
     }
 
     val defaultTypes: List<WorkoutTypeDefinition> = ActivityType.entries.map { getDefinition(it) }

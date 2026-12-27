@@ -16,6 +16,8 @@ import kotlinx.datetime.toLocalDateTime
 object AutoExporter {
     suspend fun execute(context: Context, run: RunActivity): List<String> = withContext(Dispatchers.IO) {
         val exportedFormats = mutableListOf<String>()
+        // Heart-rate-only recordings wait to be merged into an imported ride; don't export them.
+        if (run.type == hag1987haaa.pebble.iron.domain.model.ActivityType.HR_ONLY) return@withContext exportedFormats
         // もしDBから読み込んだデータでなければ（routeが空など）、DBから最新版を取得し直す
         val finalRun = if (run.route.isEmpty() && run.id != 0L) {
             KmpDependencies.runRepository.getRunDetails(run.id) ?: run

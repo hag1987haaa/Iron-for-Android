@@ -491,7 +491,7 @@
     <string name="settings_backup_export_btn">エクスポート</string>
     <string name="settings_backup_import_btn">インポート</string>
     <string name="fit_import_title">ワークアウトファイルの読み込み (FIT)</string>
-    <string name="fit_import_desc">Bryton などのサイクルコンピューターやウォッチで記録したライドを取り込みます。.fit ファイルを Iron に共有するか、ここで選択してください。取り込んだワークアウトは通常どおり Health Connect に保存されます。</string>
+    <string name="fit_import_desc">Bryton などのサイクルコンピューターやウォッチで記録したライドを取り込みます。.fit ファイルを Iron に共有するか、ここで選択してください。取り込んだワークアウトは通常どおり Health Connect に保存されます。ライド中に Pebble で「心拍のみ」を記録しておくと、心拍が自動で統合されます。</string>
     <string name="fit_import_btn">FIT ファイルを読み込む</string>
     <string name="fit_import_overlap_title">Iron のワークアウトと時間が重なっています</string>
     <string name="fit_import_overlap_imported">読み込むファイル</string>
@@ -515,6 +515,7 @@
     <!-- Climbing & Bouldering + FIT -->
     <string name="activity_climbing">クライミング</string>
     <string name="activity_bouldering">ボルダリング</string>
+    <string name="activity_hr_only">心拍のみ</string>
     <string name="export_dialog_fit_button">FITで共有</string>
     <string name="export_dialog_fit_desc">FIT: 全18種目の正確な種別ID・心拍・ケイデンス・パワー・屋内種目に対応したバイナリ形式です。</string>
 

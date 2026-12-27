@@ -28,6 +28,7 @@ fun ActivityType.getDisplayName(): String {
         ActivityType.STRENGTH_TRAINING -> stringResource(Res.string.activity_strength_training)
         ActivityType.CLIMBING -> stringResource(Res.string.activity_climbing)
         ActivityType.BOULDERING -> stringResource(Res.string.activity_bouldering)
+        ActivityType.HR_ONLY -> stringResource(Res.string.activity_hr_only)
     }
 }
 
@@ -51,6 +52,7 @@ fun ActivityType.getPastelColor(): androidx.compose.ui.graphics.Color {
         ActivityType.STRENGTH_TRAINING -> IronColors.COLOR_STRENGTH_TRAINING
         ActivityType.CLIMBING -> IronColors.COLOR_CLIMBING
         ActivityType.BOULDERING -> IronColors.COLOR_BOULDERING
+        ActivityType.HR_ONLY -> IronColors.COLOR_OTHER
     }
     return androidx.compose.ui.graphics.Color(hex)
 }

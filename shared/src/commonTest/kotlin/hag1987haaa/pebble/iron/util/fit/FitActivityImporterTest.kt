@@ -145,6 +145,7 @@ class FitActivityImporterTest {
         assertEquals(ActivityType.HIKING, FitActivityImporter.activityTypeFor(17, null, hasGps = true))
         assertEquals(ActivityType.CYCLING, FitActivityImporter.activityTypeFor(null, null, hasGps = true))
         assertEquals(ActivityType.OTHER, FitActivityImporter.activityTypeFor(200, 0, hasGps = true))
+        assertEquals(ActivityType.OTHER, FitActivityImporter.activityTypeFor(0, 0, hasGps = true)) // generic, never HR_ONLY
     }
 
     @Test
@@ -239,5 +240,27 @@ class FitActivityImporterTest {
         assertEquals(listOf(130, 130, 130, 130, 130, 150, 150, 150, 150, 150), merged.route.map { it.heartRate })
         assertEquals(140.0, merged.avgHeartRate)
         assertEquals(150.0, merged.maxHeartRate)
+    }
+
+    @Test
+    fun heartRateOnlyRecordingsMergeAndAreConsumedWhenCovered() {
+        fun sec(n: Long) = Instant.fromEpochSeconds(start.epochSeconds + n)
+        val ride = RunActivity(type = ActivityType.CYCLING, startTime = start, endTime = sec(99),
+            route = (0L until 100L).map { LocationPoint(39.6, -105.9, timestamp = sec(it)) })
+        fun hr(id: Long, from: Long, to: Long) = RunActivity(id = id, type = ActivityType.HR_ONLY,
+            startTime = sec(from), endTime = sec(to),
+            route = (from..to).map { LocationPoint(0.0, 0.0, heartRate = 140, timestamp = sec(it)) })
+        val wornForRide = hr(1, -10, 105)      // started a bit early: mostly covered
+        val spansTwoRides = hr(2, 50, 400)     // covers this ride and the next one
+        val walkBefore = hr(3, -600, -300).copy(type = ActivityType.WALKING)
+
+        val merged = FitActivityImporter.mergeHeartRateOnly(ride, listOf(wornForRide, spansTwoRides, walkBefore))
+        assertTrue(merged.run.route.all { it.heartRate == 140 })
+        assertEquals(140.0, merged.run.avgHeartRate)
+        assertEquals(listOf(1L), merged.consumed.map { it.id })
+
+        val second = FitActivityImporter.mergeHeartRateOnly(ride, listOf(spansTwoRides))
+        assertTrue(second.consumed.isEmpty())
+        assertEquals(55, second.run.route.count { it.heartRate == 140 }) // 50..99, plus 45..49 within the 5 s match window
     }
 }

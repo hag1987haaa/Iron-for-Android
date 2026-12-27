@@ -491,7 +491,7 @@
     <string name="settings_backup_export_btn">Export</string>
     <string name="settings_backup_import_btn">Import</string>
     <string name="fit_import_title">Import workout file (FIT)</string>
-    <string name="fit_import_desc">Bring in rides recorded on a bike computer or watch, such as a Bryton. Share a .fit file to Iron, or pick one here. Imported workouts are saved to Health Connect like any other.</string>
+    <string name="fit_import_desc">Bring in rides recorded on a bike computer or watch, such as a Bryton. Share a .fit file to Iron, or pick one here. Imported workouts are saved to Health Connect like any other. Record a “Heart Rate Only” workout on the Pebble during the ride and its heart rate is merged in automatically.</string>
     <string name="fit_import_btn">Import FIT file</string>
     <string name="fit_import_overlap_title">This ride overlaps a workout in Iron</string>
     <string name="fit_import_overlap_imported">Imported file</string>
@@ -515,6 +515,7 @@
     <!-- Climbing & Bouldering + FIT -->
     <string name="activity_climbing">Climbing</string>
     <string name="activity_bouldering">Bouldering</string>
+    <string name="activity_hr_only">Heart Rate Only</string>
     <string name="export_dialog_fit_button">Share as FIT</string>
     <string name="export_dialog_fit_desc">FIT: Binary format with exact workout type (all 18 activities), heart rate, cadence, power, and indoor support.</string>
 
