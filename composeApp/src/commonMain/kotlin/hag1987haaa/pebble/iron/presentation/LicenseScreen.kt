@@ -102,6 +102,18 @@ fun LicenseScreen(onBack: () -> Unit) {
             "Copyright 2018-2024 JetBrains s.r.o.",
             "Apache License 2.0",
             APACHE_2_0,
+        ),
+        LibraryLicense(
+            "OkHttp",
+            "Copyright 2019 Square, Inc.",
+            "Apache License 2.0",
+            APACHE_2_0,
+        ),
+        LibraryLicense(
+            "Okio",
+            "Copyright 2013 Square, Inc.",
+            "Apache License 2.0",
+            APACHE_2_0,
         )
     )
 
