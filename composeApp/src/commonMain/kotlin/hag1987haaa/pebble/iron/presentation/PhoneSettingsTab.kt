@@ -32,6 +32,8 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
@@ -364,6 +366,11 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                 Text(text = stringResource(Res.string.settings_auto_export_indoor_gpx_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             }
         }
+
+        // 2.5 外部サービス連携（Intervals.icu BYOK・初期値オフ）
+        Spacer(Modifier.height(24.dp))
+        SettingsSectionHeader(stringResource(Res.string.settings_section_intervals_icu))
+        IntervalsIcuSettingsCard(actions = actions)
 
         // 3. プライバシー
         Spacer(Modifier.height(24.dp))
@@ -1117,4 +1124,257 @@ private fun OptionalNumberField(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         suffix = { Text(suffix) }
     )
+}
+
+@Composable
+private fun IntervalsIcuSettingsCard(actions: AppActions) {
+    val uriHandler = LocalUriHandler.current
+    val isIntervalsEnabled by KmpDependencies.appSettings.isIntervalsIcuEnabledFlow.collectAsState()
+    val isIntervalsAutoSync by KmpDependencies.appSettings.isIntervalsIcuAutoSyncEnabledFlow.collectAsState()
+    var hasIntervalsKey by remember { mutableStateOf(actions.hasIntervalsIcuApiKey()) }
+    var isExpanded by remember { mutableStateOf(isIntervalsEnabled || hasIntervalsKey) }
+    var intervalsApiKeyInput by remember { mutableStateOf("") }
+    var showIntervalsKey by remember { mutableStateOf(false) }
+    var isTestingIntervals by remember { mutableStateOf(false) }
+    var intervalsTestResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var isFlushingIntervals by remember { mutableStateOf(false) }
+    var intervalsFlushCounts by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+
+    val keySavedMsg = stringResource(Res.string.settings_intervals_key_saved_msg)
+    val keyClearedMsg = stringResource(Res.string.settings_intervals_key_cleared_msg)
+
+    Surface(
+        tonalElevation = 2.dp,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isExpanded = !isExpanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CloudUpload,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = if (isIntervalsEnabled && hasIntervalsKey) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.settings_intervals_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = stringResource(Res.string.settings_intervals_desc),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                Switch(
+                    checked = isIntervalsEnabled,
+                    onCheckedChange = { checked ->
+                        if (checked) {
+                            isExpanded = true
+                            if (!hasIntervalsKey && intervalsApiKeyInput.trim().isNotEmpty()) {
+                                actions.saveIntervalsIcuApiKey(intervalsApiKeyInput.trim())
+                                intervalsApiKeyInput = ""
+                                hasIntervalsKey = actions.hasIntervalsIcuApiKey()
+                            }
+                            KmpDependencies.appSettings.isIntervalsIcuEnabled = hasIntervalsKey
+                        } else {
+                            KmpDependencies.appSettings.isIntervalsIcuEnabled = false
+                        }
+                    }
+                )
+            }
+
+            if (isExpanded) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = when {
+                        isIntervalsEnabled && hasIntervalsKey -> stringResource(Res.string.settings_intervals_status_enabled)
+                        hasIntervalsKey -> stringResource(Res.string.settings_intervals_status_key_saved)
+                        else -> stringResource(Res.string.settings_intervals_status_disabled)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isIntervalsEnabled && hasIntervalsKey) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .clickable {
+                            runCatching { uriHandler.openUri("https://intervals.icu/settings") }
+                        }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(Res.string.settings_intervals_open_settings),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = intervalsApiKeyInput,
+                    onValueChange = { intervalsApiKeyInput = it },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (hasIntervalsKey) Res.string.settings_intervals_api_key_replace_label
+                                else Res.string.settings_intervals_api_key_label
+                            )
+                        )
+                    },
+                    singleLine = true,
+                    visualTransformation = if (showIntervalsKey) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showIntervalsKey = !showIntervalsKey }) {
+                            Icon(
+                                imageVector = if (showIntervalsKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = null
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            val trimmed = intervalsApiKeyInput.trim()
+                            if (trimmed.isNotEmpty()) {
+                                actions.saveIntervalsIcuApiKey(trimmed)
+                                intervalsApiKeyInput = ""
+                                hasIntervalsKey = actions.hasIntervalsIcuApiKey()
+                                KmpDependencies.appSettings.isIntervalsIcuEnabled = true
+                                intervalsTestResult = true to keySavedMsg
+                            }
+                        },
+                        enabled = intervalsApiKeyInput.trim().isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(Res.string.settings_intervals_save_key))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            isTestingIntervals = true
+                            intervalsTestResult = null
+                            val keyArg = intervalsApiKeyInput.trim().takeIf { it.isNotEmpty() }
+                            actions.testIntervalsIcuConnection(keyArg) { ok, msg ->
+                                isTestingIntervals = false
+                                intervalsTestResult = ok to msg
+                            }
+                        },
+                        enabled = !isTestingIntervals && (hasIntervalsKey || intervalsApiKeyInput.trim().isNotEmpty()),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (isTestingIntervals) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(Res.string.settings_intervals_test))
+                        }
+                    }
+                    if (hasIntervalsKey) {
+                        OutlinedButton(
+                            onClick = {
+                                actions.clearIntervalsIcuApiKey()
+                                hasIntervalsKey = false
+                                intervalsApiKeyInput = ""
+                                intervalsTestResult = true to keyClearedMsg
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Text(stringResource(Res.string.settings_intervals_clear))
+                        }
+                    }
+                }
+                intervalsTestResult?.let { (ok, msg) ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    )
+                }
+
+                if (hasIntervalsKey) {
+                    HorizontalDivider(Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(Res.string.settings_intervals_auto_upload_title),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = stringResource(Res.string.settings_intervals_auto_upload_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        Switch(
+                            checked = isIntervalsAutoSync,
+                            enabled = isIntervalsEnabled,
+                            onCheckedChange = { KmpDependencies.appSettings.isIntervalsIcuAutoSyncEnabled = it }
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            isFlushingIntervals = true
+                            intervalsFlushCounts = null
+                            actions.flushIntervalsIcuPending { synced, failed ->
+                                isFlushingIntervals = false
+                                intervalsFlushCounts = synced to failed
+                            }
+                        },
+                        enabled = isIntervalsEnabled && !isFlushingIntervals,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            stringResource(
+                                if (isFlushingIntervals) Res.string.settings_intervals_flushing_btn
+                                else Res.string.settings_intervals_flush_btn
+                            )
+                        )
+                    }
+                    intervalsFlushCounts?.let { (synced, failed) ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(Res.string.settings_intervals_flush_result, synced, failed),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(Res.string.settings_intervals_privacy_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+    }
 }

@@ -1244,7 +1244,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                     }
                                 }
 
-                                // Intervals.icu BYOK Sync (visible ONLY when explicitly enabled in Experimental settings)
+                                // Intervals.icu BYOK Sync (visible ONLY when explicitly enabled in Phone Settings)
                                 val isIntervalsEnabled by KmpDependencies.appSettings.isIntervalsIcuEnabledFlow.collectAsState()
                                 if (isIntervalsEnabled) {
                                     Spacer(modifier = Modifier.height(16.dp))
@@ -1260,16 +1260,22 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                     ) {
                                         Column(modifier = Modifier.padding(12.dp)) {
                                             Text(
-                                                text = "Intervals.icu (Experimental)",
+                                                text = stringResource(Res.string.detail_intervals_title),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             val statusText = when {
-                                                isIntervalsSynced -> "Status: Synced" + (run.intervalsActivityId?.let { " (ID: $it)" } ?: "")
-                                                isIntervalsPending -> "Status: Pending auto-upload (waiting for network)"
-                                                run.intervalsSyncStatus == "FAILED" -> "Status: Failed"
-                                                else -> "Status: Not synced"
+                                                isIntervalsSynced && !run.intervalsActivityId.isNullOrBlank() ->
+                                                    stringResource(Res.string.detail_intervals_status_synced_id, run.intervalsActivityId!!)
+                                                isIntervalsSynced ->
+                                                    stringResource(Res.string.detail_intervals_status_synced)
+                                                isIntervalsPending ->
+                                                    stringResource(Res.string.detail_intervals_status_pending)
+                                                run.intervalsSyncStatus == "FAILED" ->
+                                                    stringResource(Res.string.detail_intervals_status_failed)
+                                                else ->
+                                                    stringResource(Res.string.detail_intervals_status_not_synced)
                                             }
                                             Text(
                                                 text = statusText,
@@ -1320,12 +1326,17 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                                         contentDescription = null
                                                     )
                                                     Spacer(modifier = Modifier.width(8.dp))
-                                                    Text(if (isIntervalsSynced) "Update on Intervals.icu" else "Upload to Intervals.icu")
+                                                    Text(
+                                                        stringResource(
+                                                            if (isIntervalsSynced) Res.string.detail_intervals_update_btn
+                                                            else Res.string.detail_intervals_upload_btn
+                                                        )
+                                                    )
                                                 }
                                             }
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
-                                                text = "※ One-way sync (Iron → Intervals.icu). Overwrites title & description on Intervals.icu.",
+                                                text = stringResource(Res.string.detail_intervals_one_way_note),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.outline
                                             )

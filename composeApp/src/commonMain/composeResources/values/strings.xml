@@ -558,4 +558,35 @@
     <string name="cockpit_metric_avg_cadence">Average Cadence</string>
     <string name="settings_label_release_notes_feedback">Release Notes &amp; Feedback</string>
     <string name="settings_desc_release_notes_feedback">View changelog, feature requests, and bug reports</string>
+
+    <!-- Intervals.icu BYOK Integration -->
+    <string name="settings_section_intervals_icu">External Service Sync (Optional)</string>
+    <string name="settings_intervals_title">Intervals.icu Sync</string>
+    <string name="settings_intervals_desc">Directly upload FIT workouts from your device using your personal API key (BYOK, disabled by default).</string>
+    <string name="settings_intervals_privacy_note">No developer server is used. Your API key is encrypted in AndroidKeyStore and never included in backups. One-way sync (Iron → Intervals.icu); edits on Intervals.icu are not synced back.</string>
+    <string name="settings_intervals_status_enabled">Status: Enabled (API key encrypted on device)</string>
+    <string name="settings_intervals_status_key_saved">Status: Disabled (API key stored on device)</string>
+    <string name="settings_intervals_status_disabled">Status: Disabled (No API key configured)</string>
+    <string name="settings_intervals_open_settings">Get API key at intervals.icu/settings</string>
+    <string name="settings_intervals_api_key_label">Personal API Key</string>
+    <string name="settings_intervals_api_key_replace_label">Replace Personal API Key</string>
+    <string name="settings_intervals_save_key">Save Key</string>
+    <string name="settings_intervals_test">Test</string>
+    <string name="settings_intervals_clear">Clear</string>
+    <string name="settings_intervals_key_saved_msg">API key encrypted &amp; saved on device.</string>
+    <string name="settings_intervals_key_cleared_msg">API key deleted &amp; sync disabled.</string>
+    <string name="settings_intervals_auto_upload_title">Auto-Upload New Workouts</string>
+    <string name="settings_intervals_auto_upload_desc">Automatically upload FIT, title, and notes when a workout finishes (offline workouts retry automatically when reconnected). Past workouts are manual-only.</string>
+    <string name="settings_intervals_flush_btn">Send Pending Uploads Now</string>
+    <string name="settings_intervals_flushing_btn">Sending pending uploads…</string>
+    <string name="settings_intervals_flush_result">Pending queue processed: %1$d synced, %2$d failed</string>
+    <string name="detail_intervals_title">Intervals.icu Sync</string>
+    <string name="detail_intervals_status_synced">Status: Synced</string>
+    <string name="detail_intervals_status_synced_id">Status: Synced (ID: %1$s)</string>
+    <string name="detail_intervals_status_pending">Status: Pending auto-upload (waiting for network)</string>
+    <string name="detail_intervals_status_failed">Status: Failed</string>
+    <string name="detail_intervals_status_not_synced">Status: Not synced</string>
+    <string name="detail_intervals_upload_btn">Upload to Intervals.icu</string>
+    <string name="detail_intervals_update_btn">Update on Intervals.icu</string>
+    <string name="detail_intervals_one_way_note">One-way sync (Iron → Intervals.icu). Overwrites title &amp; description on Intervals.icu.</string>
 </resources>

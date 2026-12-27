@@ -558,4 +558,35 @@
     <string name="cockpit_metric_avg_cadence">平均ケイデンス</string>
     <string name="settings_label_release_notes_feedback">バージョンアップ履歴・フィードバック</string>
     <string name="settings_desc_release_notes_feedback">更新履歴の確認、機能要望・不具合報告はこちら</string>
+
+    <!-- Intervals.icu BYOK Integration -->
+    <string name="settings_section_intervals_icu">外部サービス連携（任意）</string>
+    <string name="settings_intervals_title">Intervals.icu 連携</string>
+    <string name="settings_intervals_desc">ご自身の個人 API キーを使って端末から直接 FIT ワークアウトを送信します（初期値オフ）。</string>
+    <string name="settings_intervals_privacy_note">開発者サーバーは経由しません。API キーは AndroidKeyStore で暗号化保存され、バックアップには含まれません。Iron → Intervals.icu の一方通行同期のため、Intervals.icu 側での編集内容は Iron には取り込まれません。</string>
+    <string name="settings_intervals_status_enabled">状態: 有効（API キーを端末内で暗号化保存済）</string>
+    <string name="settings_intervals_status_key_saved">状態: 無効（API キー保存済・連携オフ）</string>
+    <string name="settings_intervals_status_disabled">状態: 無効（API キー未設定）</string>
+    <string name="settings_intervals_open_settings">intervals.icu/settings で API キーを確認</string>
+    <string name="settings_intervals_api_key_label">個人 API キー</string>
+    <string name="settings_intervals_api_key_replace_label">個人 API キーを変更</string>
+    <string name="settings_intervals_save_key">保存</string>
+    <string name="settings_intervals_test">接続テスト</string>
+    <string name="settings_intervals_clear">削除</string>
+    <string name="settings_intervals_key_saved_msg">API キーを暗号化して端末内に保存しました。</string>
+    <string name="settings_intervals_key_cleared_msg">API キーを削除し、連携を無効にしました。</string>
+    <string name="settings_intervals_auto_upload_title">新規ワークアウトを自動アップロード</string>
+    <string name="settings_intervals_auto_upload_desc">ワークアウト終了時に FIT・タイトル・メモを自動送信します（圏外時は電波復帰後に自動再送）。過去の記録は詳細画面から手動送信できます。</string>
+    <string name="settings_intervals_flush_btn">未送信キューを今すぐ送信</string>
+    <string name="settings_intervals_flushing_btn">未送信データを送信中…</string>
+    <string name="settings_intervals_flush_result">未送信キュー処理完了: 成功 %1$d 件 / 失敗 %2$d 件</string>
+    <string name="detail_intervals_title">Intervals.icu 連携</string>
+    <string name="detail_intervals_status_synced">状態: 同期済み</string>
+    <string name="detail_intervals_status_synced_id">状態: 同期済み（ID: %1$s）</string>
+    <string name="detail_intervals_status_pending">状態: 自動送信待ち（通信復帰時に送信）</string>
+    <string name="detail_intervals_status_failed">状態: 送信失敗</string>
+    <string name="detail_intervals_status_not_synced">状態: 未送信</string>
+    <string name="detail_intervals_upload_btn">Intervals.icu にアップロード</string>
+    <string name="detail_intervals_update_btn">Intervals.icu を更新</string>
+    <string name="detail_intervals_one_way_note">※ Iron → Intervals.icu の一方通行同期です。Intervals.icu 側のタイトル・メモを上書きします。</string>
 </resources>
