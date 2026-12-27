@@ -26,7 +26,8 @@ CREATE TABLE RunEntity (
     intervalsActivityId TEXT,
     intervalsExternalId TEXT,
     intervalsSyncStatus TEXT,
-    intervalsLastError TEXT
+    intervalsLastError TEXT,
+    skiRunEdits TEXT
 );
 
 CREATE TABLE LocationEntity (
@@ -97,6 +98,9 @@ WHERE id = ?;
 
 getPendingIntervalsRuns:
 SELECT * FROM RunEntity WHERE intervalsSyncStatus = 'PENDING' ORDER BY startTime ASC;
+
+updateSkiRunEdits:
+UPDATE RunEntity SET skiRunEdits = ? WHERE id = ?;
 
 updateRunName:
 UPDATE RunEntity SET name = ? WHERE id = ?;

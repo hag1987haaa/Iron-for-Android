@@ -40,6 +40,18 @@ import hag1987haaa.pebble.iron.domain.tracker.RunState
 import hag1987haaa.pebble.iron.presentation.components.SimpleLineChart
 import hag1987haaa.pebble.iron.presentation.components.SimpleBarChart
 import hag1987haaa.pebble.iron.presentation.components.SplitsTable
+import hag1987haaa.pebble.iron.presentation.components.SkiRunsTable
+import hag1987haaa.pebble.iron.util.SkiRunEditor
+import hag1987haaa.pebble.iron.util.SkiRunEdits
+import hag1987haaa.pebble.iron.presentation.components.SkiSummaryCard
+import hag1987haaa.pebble.iron.presentation.components.formatVertical
+import hag1987haaa.pebble.iron.domain.ski.OverpassSkiQuery
+import hag1987haaa.pebble.iron.domain.ski.PisteMatcher
+import hag1987haaa.pebble.iron.domain.ski.SkiOsmEnrichment
+import hag1987haaa.pebble.iron.util.SkiRunAnalyzer
+import hag1987haaa.pebble.iron.util.SkiSessionSummary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import hag1987haaa.pebble.iron.presentation.components.WorkoutWeatherNotesCard
 import hag1987haaa.pebble.iron.presentation.components.formatTemperatureInput
 import hag1987haaa.pebble.iron.presentation.components.formatWindSpeedInput
@@ -383,6 +395,93 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                 val run = previewRepairResult?.let { rawRun.copy(route = it.repairedRoute) } ?: rawRun
                 val hasGpsRoute = remember(run.route) { run.route.hasValidGpsRoute() }
                 val voiceNotePins = remember(run.notes, run.route) { VoiceNotePinResolver.resolve(run.notes, run.route) }
+
+                // Skiing / snowboarding: split by runs, lift rides discarded, optionally named via OpenStreetMap.
+                val isDownhill = SkiRunAnalyzer.isDownhillActivity(selectedType)
+                // The user's corrections to run detection, saved with the workout.
+                var skiEditsJson by remember(rawRun.id) { mutableStateOf(rawRun.skiRunEdits) }
+                val skiEdits = remember(skiEditsJson, run.route.size) {
+                    SkiRunEditor.decode(skiEditsJson)?.takeIf { it.appliesTo(run.route.size) }
+                }
+                val skiTrack by produceState<SkiRunAnalyzer.SkiTrack?>(null, run.route, isDownhill) {
+                    value = if (isDownhill) withContext(Dispatchers.Default) { SkiRunAnalyzer.prepare(run.route) } else null
+                }
+                val rawSkiSummary by produceState<SkiSessionSummary?>(null, skiTrack, skiEdits) {
+                    val track = skiTrack
+                    value = if (track == null) null else withContext(Dispatchers.Default) {
+                        if (skiEdits != null) SkiRunAnalyzer.analyzeWithEdits(run.route, skiEdits) else SkiRunAnalyzer.analyze(track)
+                    }
+                }
+                val osmLookupEnabled = KmpDependencies.appSettings.isOsmPisteLookupEnabled
+                val skiEnrichment by produceState<SkiOsmEnrichment?>(null, rawSkiSummary, osmLookupEnabled) {
+                    value = null
+                    val summary = rawSkiSummary ?: return@produceState
+                    val fetcher = KmpDependencies.pisteFetcher ?: return@produceState
+                    if (summary.isEmpty || !osmLookupEnabled) return@produceState
+                    val box = OverpassSkiQuery.boundingBox(run.route) ?: return@produceState
+                    val ways = fetcher.fetchSkiWays(box.south, box.west, box.north, box.east) ?: return@produceState
+                    value = withContext(Dispatchers.Default) { PisteMatcher.match(run.route, summary, ways) }
+                }
+                val skiSummary = remember(rawSkiSummary, skiEnrichment, skiEdits) {
+                    // Once the user has edited the runs, their list is final: no OSM ride-down removal.
+                    if (skiEdits != null) rawSkiSummary
+                    else rawSkiSummary?.excludingRuns(skiEnrichment?.rideDownRunStarts ?: emptySet())
+                }
+                val showSkiStats = skiSummary != null && (!skiSummary.isEmpty || skiEdits != null)
+                val canEditSkiRuns = runId != -1L && previewRepairResult == null
+                // Downhill maps number the runs instead of marking every km / mile.
+                val runMarkers: List<MapNumberMarker>? = remember(isDownhill, skiSummary, skiEnrichment, run.route) {
+                    if (!isDownhill) null
+                    else skiSummary?.runs?.mapNotNull { r ->
+                        run.route.getOrNull(r.startIndex)?.let { p ->
+                            MapNumberMarker(
+                                latitude = p.latitude,
+                                longitude = p.longitude,
+                                number = r.number,
+                                title = skiEnrichment?.runPistes?.get(r.startIndex)?.name ?: "#${r.number}",
+                            )
+                        }
+                    } ?: emptyList()
+                }
+                var skiRunTarget by remember(rawRun.id) { mutableStateOf<SkiRunTarget?>(null) }
+                var confirmSkiReset by remember(rawRun.id) { mutableStateOf(false) }
+                fun saveSkiEdits(newEdits: SkiRunEdits?) {
+                    val json = newEdits?.let { SkiRunEditor.encode(it) }
+                    skiEditsJson = json
+                    coroutineScope.launch { viewModel.updateSkiRunEdits(runId, json) }
+                }
+                val track = skiTrack
+                val target = skiRunTarget
+                if (target != null && track != null && skiSummary != null) {
+                    SkiRunDetailDialog(
+                        target = target,
+                        route = run.route,
+                        track = track,
+                        summary = skiSummary,
+                        edits = skiEdits ?: SkiRunEditor.fromSummary(skiSummary, run.route.size),
+                        enrichment = skiEnrichment,
+                        isMetric = KmpDependencies.appSettings.isMetric,
+                        isPrivacyMode = isPrivacyMapLocal,
+                        canEdit = canEditSkiRuns,
+                        onTargetChange = { skiRunTarget = it },
+                        onEditsChange = { saveSkiEdits(it) },
+                    )
+                }
+                if (confirmSkiReset) {
+                    AlertDialog(
+                        onDismissRequest = { confirmSkiReset = false },
+                        title = { Text(stringResource(Res.string.ski_edit_reset_confirm_title)) },
+                        text = { Text(stringResource(Res.string.ski_edit_reset_confirm_body)) },
+                        confirmButton = {
+                            TextButton(onClick = { confirmSkiReset = false; saveSkiEdits(null) }) {
+                                Text(stringResource(Res.string.ski_edit_reset_action))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirmSkiReset = false }) { Text(stringResource(Res.string.ski_edit_cancel)) }
+                        },
+                    )
+                }
                 var selectedNotePin by remember(run.id, run.notes) { mutableStateOf<VoiceNotePin?>(null) }
                 val effectiveMapPinned = hasGpsRoute && isMapPinned
                 if (!hasGpsRoute && isMapFullScreen) {
@@ -416,7 +515,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                         mapRotation = 0f,
                                         bottomOverlayFraction = 0.28f,
                                         notePins = voiceNotePins,
-                                        onNotePinClick = { selectedNotePin = it }
+                                        onNotePinClick = { selectedNotePin = it },
+                                        numberMarkers = runMarkers,
                                     )
 
                                     selectedNotePin?.let { pin ->
@@ -909,18 +1009,38 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                             Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                                 val isMetric = KmpDependencies.appSettings.isMetric
                                 Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                    StatItem(
-                                        stringResource(Res.string.detail_stat_distance), 
-                                        formatDistanceLocalized(run.distanceMeters, isMetric), 
-                                        stringResource(if (isMetric) Res.string.unit_km else Res.string.unit_mi).uppercase()
-                                    )
-                                    StatItem(stringResource(Res.string.detail_stat_time), formatDuration(run.durationSeconds), "")
-                                    StatItem(
-                                        stringResource(Res.string.detail_stat_calories), 
-                                        "${run.calories?.toInt() ?: 0}", 
-                                        stringResource(Res.string.unit_kcal)
-                                    )
+                                    if (showSkiStats) {
+                                        // Downhill: vertical skied instead of distance travelled.
+                                        StatItem(
+                                            stringResource(Res.string.ski_stat_vertical),
+                                            formatVertical(skiSummary.totalVerticalDropMeters, isMetric),
+                                            stringResource(if (isMetric) Res.string.unit_m else Res.string.unit_ft).uppercase()
+                                        )
+                                        StatItem(stringResource(Res.string.ski_stat_runs), "${skiSummary.runCount}", "")
+                                        StatItem(stringResource(Res.string.detail_stat_time), formatDuration(run.durationSeconds), "")
+                                    } else {
+                                        StatItem(
+                                            stringResource(Res.string.detail_stat_distance),
+                                            formatDistanceLocalized(run.distanceMeters, isMetric),
+                                            stringResource(if (isMetric) Res.string.unit_km else Res.string.unit_mi).uppercase()
+                                        )
+                                        StatItem(stringResource(Res.string.detail_stat_time), formatDuration(run.durationSeconds), "")
+                                        StatItem(
+                                            stringResource(Res.string.detail_stat_calories),
+                                            "${run.calories?.toInt() ?: 0}",
+                                            stringResource(Res.string.unit_kcal)
+                                        )
+                                    }
                                 }
+                            }
+
+                            if (showSkiStats) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                SkiSummaryCard(
+                                    summary = skiSummary,
+                                    isMetric = KmpDependencies.appSettings.isMetric,
+                                    calories = run.calories,
+                                )
                             }
 
                             if (run.avgCadence != null || run.avgPower != null) {
@@ -1054,7 +1174,19 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                     isMetric = KmpDependencies.appSettings.isMetric
                                 )
                             }
-                            if (splits.isNotEmpty()) {
+                            if (showSkiStats) {
+                                // Downhill sessions are split by runs, not by km / mile.
+                                Spacer(modifier = Modifier.height(16.dp))
+                                SkiRunsTable(
+                                    summary = skiSummary,
+                                    enrichment = skiEnrichment,
+                                    isMetric = KmpDependencies.appSettings.isMetric,
+                                    isEdited = skiEdits != null,
+                                    onRunClick = { skiRunTarget = SkiRunTarget.Existing(it) },
+                                    onAddRun = if (canEditSkiRuns) ({ skiRunTarget = SkiRunTarget.Add }) else null,
+                                    onResetEdits = if (canEditSkiRuns) ({ confirmSkiReset = true }) else null,
+                                )
+                            } else if (splits.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(16.dp))
                                 SplitsTable(
                                     splits = splits,
@@ -1138,7 +1270,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 data = displayRoute.map { it.altitude?.toFloat()?.let { a: Float -> if (isMetric) a else a * 3.28084f } ?: 0f }.downsample(100),
                                 color = Color(0xFF4CAF50)
                             )
-                            SimpleLineChart(
+                            // Steps say nothing about a day on the slopes.
+                            if (!isDownhill) SimpleLineChart(
                                 title = if (isDistanceBased) {
                                     if (isMetric) stringResource(Res.string.detail_chart_steps_dist_metric)
                                     else stringResource(Res.string.detail_chart_steps_dist_imperial)
@@ -1367,7 +1500,8 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 zoomToTrackKey = zoomToTrackKey,
                                 mapRotation = 0f,
                                 notePins = voiceNotePins,
-                                onNotePinClick = { selectedNotePin = it }
+                                onNotePinClick = { selectedNotePin = it },
+                                numberMarkers = runMarkers,
                             )
 
                             selectedNotePin?.let { pin ->

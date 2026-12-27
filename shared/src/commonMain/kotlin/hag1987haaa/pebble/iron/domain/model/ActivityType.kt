@@ -13,7 +13,8 @@ enum class ActivityType(val displayName: String) {
     OTHER("Other"),
     TRAIL_RUNNING("Trail Run"),
     MTB("MTB"),
-    SKIING("Skiing"),
+    /** Cross-country skiing. Kept as SKIING so workouts saved before downhill existed keep loading. */
+    SKIING("XC Skiing"),
     SNOWBOARDING("Snowboarding"),
     SUP("SUP"),
     INLINE_SKATING("Inline Skating"),
@@ -21,5 +22,7 @@ enum class ActivityType(val displayName: String) {
     INDOOR_CYCLING("Indoor Cycling"),
     STRENGTH_TRAINING("Strength Training"),
     CLIMBING("Climbing"),
-    BOULDERING("Bouldering")
+    BOULDERING("Bouldering"),
+    // Appended, not placed next to SKIING: a type's position must match its WorkoutTypeRegistry id.
+    DOWNHILL_SKIING("Downhill Skiing"),
 }

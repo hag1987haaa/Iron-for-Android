@@ -35,6 +35,7 @@ import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.tracker.RunStatus
 import hag1987haaa.pebble.iron.domain.tracker.RunState
 import hag1987haaa.pebble.iron.presentation.*
+import hag1987haaa.pebble.iron.util.SkiRunAnalyzer
 import hag1987haaa.pebble.iron.theme.IronColors
 import hag1987haaa.pebble.iron.util.toActivePlannedCourses
 import hag1987haaa.pebble.iron.util.toActivePlannedPoints
@@ -267,6 +268,13 @@ fun RunScreen(actions: AppActions) {
         }
     }
 
+    // Downhill: number the runs on the map instead of marking every km / mile.
+    val liveRunMarkers = remember(stats.activityType, stats.skiSummary, stats.route) {
+        if (!SkiRunAnalyzer.isDownhillActivity(stats.activityType)) null
+        else stats.skiSummary?.runs?.mapNotNull { r ->
+            stats.route.getOrNull(r.startIndex)?.let { p -> MapNumberMarker(p.latitude, p.longitude, r.number, "#${r.number}") }
+        } ?: emptyList()
+    }
     val currentBearing = stats.route.lastOrNull()?.bearing?.toFloat() ?: 0f
     val mapRotation = if (isHeadingUp) currentBearing else 0f
 
@@ -296,7 +304,8 @@ fun RunScreen(actions: AppActions) {
                         isPrivacyMode = isPrivacyMode,
                         isAutoCenter = isAutoCenter,
                         zoomToTrackKey = zoomToTrackKey,
-                        mapRotation = mapRotation
+                        mapRotation = mapRotation,
+                        numberMarkers = liveRunMarkers,
                     )
                     
                     FilledIconButton(
@@ -564,7 +573,8 @@ fun RunScreen(actions: AppActions) {
                     isPrivacyMode = isPrivacyMode,
                     isAutoCenter = isAutoCenter,
                     zoomToTrackKey = zoomToTrackKey,
-                    mapRotation = mapRotation
+                    mapRotation = mapRotation,
+                    numberMarkers = liveRunMarkers,
                 )
 
                 Surface(

@@ -324,6 +324,26 @@ class AppSettings {
             save()
         }
 
+    // スキー / スノーボード: OpenStreetMap からゲレンデ名・難易度・リフトを取得する
+    private val _isOsmPisteLookupEnabled = MutableStateFlow(value = true)
+    val isOsmPisteLookupEnabledFlow: StateFlow<Boolean> = _isOsmPisteLookupEnabled.asStateFlow()
+    var isOsmPisteLookupEnabled: Boolean
+        get() = _isOsmPisteLookupEnabled.value
+        set(value) {
+            _isOsmPisteLookupEnabled.value = value
+            save()
+        }
+
+    // スキー / スノーボード: 滑走（ラン）終了ごとに Pebble へ通知（距離ラップ通知の代わり）
+    private val _isSkiRunNotificationEnabled = MutableStateFlow(value = true)
+    val isSkiRunNotificationEnabledFlow: StateFlow<Boolean> = _isSkiRunNotificationEnabled.asStateFlow()
+    var isSkiRunNotificationEnabled: Boolean
+        get() = _isSkiRunNotificationEnabled.value
+        set(value) {
+            _isSkiRunNotificationEnabled.value = value
+            save()
+        }
+
     private val _isAutoShowMapOnReadyEnabled = MutableStateFlow(value = false)
     val isAutoShowMapOnReadyEnabledFlow: StateFlow<Boolean> = _isAutoShowMapOnReadyEnabled.asStateFlow()
     var isAutoShowMapOnReadyEnabled: Boolean
@@ -547,7 +567,11 @@ class AppSettings {
     var hrSamplingInterval: Int = 0
 
     // 表示するワークアウト種別と並び順（Pebbleピッカー & ホーム画面のドロップダウンに反映）
-    private val defaultEnabledActivityTypes: List<String> = ActivityType.entries.map { it.name }
+    // Enum order, except Downhill Skiing (appended to the enum) sits next to XC Skiing.
+    private val defaultEnabledActivityTypes: List<String> = ActivityType.entries
+        .filter { it != ActivityType.DOWNHILL_SKIING }
+        .flatMap { if (it == ActivityType.SKIING) listOf(ActivityType.DOWNHILL_SKIING, it) else listOf(it) }
+        .map { it.name }
     private val _enabledActivityTypes = MutableStateFlow<List<String>>(defaultEnabledActivityTypes)
     val enabledActivityTypesFlow: StateFlow<List<String>> = _enabledActivityTypes.asStateFlow()
     var enabledActivityTypes: List<String>

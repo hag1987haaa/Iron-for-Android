@@ -32,6 +32,8 @@ data class RunActivity(
     val intervalsExternalId: String? = null,
     val intervalsSyncStatus: String? = null,
     val intervalsLastError: String? = null,
+    /** User corrections to ski / snowboard run detection (JSON, see SkiRunEdits); null = automatic. */
+    val skiRunEdits: String? = null,
     val route: List<LocationPoint> = emptyList()
 ) {
     /**

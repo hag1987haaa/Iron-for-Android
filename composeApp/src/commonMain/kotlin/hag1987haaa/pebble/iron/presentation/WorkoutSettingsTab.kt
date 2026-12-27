@@ -1224,6 +1224,12 @@ fun MidDataSettingsContent(
             21 to stringResource(Res.string.settings_mid_item_power_30s),
             22 to stringResource(Res.string.settings_mid_item_power_5m),
             23 to stringResource(Res.string.settings_mid_item_avg_power),
+            26 to stringResource(Res.string.settings_mid_item_ski_descent),
+            27 to stringResource(Res.string.settings_mid_item_ski_runs),
+            28 to stringResource(Res.string.settings_mid_item_ski_distance),
+            29 to stringResource(Res.string.settings_mid_item_ski_max_speed),
+            30 to stringResource(Res.string.settings_mid_item_ski_slope),
+            31 to stringResource(Res.string.settings_mid_item_ski_this_run),
             99 to stringResource(Res.string.settings_mid_item_detail)
         )
 
@@ -1292,6 +1298,12 @@ fun LowerDataSettingsContent(
             21 to stringResource(Res.string.settings_mid_item_power_30s),
             22 to stringResource(Res.string.settings_mid_item_power_5m),
             23 to stringResource(Res.string.settings_mid_item_avg_power),
+            26 to stringResource(Res.string.settings_mid_item_ski_descent),
+            27 to stringResource(Res.string.settings_mid_item_ski_runs),
+            28 to stringResource(Res.string.settings_mid_item_ski_distance),
+            29 to stringResource(Res.string.settings_mid_item_ski_max_speed),
+            30 to stringResource(Res.string.settings_mid_item_ski_slope),
+            31 to stringResource(Res.string.settings_mid_item_ski_this_run),
             100 to stringResource(Res.string.settings_graph_prefix) + stringResource(Res.string.settings_mid_item_pace),
             101 to stringResource(Res.string.settings_graph_prefix) + stringResource(Res.string.settings_mid_item_dist),
             102 to stringResource(Res.string.settings_graph_prefix) + stringResource(Res.string.settings_mid_item_steps),

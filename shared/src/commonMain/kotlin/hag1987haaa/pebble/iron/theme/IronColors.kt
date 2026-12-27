@@ -18,6 +18,7 @@ object IronColors {
     const val COLOR_OTHER = 0xFFE5E5E5
     const val COLOR_TRAIL_RUNNING = 0xFFFFE0B2
     const val COLOR_MTB = 0xFFC5CAE9
+    const val COLOR_DOWNHILL_SKIING = 0xFFBBDEFB
     const val COLOR_SKIING = 0xFFB3E5FC
     const val COLOR_SNOWBOARDING = 0xFFB2EBF2
     const val COLOR_SUP = 0xFFB2DFDB

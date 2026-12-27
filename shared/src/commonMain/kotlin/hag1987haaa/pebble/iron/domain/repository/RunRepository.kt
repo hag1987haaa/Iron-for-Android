@@ -32,6 +32,8 @@ interface RunRepository {
     suspend fun getRunDetails(runId: Long): RunActivity?
     suspend fun deleteRun(runId: Long)
     suspend fun updateRunName(runId: Long, name: String)
+    /** Saves the user's ski run corrections (JSON from SkiRunEditor), or clears them with null. */
+    suspend fun updateSkiRunEdits(runId: Long, edits: String?)
     suspend fun updateRunWeatherAndNotes(
         runId: Long,
         weatherCondition: String?,

@@ -430,6 +430,7 @@ class AutoPauseEvaluator(
     private fun resumeSpeedThresholdKmh(activityType: ActivityType): Double = when (activityType) {
         ActivityType.CYCLING,
         ActivityType.MTB,
+        ActivityType.DOWNHILL_SKIING,
         ActivityType.SKIING,
         ActivityType.SNOWBOARDING,
         ActivityType.INLINE_SKATING -> 3.0
@@ -439,6 +440,7 @@ class AutoPauseEvaluator(
     private fun resumeAnchorDistanceMeters(activityType: ActivityType): Double = when (activityType) {
         ActivityType.CYCLING,
         ActivityType.MTB,
+        ActivityType.DOWNHILL_SKIING,
         ActivityType.SKIING,
         ActivityType.SNOWBOARDING,
         ActivityType.INLINE_SKATING -> 10.0

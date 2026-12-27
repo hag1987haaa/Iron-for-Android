@@ -13,6 +13,7 @@ import hag1987haaa.pebble.iron.domain.settings.MapColorPreset
 import hag1987haaa.pebble.iron.util.toActivePlannedPoints
 import kotlinx.serialization.encodeToString
 import hag1987haaa.pebble.iron.domain.model.ActivityType
+import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
 import hag1987haaa.pebble.iron.domain.tracker.RunTrackerEngine
 import hag1987haaa.pebble.iron.health.HealthConnectManager
 import hag1987haaa.pebble.iron.security.AndroidKeyStoreSecretStorage
@@ -29,6 +30,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 
 @SuppressLint("StaticFieldLeak")
 object AndroidDependencies {
+    private const val PREF_DOWNHILL_TYPE_OFFERED = "downhill_skiing_type_offered"
+
     private var isInitialized = false
     private var _healthConnectManager: HealthConnectManager? = null
     private var _intervalsIcuSyncManager: IntervalsIcuSyncManager? = null
@@ -88,6 +91,8 @@ object AndroidDependencies {
         settings.isCommand52Enabled = prefs.getBoolean("cmd52_enabled", true)
         settings.isPrivacyMapModeEnabled = prefs.getBoolean("privacy_map_enabled", false)
         settings.isDetailMapPinned = prefs.getBoolean("detail_map_pinned", false)
+        settings.isOsmPisteLookupEnabled = prefs.getBoolean("osm_piste_lookup_enabled", true)
+        settings.isSkiRunNotificationEnabled = prefs.getBoolean("ski_run_notification_enabled", true)
         settings.isAutoShowMapOnReadyEnabled = prefs.getBoolean("auto_show_map_on_ready", false)
         val savedTimeout = prefs.getInt("map_auto_close_timeout", 10)
         settings.mapAutoCloseTimeoutSeconds = if (savedTimeout <= 0 || savedTimeout > 30) 10 else savedTimeout
@@ -230,6 +235,23 @@ object AndroidDependencies {
                 }
             }
         }
+        // Snowboarding pages moved from distance to vertical & runs: upgrade untouched defaults.
+        val board = ActivityType.SNOWBOARDING
+        if (settings.activityMidTypes[board.name] == WorkoutTypeRegistry.LEGACY_SKI_MID_TYPES) {
+            settings.setMidTypes(board, WorkoutTypeRegistry.SKI_DEFAULT_MID_TYPES)
+        }
+        if (settings.activityLowerTypes[board.name] == WorkoutTypeRegistry.LEGACY_SKI_LOWER_TYPES) {
+            settings.setLowerTypes(board, WorkoutTypeRegistry.SKI_DEFAULT_LOWER_TYPES)
+        }
+        // "Skiing" is now cross-country, a distance sport (downhill has its own type). Undo the
+        // downhill pages that test builds of this change put on it, if still untouched.
+        val xc = ActivityType.SKIING
+        if (settings.activityMidTypes[xc.name] == WorkoutTypeRegistry.SKI_DEFAULT_MID_TYPES) {
+            settings.setMidTypes(xc, WorkoutTypeRegistry.LEGACY_SKI_MID_TYPES)
+        }
+        if (settings.activityLowerTypes[xc.name] == WorkoutTypeRegistry.SKI_DEFAULT_LOWER_TYPES) {
+            settings.setLowerTypes(xc, WorkoutTypeRegistry.LEGACY_SKI_LOWER_TYPES)
+        }
         settings.isMetric = prefs.getBoolean("is_metric", true)
         settings.bodyUnit = hag1987haaa.pebble.iron.domain.settings.BodyUnit.fromNameOrNull(
             prefs.getString("body_unit", null)
@@ -265,8 +287,18 @@ object AndroidDependencies {
         prefs.getString("enabled_activity_types", null)?.let { str ->
             val list = str.split(",").filter { it.isNotEmpty() }
             if (list.isNotEmpty()) {
-                settings.enabledActivityTypes = list
+                // Downhill Skiing was added after this list was saved: offer it once, next to XC
+                // Skiing. Only once, so a user who later hides it keeps it hidden.
+                val downhill = ActivityType.DOWNHILL_SKIING.name
+                val withDownhill = if (downhill !in list && !prefs.getBoolean(PREF_DOWNHILL_TYPE_OFFERED, false)) {
+                    val at = list.indexOf(ActivityType.SKIING.name)
+                    if (at >= 0) list.toMutableList().apply { add(at, downhill) } else list + downhill
+                } else list
+                settings.enabledActivityTypes = withDownhill
             }
+        }
+        if (!prefs.getBoolean(PREF_DOWNHILL_TYPE_OFFERED, false)) {
+            prefs.edit().putBoolean(PREF_DOWNHILL_TYPE_OFFERED, true).apply()
         }
         settings.lastActivityType = prefs.getString("last_activity_type", ActivityType.RUNNING.name) ?: ActivityType.RUNNING.name
         
@@ -385,6 +417,8 @@ object AndroidDependencies {
                 putBoolean("cmd52_enabled", settings.isCommand52Enabled)
                 putBoolean("privacy_map_enabled", settings.isPrivacyMapModeEnabled)
                 putBoolean("detail_map_pinned", settings.isDetailMapPinned)
+                putBoolean("osm_piste_lookup_enabled", settings.isOsmPisteLookupEnabled)
+                putBoolean("ski_run_notification_enabled", settings.isSkiRunNotificationEnabled)
                 putBoolean("auto_show_map_on_ready", settings.isAutoShowMapOnReadyEnabled)
                 putInt("map_auto_close_timeout", settings.mapAutoCloseTimeoutSeconds)
                 putString("map_route_color", settings.mapRouteColor.id)
@@ -536,6 +570,7 @@ object AndroidDependencies {
             bleCscManager,
             blePowerManager,
             secretStorage,
+            pisteFetcher = hag1987haaa.pebble.iron.ski.OverpassPisteFetcher(),
         )
         
         // 起動時に保存済みコースの有効ルートを復元
