@@ -350,29 +350,7 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
             }
         }
 
-        // 2. 自動エクスポート
-        Spacer(Modifier.height(24.dp))
-        SettingsSectionHeader(stringResource(Res.string.settings_section_auto_export))
-        Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                ExportToggleRow(stringResource(Res.string.settings_auto_export_fit), isAutoFit, fitUri, { viewModel.updateAutoExportFitEnabled(it) }, { actions.selectAutoExportFolder("fit") }, { actions.openAutoExportFolder("fit") })
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
-                ExportToggleRow(stringResource(Res.string.settings_auto_export_tcx), isAutoTcx, tcxUri, { viewModel.updateAutoExportTcxEnabled(it) }, { actions.selectAutoExportFolder("tcx") }, { actions.openAutoExportFolder("tcx") })
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
-                ExportToggleRow(stringResource(Res.string.settings_auto_export_gpx), isAutoGpx, gpxUri, { viewModel.updateAutoExportGpxEnabled(it) }, { actions.selectAutoExportFolder("gpx") }, { actions.openAutoExportFolder("gpx") })
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(text = stringResource(Res.string.settings_auto_export_strava_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(text = stringResource(Res.string.settings_auto_export_indoor_gpx_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-            }
-        }
-
-        // 2.5 外部サービス連携（Intervals.icu BYOK・初期値オフ）
-        Spacer(Modifier.height(24.dp))
-        SettingsSectionHeader(stringResource(Res.string.settings_section_intervals_icu))
-        IntervalsIcuSettingsCard(actions = actions)
-
-        // 3. プライバシー
+        // 2. プライバシー
         Spacer(Modifier.height(24.dp))
         SettingsSectionHeader(stringResource(Res.string.settings_section_privacy))
         Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
@@ -385,7 +363,7 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
             }
         }
 
-        // 4. 外部連携・自動化
+        // 3. 外部連携・自動化
         Spacer(Modifier.height(24.dp))
         SettingsSectionHeader(stringResource(Res.string.settings_section_automation))
         Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
@@ -394,7 +372,7 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
             }
         }
 
-        // 5. マップ管理
+        // 4. マップ管理
         Spacer(Modifier.height(24.dp))
         SettingsSectionHeader(stringResource(Res.string.settings_section_map_management))
         val messenger = KmpDependencies.trackerEngine.pebbleMessenger
@@ -465,9 +443,11 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
             }
         }
 
-        // 7. Data (データ連携)
+        // 5. Data (データ連携・エクスポート・バックアップ)
         Spacer(Modifier.height(24.dp))
         SettingsSectionHeader(stringResource(Res.string.settings_section_data))
+
+        // 5-1. Health Connect
         Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(stringResource(Res.string.settings_hc_title), style = MaterialTheme.typography.bodyLarge)
@@ -507,9 +487,39 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                         }
                     }
                 }
+            }
+        }
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), thickness = 0.5.dp)
+        // 5-2. Intervals.icu 連携（BYOK・初期値オフ）
+        Spacer(Modifier.height(12.dp))
+        IntervalsIcuSettingsCard(actions = actions)
 
+        // 5-3. 自動エクスポート（FIT / TCX / GPX）
+        Spacer(Modifier.height(12.dp))
+        Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = stringResource(Res.string.settings_section_auto_export),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(Modifier.height(12.dp))
+                ExportToggleRow(stringResource(Res.string.settings_auto_export_fit), isAutoFit, fitUri, { viewModel.updateAutoExportFitEnabled(it) }, { actions.selectAutoExportFolder("fit") }, { actions.openAutoExportFolder("fit") })
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
+                ExportToggleRow(stringResource(Res.string.settings_auto_export_tcx), isAutoTcx, tcxUri, { viewModel.updateAutoExportTcxEnabled(it) }, { actions.selectAutoExportFolder("tcx") }, { actions.openAutoExportFolder("tcx") })
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
+                ExportToggleRow(stringResource(Res.string.settings_auto_export_gpx), isAutoGpx, gpxUri, { viewModel.updateAutoExportGpxEnabled(it) }, { actions.selectAutoExportFolder("gpx") }, { actions.openAutoExportFolder("gpx") })
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(text = stringResource(Res.string.settings_auto_export_strava_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(text = stringResource(Res.string.settings_auto_export_indoor_gpx_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+
+        // 5-4. バックアップと復元
+        Spacer(Modifier.height(12.dp))
+        Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Text(stringResource(Res.string.settings_backup_title), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(6.dp))
                 Text(
