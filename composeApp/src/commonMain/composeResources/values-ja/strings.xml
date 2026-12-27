@@ -356,6 +356,9 @@
     <string name="detail_chart_steps_time_metric">歩数 (vs 時間)</string>
     <string name="detail_chart_steps_dist_imperial">歩数 (vs 距離)</string>
     <string name="detail_chart_steps_time_imperial">歩数 (vs 時間)</string>
+    <string name="detail_chart_grade_dist_metric">勾配 (% vs 距離)</string>
+    <string name="detail_chart_grade_dist_imperial">勾配 (% vs 距離)</string>
+    <string name="detail_chart_grade_time">勾配 (% vs 時間)</string>
     <string name="detail_chart_hr_dist_metric">心拍数 (bpm vs 距離)</string>
     <string name="detail_chart_hr_time_metric">心拍数 (bpm vs 時間)</string>
     <string name="detail_chart_hr_dist_imperial">心拍数 (bpm vs 距離)</string>

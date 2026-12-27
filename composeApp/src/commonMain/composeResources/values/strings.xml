@@ -356,6 +356,9 @@
     <string name="detail_chart_steps_time_metric">Steps (vs time)</string>
     <string name="detail_chart_steps_dist_imperial">Steps (vs mi)</string>
     <string name="detail_chart_steps_time_imperial">Steps (vs time)</string>
+    <string name="detail_chart_grade_dist_metric">Grade (% vs km)</string>
+    <string name="detail_chart_grade_dist_imperial">Grade (% vs mi)</string>
+    <string name="detail_chart_grade_time">Grade (% vs time)</string>
     <string name="detail_chart_hr_dist_metric">Heart Rate (bpm vs km)</string>
     <string name="detail_chart_hr_time_metric">Heart Rate (bpm vs time)</string>
     <string name="detail_chart_hr_dist_imperial">Heart Rate (bpm vs mi)</string>
