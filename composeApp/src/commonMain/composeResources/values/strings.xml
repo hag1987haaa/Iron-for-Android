@@ -432,6 +432,10 @@
     <string name="zoom_level_17">Zoom 17 (Detailed)</string>
     <string name="zoom_level_18">Zoom 18 (Max Zoom)</string>
     <string name="settings_section_map_management">Map Management</string>
+    <string name="settings_offline_map_cache_title">Offline map cache (%1$s)</string>
+    <string name="settings_offline_map_cache_desc">Stores map tiles around your GPX courses on the phone, so the Pebble can still show a map with no signal or offline.</string>
+    <string name="settings_offline_map_cache_clear">Delete</string>
+    <string name="chart_no_data">Not enough data</string>
     <string name="settings_gpx_course_title">GPX Planned Courses</string>
     <string name="settings_gpx_course_desc">Import GPX files, toggle planned routes on map, and sync to watch</string>
     <string name="settings_gpx_course_btn">Manage Courses</string>

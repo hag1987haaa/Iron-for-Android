@@ -1,5 +1,6 @@
 package hag1987haaa.pebble.iron.pebble
 
+import hag1987haaa.pebble.iron.R
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -177,7 +178,7 @@ object PebbleSavedRunBackfillManager {
             Handler(Looper.getMainLooper()).post {
                 Toast.makeText(
                     appContext,
-                    "Pebbleのデータを「$workoutLabel」に統合しました",
+                    appContext.getString(R.string.pebble_data_merged_toast, workoutLabel),
                     Toast.LENGTH_LONG
                 ).show()
             }
