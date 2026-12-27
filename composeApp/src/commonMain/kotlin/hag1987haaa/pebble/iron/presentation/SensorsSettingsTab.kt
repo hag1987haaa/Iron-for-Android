@@ -43,6 +43,7 @@ fun SensorsSettingsTab(settingsViewModel: SettingsViewModel, actions: AppActions
     val isCscDataActive by sensorViewModel.isCscDataActive.collectAsState()
     val cadenceRpm by sensorViewModel.cadenceRpm.collectAsState()
     val wheelSpeedKmh by sensorViewModel.wheelSpeedKmh.collectAsState()
+    val cscDeviceReadings by sensorViewModel.cscDeviceReadings.collectAsState()
     val registeredCscDevices by settingsViewModel.registeredBleCscDevices.collectAsState()
     val preferredCscAddress by settingsViewModel.preferredBleCscAddress.collectAsState()
     val isBleCscEnabled by settingsViewModel.isBleCscEnabled.collectAsState()
@@ -374,6 +375,19 @@ fun SensorsSettingsTab(settingsViewModel: SettingsViewModel, actions: AppActions
                     cadenceRpm?.let { append("$it RPM ") }
                     wheelSpeedKmh?.let { append(String.format("%.1f km/h", it)) }
                 }.ifEmpty { null },
+                // Several speed/cadence sensors can be connected together, so each card
+                // shows what that sensor itself is sending.
+                deviceValueText = { address ->
+                    cscDeviceReadings[address]
+                        ?.takeIf { it.isConnected }
+                        ?.let { r ->
+                            listOfNotNull(
+                                r.cadenceRpm?.takeIf { r.providesCadence }?.let { "$it RPM" },
+                                r.speedKmh?.takeIf { r.providesSpeed }?.let { String.format("%.1f km/h", it) },
+                            ).joinToString(" ").ifEmpty { "Connected" }
+                        }
+                },
+                footnote = "Have a separate speed sensor and cadence sensor? Register both: they connect together.",
                 extraSetting = {
                     TextButton(onClick = { showWheelCircDialog = true }) {
                         Icon(Icons.Default.Settings, null, modifier = Modifier.size(14.dp))
@@ -383,7 +397,7 @@ fun SensorsSettingsTab(settingsViewModel: SettingsViewModel, actions: AppActions
                 },
                 onTogglePin = { settingsViewModel.togglePreferredBleCscDevice(it) },
                 onDelete = { addr ->
-                    sensorViewModel.removeCsc()
+                    sensorViewModel.removeCsc(addr)
                     settingsViewModel.removeRegisteredBleCscDevice(addr)
                 }
             )
@@ -499,6 +513,8 @@ private fun SensorCategorySection(
     isDataActive: Boolean,
     activeAddress: String?,
     valueText: String?,
+    deviceValueText: ((String) -> String?)? = null,
+    footnote: String? = null,
     extraSetting: (@Composable () -> Unit)? = null,
     onTogglePin: (String) -> Unit,
     onDelete: (String) -> Unit
@@ -550,14 +566,19 @@ private fun SensorCategorySection(
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (isConnected && isDataActive && isActiveDevice && valueText != null) {
+                                val chipText = if (deviceValueText != null) {
+                                    deviceValueText(address)
+                                } else {
+                                    valueText.takeIf { isConnected && isDataActive && isActiveDevice }
+                                }
+                                if (chipText != null) {
                                     Surface(
                                         color = iconColor.copy(alpha = 0.15f),
                                         shape = MaterialTheme.shapes.small,
                                         modifier = Modifier.padding(end = 8.dp)
                                     ) {
                                         Text(
-                                            text = valueText,
+                                            text = chipText,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = iconColor,
@@ -573,6 +594,14 @@ private fun SensorCategorySection(
                     )
                 }
             }
+        }
+        footnote?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+            )
         }
     }
 }

@@ -294,12 +294,15 @@ class RunTrackerEngine(
             val hrManager = bleHrManager ?: return@launch
 
             // --- 1. CSC センサー接続試行 ---
-            if (settings.isBleCscEnabled && bleCscManager?.isConnected?.value != true) {
-                settings.preferredBleCscAddress?.let {
-                    println("RunTrackerEngine AutoConnect: Attempting preferred CSC $it")
-                    bleCscManager?.connect(it)
-                } ?: settings.bleCscDeviceAddress?.let {
-                    println("RunTrackerEngine AutoConnect: Attempting last CSC $it")
+            // A bike can have a separate speed sensor and cadence sensor, so connect every
+            // registered one (pinned first) rather than only one of them.
+            if (settings.isBleCscEnabled) {
+                hag1987haaa.pebble.iron.domain.ble.CscReadingMerger.autoConnectAddresses(
+                    preferred = settings.preferredBleCscAddress,
+                    lastUsed = settings.bleCscDeviceAddress,
+                    registeredEntries = settings.registeredBleCscDevices,
+                ).forEach {
+                    println("RunTrackerEngine AutoConnect: Attempting CSC $it")
                     bleCscManager?.connect(it)
                 }
             }
