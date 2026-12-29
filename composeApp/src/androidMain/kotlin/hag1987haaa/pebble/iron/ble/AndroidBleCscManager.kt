@@ -7,6 +7,9 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.util.Log
 import hag1987haaa.pebble.iron.domain.ble.BleCscManager
+import hag1987haaa.pebble.iron.domain.ble.CscDecoder
+import hag1987haaa.pebble.iron.domain.ble.CscDeviceReading
+import hag1987haaa.pebble.iron.domain.ble.CscReadingMerger
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,9 +18,15 @@ import no.nordicsemi.android.ble.BleManager
 import no.nordicsemi.android.ble.observer.ConnectionObserver
 import java.util.UUID
 
+/**
+ * Speed & cadence sensors. Each sensor gets its own GATT connection and decoder, so a
+ * separate speed pod and cadence pod work together; their readings are merged by
+ * [CscReadingMerger] into the bike-level flows.
+ */
 class AndroidBleCscManager(private val context: Context) : BleCscManager {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val lock = Any()
 
     private val _cadenceRpm = MutableStateFlow<Int?>(null)
     override val cadenceRpm: StateFlow<Int?> = _cadenceRpm.asStateFlow()
@@ -34,66 +43,92 @@ class AndroidBleCscManager(private val context: Context) : BleCscManager {
     private val _isDataActive = MutableStateFlow(false)
     override val isDataActive: StateFlow<Boolean> = _isDataActive.asStateFlow()
 
-    private var wheelCircumferenceMm: Int = 2105 // デフォルト 700x25C
-    private var activeManager: CscBleManager? = null
-    private var currentDeviceAddress: String? = null
-    private var dataTimeoutJob: Job? = null
-    private var connectJob: Job? = null
+    private val _deviceReadings = MutableStateFlow<Map<String, CscDeviceReading>>(emptyMap())
+    override val deviceReadings: StateFlow<Map<String, CscDeviceReading>> = _deviceReadings.asStateFlow()
 
-    // ケイデンス計算用前状態
-    private var lastCrankRevolutions: Int? = null
-    private var lastCrankEventTime: Int? = null // 1/1024s
-    private var lastCrankUpdateSystemTime: Long = 0L
+    private var wheelCircumferenceMm: Int = CscDecoder.DEFAULT_WHEEL_CIRCUMFERENCE_MM
 
-    // スピード計算用前状態
-    private var lastWheelRevolutions: Long? = null
-    private var lastWheelEventTime: Int? = null // 1/1024s
-    private var initialWheelRevolutions: Long? = null
+    /** Every sensor we are connected or trying to connect to, by address. */
+    private val links = LinkedHashMap<String, SensorLink>()
+
+    private inner class SensorLink(val address: String) {
+        val decoder = CscDecoder(wheelCircumferenceMm)
+        var manager: CscBleManager? = null
+        var connectJob: Job? = null
+        var silenceJob: Job? = null
+        var reading = CscDeviceReading(address)
+    }
 
     override fun setWheelCircumferenceMm(mm: Int) {
-        if (mm > 0) {
-            this.wheelCircumferenceMm = mm
+        if (mm <= 0) return
+        synchronized(lock) {
+            wheelCircumferenceMm = mm
+            links.values.forEach { it.decoder.wheelCircumferenceMm = mm }
         }
     }
 
-    private fun createObserver() = object : ConnectionObserver {
-        override fun onDeviceConnecting(device: BluetoothDevice) { Log.i("BleCSC", "Connecting...") }
-        override fun onDeviceConnected(device: BluetoothDevice) { Log.i("BleCSC", "Connected") }
+    // --- Merged state ---
+
+    private fun publish() {
+        val readings = synchronized(lock) { links.mapValues { it.value.reading } }
+        val merged = CscReadingMerger.merge(readings.values)
+        _deviceReadings.value = readings
+        _isConnected.value = merged.isConnected
+        _isDataActive.value = merged.isDataActive
+        _cadenceRpm.value = merged.cadenceRpm
+        _wheelSpeedKmh.value = merged.speedKmh
+        _cumulativeDistanceMeters.value = merged.distanceMeters
+    }
+
+    private fun updateLink(address: String, change: (CscDeviceReading) -> CscDeviceReading) {
+        synchronized(lock) {
+            val link = links[address] ?: return
+            link.reading = change(link.reading)
+        }
+        publish()
+    }
+
+    // --- Per-sensor connection ---
+
+    private fun createObserver(address: String) = object : ConnectionObserver {
+        override fun onDeviceConnecting(device: BluetoothDevice) { Log.i("BleCSC", "Connecting $address") }
+        override fun onDeviceConnected(device: BluetoothDevice) { Log.i("BleCSC", "Connected $address") }
         override fun onDeviceFailedToConnect(device: BluetoothDevice, reason: Int) {
-            _isConnected.value = false
-            _isDataActive.value = false
+            updateLink(address) { it.copy(isConnected = false, isDataActive = false) }
             if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
-                handleUnsupportedDevice(device.address)
+                handleUnsupportedDevice(address)
                 return
             }
-            if (currentDeviceAddress != null) {
-                Log.i("BleCSC", "Direct connect failed (sensor might be OFF), waiting with autoConnect...")
-                connectInternal(currentDeviceAddress!!, useAutoConnect = true)
+            if (isWanted(address)) {
+                Log.i("BleCSC", "Direct connect to $address failed (sensor might be OFF), waiting with autoConnect...")
+                connectInternal(address, useAutoConnect = true)
             }
         }
         override fun onDeviceReady(device: BluetoothDevice) {
-            Log.i("BleCSC", "Ready")
-            _isConnected.value = true
+            Log.i("BleCSC", "Ready $address")
+            updateLink(address) { it.copy(isConnected = true) }
         }
         override fun onDeviceDisconnecting(device: BluetoothDevice) {}
         override fun onDeviceDisconnected(device: BluetoothDevice, reason: Int) {
-            _isConnected.value = false
-            _isDataActive.value = false
-            resetValues()
-
+            synchronized(lock) { links[address]?.decoder?.reset() }
+            updateLink(address) {
+                it.copy(isConnected = false, isDataActive = false, cadenceRpm = null, speedKmh = null)
+            }
             if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
-                handleUnsupportedDevice(device.address)
+                handleUnsupportedDevice(address)
                 return
             }
-            if (reason != ConnectionObserver.REASON_SUCCESS && currentDeviceAddress != null) {
-                connectInternal(currentDeviceAddress!!, useAutoConnect = true)
+            if (reason != ConnectionObserver.REASON_SUCCESS && isWanted(address)) {
+                connectInternal(address, useAutoConnect = true)
             }
         }
     }
 
+    private fun isWanted(address: String) = synchronized(lock) { links.containsKey(address) }
+
     private fun handleUnsupportedDevice(address: String) {
         Log.w("BleCSC", "Device $address does not support CSC Service (0x1816); closing and removing registration")
-        close()
+        disconnect(address)
         val settings = hag1987haaa.pebble.iron.KmpDependencies.appSettings
         settings.registeredBleCscDevices = settings.registeredBleCscDevices.filter { !it.startsWith(address) }
         if (settings.preferredBleCscAddress == address) settings.preferredBleCscAddress = null
@@ -115,182 +150,115 @@ class AndroidBleCscManager(private val context: Context) : BleCscManager {
         }
     }
 
-    private fun resetValues() {
-        _cadenceRpm.value = null
-        _wheelSpeedKmh.value = null
-        lastCrankRevolutions = null
-        lastCrankEventTime = null
-        lastWheelRevolutions = null
-        lastWheelEventTime = null
-    }
-
-    private fun handleIncomingData(data: ByteArray?) {
+    private fun handleIncomingData(address: String, data: ByteArray?) {
         if (data == null || data.isEmpty()) return
-        _isDataActive.value = true
-        resetSilenceTimeout()
-
-        var offset = 0
-        val flags = data[offset++].toInt() and 0xFF
-        val hasWheel = (flags and 0x01) != 0
-        val hasCrank = (flags and 0x02) != 0
-
         val nowMs = System.currentTimeMillis()
-
-        if (hasWheel && data.size >= offset + 6) {
-            val wheelRev = (data[offset].toLong() and 0xFF) or
-                    ((data[offset + 1].toLong() and 0xFF) shl 8) or
-                    ((data[offset + 2].toLong() and 0xFF) shl 16) or
-                    ((data[offset + 3].toLong() and 0xFF) shl 24)
-            offset += 4
-            val wheelTime = (data[offset].toInt() and 0xFF) or ((data[offset + 1].toInt() and 0xFF) shl 8)
-            offset += 2
-
-            calculateWheelData(wheelRev, wheelTime)
-        }
-
-        if (hasCrank && data.size >= offset + 4) {
-            val crankRev = (data[offset].toInt() and 0xFF) or ((data[offset + 1].toInt() and 0xFF) shl 8)
-            offset += 2
-            val crankTime = (data[offset].toInt() and 0xFF) or ((data[offset + 1].toInt() and 0xFF) shl 8)
-            offset += 2
-
-            calculateCrankData(crankRev, crankTime, nowMs)
+        val update = synchronized(lock) { links[address]?.decoder?.decode(data, nowMs) } ?: return
+        resetSilenceTimeout(address)
+        updateLink(address) { r ->
+            r.copy(
+                isDataActive = true,
+                providesCadence = r.providesCadence || update.hasCrank,
+                providesSpeed = r.providesSpeed || update.hasWheel,
+                cadenceRpm = update.cadenceRpm ?: r.cadenceRpm,
+                speedKmh = update.speedKmh ?: r.speedKmh,
+                distanceMeters = update.distanceMeters ?: r.distanceMeters,
+                lastCrankMs = if (update.hasCrank) nowMs else r.lastCrankMs,
+                lastWheelMs = if (update.hasWheel) nowMs else r.lastWheelMs,
+            )
         }
     }
 
-    private fun calculateCrankData(crankRev: Int, crankTime: Int, nowMs: Long) {
-        val prevRev = lastCrankRevolutions
-        val prevTime = lastCrankEventTime
-
-        if (prevRev != null && prevTime != null) {
-            var diffRev = crankRev - prevRev
-            if (diffRev < 0) diffRev += 65536
-
-            var diffTime = crankTime - prevTime
-            if (diffTime < 0) diffTime += 65536
-
-            if (diffRev > 0 && diffTime > 0) {
-                // diffTime は 1/1024 秒単位
-                val timeSec = diffTime / 1024.0
-                val rpm = ((diffRev / timeSec) * 60.0).toInt().coerceIn(0, 250)
-                _cadenceRpm.value = rpm
-                lastCrankUpdateSystemTime = nowMs
-            } else if (diffRev == 0 && (nowMs - lastCrankUpdateSystemTime > 3000)) {
-                // 3秒以上クランクが回っていないならケイデンス 0
-                _cadenceRpm.value = 0
-            }
-        } else {
-            lastCrankUpdateSystemTime = nowMs
-        }
-
-        lastCrankRevolutions = crankRev
-        lastCrankEventTime = crankTime
-    }
-
-    private fun calculateWheelData(wheelRev: Long, wheelTime: Int) {
-        val prevRev = lastWheelRevolutions
-        val prevTime = lastWheelEventTime
-
-        if (initialWheelRevolutions == null) {
-            initialWheelRevolutions = wheelRev
-        }
-
-        // 走行距離の計算 (m)
-        val wheelCircM = wheelCircumferenceMm / 1000.0
-        val distM = (wheelRev - (initialWheelRevolutions ?: wheelRev)) * wheelCircM
-        if (distM >= 0) {
-            _cumulativeDistanceMeters.value = distM
-        }
-
-        if (prevRev != null && prevTime != null) {
-            var diffRev = (wheelRev - prevRev)
-            if (diffRev < 0) diffRev += 0x100000000L
-
-            var diffTime = wheelTime - prevTime
-            if (diffTime < 0) diffTime += 65536
-
-            if (diffRev > 0 && diffTime > 0) {
-                val timeSec = diffTime / 1024.0
-                val speedMps = (diffRev * wheelCircM) / timeSec
-                val speedKmh = (speedMps * 3.6).coerceIn(0.0, 150.0)
-                _wheelSpeedKmh.value = speedKmh
-            } else if (diffRev == 0L) {
-                _wheelSpeedKmh.value = 0.0
-            }
-        }
-
-        lastWheelRevolutions = wheelRev
-        lastWheelEventTime = wheelTime
-    }
-
-    private fun resetSilenceTimeout() {
-        dataTimeoutJob?.cancel()
-        dataTimeoutJob = scope.launch {
-            delay(4000)
-            if (_isDataActive.value) {
-                Log.w("BleCSC", "Silence timeout (sensor stopped)")
-                _isDataActive.value = false
-                _cadenceRpm.value = 0
-                _wheelSpeedKmh.value = 0.0
+    private fun resetSilenceTimeout(address: String) {
+        synchronized(lock) {
+            val link = links[address] ?: return
+            link.silenceJob?.cancel()
+            link.silenceJob = scope.launch {
+                delay(4000)
+                // Sensors stop transmitting when the wheel or crank stops turning.
+                Log.w("BleCSC", "Silence timeout on $address (sensor stopped)")
+                updateLink(address) { r ->
+                    if (!r.isDataActive) r
+                    else r.copy(
+                        isDataActive = false,
+                        cadenceRpm = if (r.providesCadence) 0 else r.cadenceRpm,
+                        speedKmh = if (r.providesSpeed) 0.0 else r.speedKmh,
+                    )
+                }
             }
         }
     }
 
     override fun connect(address: String) {
-        if (_isConnected.value && currentDeviceAddress == address) return
+        val alreadyConnected = synchronized(lock) { links[address]?.reading?.isConnected == true }
+        if (alreadyConnected) return
         connectInternal(address, useAutoConnect = false)
     }
 
     private fun connectInternal(address: String, useAutoConnect: Boolean) {
-        connectJob?.cancel()
-        connectJob = scope.launch {
-            connectTask(address, useAutoConnect)
+        synchronized(lock) {
+            val link = links.getOrPut(address) { SensorLink(address) }
+            link.connectJob?.cancel()
+            link.connectJob = scope.launch { connectTask(link, useAutoConnect) }
         }
+        publish()
     }
 
-    private suspend fun connectTask(address: String, useAutoConnect: Boolean) {
-        activeManager?.let { it.close(); delay(200) }
+    private suspend fun connectTask(link: SensorLink, useAutoConnect: Boolean) {
+        link.manager?.let { it.close(); delay(200) }
 
-        val newManager = CscBleManager(context)
-        newManager.connectionObserver = createObserver()
-        activeManager = newManager
-        currentDeviceAddress = address
+        val newManager = CscBleManager(context, link.address)
+        newManager.connectionObserver = createObserver(link.address)
+        synchronized(lock) {
+            if (links[link.address] !== link) return // removed while we waited
+            link.manager = newManager
+        }
 
         val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
         val adapter = bluetoothManager?.adapter
         if (adapter == null || !adapter.isEnabled) return
 
         try {
-            if (android.bluetooth.BluetoothAdapter.checkBluetoothAddress(address)) {
-                newManager.connect(adapter.getRemoteDevice(address))
+            if (android.bluetooth.BluetoothAdapter.checkBluetoothAddress(link.address)) {
+                newManager.connect(adapter.getRemoteDevice(link.address))
                     .retry(5, 500)
                     .useAutoConnect(useAutoConnect)
                     .enqueue()
             } else {
-                Log.w("BleCSC", "Invalid Bluetooth address: $address")
+                Log.w("BleCSC", "Invalid Bluetooth address: ${link.address}")
             }
         } catch (e: Exception) {
-            Log.e("BleCSC", "Connect fail: ${e.message}")
+            Log.e("BleCSC", "Connect fail ${link.address}: ${e.message}")
         }
     }
 
+    private fun shutDown(link: SensorLink) {
+        link.connectJob?.cancel()
+        link.silenceJob?.cancel()
+        link.manager?.let { m ->
+            m.disconnect().enqueue()
+            m.close()
+        }
+        link.manager = null
+    }
+
+    override fun disconnect(address: String) {
+        val link = synchronized(lock) { links.remove(address) } ?: return
+        shutDown(link)
+        publish()
+    }
+
     override fun disconnect() {
-        connectJob?.cancel()
-        connectJob = null
-        activeManager?.disconnect()?.enqueue()
-        activeManager?.close()
-        activeManager = null
-        _isConnected.value = false
-        _isDataActive.value = false
-        resetValues()
+        val all = synchronized(lock) { links.values.toList().also { links.clear() } }
+        all.forEach { shutDown(it) }
+        publish()
     }
 
     override fun close() {
         disconnect()
-        currentDeviceAddress = null
     }
 
-    private inner class CscBleManager(context: Context) : BleManager(context) {
+    private inner class CscBleManager(context: Context, private val address: String) : BleManager(context) {
         private var cscCharacteristic: BluetoothGattCharacteristic? = null
 
         override fun getGattCallback(): BleManagerGattCallback = object : BleManagerGattCallback() {
@@ -302,9 +270,7 @@ class AndroidBleCscManager(private val context: Context) : BleCscManager {
 
             override fun initialize() {
                 setNotificationCallback(cscCharacteristic)
-                    .with { _, data ->
-                        handleIncomingData(data.value)
-                    }
+                    .with { _, data -> handleIncomingData(address, data.value) }
                 enableNotifications(cscCharacteristic).enqueue()
             }
 

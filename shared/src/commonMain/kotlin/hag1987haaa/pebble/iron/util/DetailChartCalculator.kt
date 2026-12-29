@@ -27,31 +27,7 @@ object DetailChartCalculator {
             return route.mapIndexed { idx, pt -> SampledRoutePoint(idx, pt) }
         }
 
-        val medianDtMs = computeMedianPositiveIntervalMs(route)
-        val cumulativeDist = DoubleArray(route.size)
-        var accumulated = 0.0
-        var prevValidPt = route.first().takeIf { it.hasValidGpsCoordinate() }
-
-        for (j in 1 until route.size) {
-            val prevPt = route[j - 1]
-            val curPt = route[j]
-            val isPauseBoundary = isPauseTransition(prevPt, curPt, medianDtMs)
-
-            if (curPt.hasValidGpsCoordinate()) {
-                if (!isPauseBoundary && prevValidPt != null) {
-                    accumulated += LocationUtils.calculateDistance(
-                        prevValidPt.latitude,
-                        prevValidPt.longitude,
-                        curPt.latitude,
-                        curPt.longitude,
-                    )
-                }
-                prevValidPt = curPt
-            } else if (isPauseBoundary) {
-                prevValidPt = null
-            }
-            cumulativeDist[j] = accumulated
-        }
+        val cumulativeDist = cumulativeActiveDistance(route)
 
         val totalActiveDist = cumulativeDist.last()
         if (totalActiveDist <= 0.0) {
@@ -157,6 +133,109 @@ object DetailChartCalculator {
 
         return downsample(rawIntervals, maxPoints)
     }
+
+    /** Distance travelled up to each point, leaving out jumps across pauses. */
+    private fun cumulativeActiveDistance(route: List<LocationPoint>): DoubleArray {
+        val medianDtMs = computeMedianPositiveIntervalMs(route)
+        val cumulativeDist = DoubleArray(route.size)
+        var accumulated = 0.0
+        var prevValidPt = route.first().takeIf { it.hasValidGpsCoordinate() }
+
+        for (j in 1 until route.size) {
+            val prevPt = route[j - 1]
+            val curPt = route[j]
+            val isPauseBoundary = isPauseTransition(prevPt, curPt, medianDtMs)
+
+            if (curPt.hasValidGpsCoordinate()) {
+                if (!isPauseBoundary && prevValidPt != null) {
+                    accumulated += LocationUtils.calculateDistance(
+                        prevValidPt.latitude,
+                        prevValidPt.longitude,
+                        curPt.latitude,
+                        curPt.longitude,
+                    )
+                }
+                prevValidPt = curPt
+            } else if (isPauseBoundary) {
+                prevValidPt = null
+            }
+            cumulativeDist[j] = accumulated
+        }
+        return cumulativeDist
+    }
+
+    /**
+     * Road grade in percent at each route point, from the recorded altitude.
+     *
+     * Phone altitude jitters by several metres, so the altitude is first averaged over
+     * [smoothMeters] of riding and the grade is then taken across [windowMeters]
+     * (rise over run). Returns null when there is no usable altitude or distance.
+     */
+    fun gradePercent(
+        route: List<LocationPoint>,
+        windowMeters: Double = 100.0,
+        smoothMeters: Double = 60.0,
+        maxAbsGrade: Double = 30.0,
+    ): List<Float>? {
+        if (route.size < 3) return null
+        val dist = cumulativeActiveDistance(route)
+        if (dist.last() < windowMeters) return null
+        val alt = route.map { it.altitude?.takeIf { a -> a.isFinite() } }
+        if (alt.count { it != null } < route.size / 2) return null
+
+        // Distance-weighted moving average of altitude.
+        val half = smoothMeters / 2.0
+        val smooth = DoubleArray(route.size) { Double.NaN }
+        var lo = 0
+        var hi = 0
+        var sum = 0.0
+        var count = 0
+        for (k in route.indices) {
+            while (hi < route.size && dist[hi] <= dist[k] + half) {
+                alt[hi]?.let { sum += it; count++ }
+                hi++
+            }
+            while (dist[lo] < dist[k] - half) {
+                alt[lo]?.let { sum -= it; count-- }
+                lo++
+            }
+            if (count > 0) smooth[k] = sum / count
+        }
+
+        val w = windowMeters / 2.0
+        val out = ArrayList<Float>(route.size)
+        var a = 0
+        var b = 0
+        for (k in route.indices) {
+            while (a < k && dist[a] < dist[k] - w) a++
+            while (b < route.lastIndex && dist[b] < dist[k] + w) b++
+            val run = dist[b] - dist[a]
+            val rise = smooth[b] - smooth[a]
+            val g = if (run >= windowMeters * 0.5 && rise.isFinite()) rise / run * 100.0 else 0.0
+            out.add(g.coerceIn(-maxAbsGrade, maxAbsGrade).toFloat())
+        }
+        return out
+    }
+
+    /**
+     * Averages [values] (aligned to route points) between consecutive [boundaries]
+     * (route indices), so a chart point stands for the whole stretch it covers.
+     */
+    fun averageBetween(values: List<Float>, boundaries: List<Int>): List<Float> {
+        if (values.isEmpty() || boundaries.size < 2) return values
+        return boundaries.zipWithNext { from, to ->
+            val start = from.coerceIn(0, values.lastIndex)
+            val end = to.coerceIn(start + 1, values.size)
+            var sum = 0f
+            for (i in start until end) sum += values[i]
+            sum / (end - start)
+        }
+    }
+
+    /** Route indices splitting [size] points into [buckets] equal stretches. */
+    fun evenBoundaries(size: Int, buckets: Int): List<Int> =
+        if (size <= buckets) (0..size).toList()
+        else (0..buckets).map { (it.toLong() * size / buckets).toInt() }
 
     fun <T> downsample(list: List<T>, maxPoints: Int): List<T> {
         if (list.size <= maxPoints || maxPoints <= 1) return list

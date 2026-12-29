@@ -6,6 +6,7 @@ import hag1987haaa.pebble.iron.domain.ble.BleDevice
 import hag1987haaa.pebble.iron.domain.ble.BleScanner
 import hag1987haaa.pebble.iron.domain.ble.BleHeartRateManager
 import hag1987haaa.pebble.iron.domain.ble.BleCscManager
+import hag1987haaa.pebble.iron.domain.ble.CscDeviceReading
 import hag1987haaa.pebble.iron.domain.ble.BlePowerManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,8 @@ class SensorViewModel(
     val isCscDataActive: StateFlow<Boolean> = bleCscManager?.isDataActive ?: dummyFalse
     val cadenceRpm: StateFlow<Int?> = bleCscManager?.cadenceRpm ?: dummyNullInt
     val wheelSpeedKmh: StateFlow<Double?> = bleCscManager?.wheelSpeedKmh ?: dummyNullDouble
+    val cscDeviceReadings: StateFlow<Map<String, CscDeviceReading>> =
+        bleCscManager?.deviceReadings ?: MutableStateFlow<Map<String, CscDeviceReading>>(emptyMap()).asStateFlow()
 
     // Cycling Power
     val isPowerConnected: StateFlow<Boolean> = blePowerManager?.isConnected ?: dummyFalse
@@ -81,8 +84,8 @@ class SensorViewModel(
         bleCscManager?.disconnect()
     }
 
-    fun removeCsc() {
-        bleCscManager?.close()
+    fun removeCsc(address: String) {
+        bleCscManager?.disconnect(address)
     }
 
     fun setWheelCircumference(mm: Int) {

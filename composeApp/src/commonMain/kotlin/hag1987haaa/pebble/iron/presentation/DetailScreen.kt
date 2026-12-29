@@ -31,6 +31,7 @@ import hag1987haaa.pebble.iron.*
 import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.model.WeatherCondition
+import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
 import hag1987haaa.pebble.iron.domain.model.hasValidGpsCoordinate
 import hag1987haaa.pebble.iron.domain.model.hasValidGpsRoute
 import hag1987haaa.pebble.iron.util.VoiceNotePin
@@ -1259,7 +1260,42 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 color = Color(0xFFFF5722)
                             )
 
-                            SimpleLineChart(
+                            // Which charts mean something for this activity: steps only for
+                            // on-foot activities (the watch still counts arm swings on a bike),
+                            // altitude only outdoors, grade for road and mountain bikes.
+                            val workoutDef = remember(run.type) { WorkoutTypeRegistry.getDefinition(run.type) }
+                            val showSteps = workoutDef.stepCadenceWindowSec > 0 ||
+                                (run.type == ActivityType.OTHER && run.route.any { (it.steps ?: 0) > 0 })
+                            val showAltitude = workoutDef.usesGps && run.route.any { it.altitude != null }
+                            val gradePoints = remember(run.route, run.type, isDistanceBased) {
+                                if (run.type != ActivityType.CYCLING && run.type != ActivityType.MTB) {
+                                    null
+                                } else {
+                                    DetailChartCalculator.gradePercent(run.route)?.let { grade ->
+                                        val boundaries = if (isDistanceBased) {
+                                            DetailChartCalculator.sampleRouteByDistance(run.route, bucketCount = 100)
+                                                .map { it.routeIndex }
+                                        } else {
+                                            DetailChartCalculator.evenBoundaries(run.route.size, 100)
+                                        }
+                                        DetailChartCalculator.averageBetween(grade, boundaries)
+                                    }
+                                }
+                            }
+
+                            if (gradePoints != null) {
+                                SimpleLineChart(
+                                    title = when {
+                                        !isDistanceBased -> stringResource(Res.string.detail_chart_grade_time)
+                                        isMetric -> stringResource(Res.string.detail_chart_grade_dist_metric)
+                                        else -> stringResource(Res.string.detail_chart_grade_dist_imperial)
+                                    },
+                                    data = gradePoints,
+                                    color = Color(0xFF8D6E63)
+                                )
+                            }
+
+                            if (showAltitude) SimpleLineChart(
                                 title = if (isDistanceBased) {
                                     if (isMetric) stringResource(Res.string.detail_chart_altitude_dist_metric)
                                     else stringResource(Res.string.detail_chart_altitude_dist_imperial)
@@ -1270,8 +1306,7 @@ fun DetailScreen(runId: Long, actions: AppActions, onBack: () -> Unit) {
                                 data = displayRoute.map { it.altitude?.toFloat()?.let { a: Float -> if (isMetric) a else a * 3.28084f } ?: 0f }.downsample(100),
                                 color = Color(0xFF4CAF50)
                             )
-                            // Steps say nothing about a day on the slopes.
-                            if (!isDownhill) SimpleLineChart(
+                            if (showSteps) SimpleLineChart(
                                 title = if (isDistanceBased) {
                                     if (isMetric) stringResource(Res.string.detail_chart_steps_dist_metric)
                                     else stringResource(Res.string.detail_chart_steps_dist_imperial)
