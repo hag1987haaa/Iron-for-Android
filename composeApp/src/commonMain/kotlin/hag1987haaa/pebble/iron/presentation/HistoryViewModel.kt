@@ -1,5 +1,6 @@
 package hag1987haaa.pebble.iron.presentation
 
+import hag1987haaa.pebble.iron.util.WeekUtils
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +64,8 @@ class HistoryViewModel(private val repository: RunRepository) : ViewModel() {
 
     private val allRuns = repository.getAllRuns()
 
-    val runs: StateFlow<List<RunActivity>> = combine(allRuns, _filter, _viewMode, _calendarDate, _selectedSpecificDate) { runs, filter, mode, calDate, specDate ->
+    val runs: StateFlow<List<RunActivity>> = combine(allRuns, _filter, _viewMode, combine(_calendarDate, settings.weekStartsOnSundayFlow) { d, s -> d to s }, _selectedSpecificDate) { runs, filter, mode, calWeek, specDate ->
+        val (calDate, sundayFirst) = calWeek
         runs.filter { run ->
             val dt = run.startTime.toLocalDateTime(TimeZone.currentSystemDefault())
             
@@ -97,8 +99,7 @@ class HistoryViewModel(private val repository: RunRepository) : ViewModel() {
                     if (specDate != null) {
                         dt.date == specDate
                     } else {
-                        val dayOffset = calDate.dayOfWeek.ordinal 
-                        val weekStart = calDate.minus(dayOffset, DateTimeUnit.DAY)
+                        val weekStart = WeekUtils.weekStart(calDate, sundayFirst)
                         val weekEnd = weekStart.plus(6, DateTimeUnit.DAY)
                         dt.date in weekStart..weekEnd
                     }

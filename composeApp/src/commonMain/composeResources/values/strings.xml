@@ -303,6 +303,9 @@
     <string name="detail_sync_hc_update">Update Health Connect data</string>
     <string name="detail_sync_hc_success">Synced to Health Connect!</string>
     <string name="detail_sync_hc_already">Already synced to Health Connect</string>
+    <string name="settings_week_start_title">Week starts on</string>
+    <string name="settings_week_start_monday">Monday</string>
+    <string name="settings_week_start_sunday">Sunday</string>
     <string name="settings_unit_title">Unit System</string>
     <string name="settings_unit_metric">Metric (km, kg, °C, m/s)</string>
     <string name="settings_unit_imperial">Imperial (mi, lb, °F, mph)</string>

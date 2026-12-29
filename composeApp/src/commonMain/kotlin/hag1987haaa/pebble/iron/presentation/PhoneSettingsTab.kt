@@ -207,6 +207,23 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                     )
                 }
                 Spacer(Modifier.height(16.dp))
+                // 週の始まり（履歴カレンダー・週表示）
+                val weekStartsOnSunday by viewModel.weekStartsOnSunday.collectAsState()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.settings_week_start_title), modifier = Modifier.weight(1f))
+                    FilterChip(
+                        selected = !weekStartsOnSunday,
+                        onClick = { viewModel.updateWeekStartsOnSunday(false) },
+                        label = { Text(stringResource(Res.string.settings_week_start_monday)) }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    FilterChip(
+                        selected = weekStartsOnSunday,
+                        onClick = { viewModel.updateWeekStartsOnSunday(true) },
+                        label = { Text(stringResource(Res.string.settings_week_start_sunday)) }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
                 val distSummary = if (isMetric) "km" else "mi"
                 val bodySummary = if (isBodyMetric) "kg" else "lb"
                 val tempSummary = if (temperatureUnit == TemperatureUnit.CELSIUS) "°C" else "°F"

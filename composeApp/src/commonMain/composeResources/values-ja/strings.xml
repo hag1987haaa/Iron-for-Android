@@ -303,6 +303,9 @@
     <string name="detail_sync_hc_update">Health Connect のデータを更新</string>
     <string name="detail_sync_hc_success">Health Connect に同期しました！</string>
     <string name="detail_sync_hc_already">すでに Health Connect に同期済みです</string>
+    <string name="settings_week_start_title">週の始まり</string>
+    <string name="settings_week_start_monday">月曜日</string>
+    <string name="settings_week_start_sunday">日曜日</string>
     <string name="settings_unit_title">単位系</string>
     <string name="settings_unit_metric">メートル法 (km, kg, °C, m/s)</string>
     <string name="settings_unit_imperial">ヤード・ポンド法 (mi, lb, °F, mph)</string>

@@ -509,6 +509,13 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
         hag1987haaa.pebble.iron.KmpDependencies.trackerEngine.syncActivitiesToWatch()
     }
 
+    val weekStartsOnSunday: StateFlow<Boolean> = settings.weekStartsOnSundayFlow
+
+    fun updateWeekStartsOnSunday(sundayFirst: Boolean) {
+        settings.weekStartsOnSunday = sundayFirst
+        settings.save()
+    }
+
     fun updateMetric(isMetric: Boolean) {
         settings.applyUnitPreset(isMetric)
         _isMetric.value = settings.isMetric
