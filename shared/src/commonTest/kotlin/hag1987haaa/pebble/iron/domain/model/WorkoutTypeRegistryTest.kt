@@ -12,7 +12,7 @@ class WorkoutTypeRegistryTest {
     @Test
     fun testDefaultWorkoutTypes() {
         val types = WorkoutTypeRegistry.getAllTypes()
-        assertEquals(18, types.size)
+        assertEquals(19, types.size)
         assertEquals(0, types[0].id)
         assertEquals("RUNNING", types[0].name)
         assertEquals(ActivityType.RUNNING, types[0].baseActivityType)
@@ -33,6 +33,12 @@ class WorkoutTypeRegistryTest {
         assertEquals(17, types[17].id)
         assertEquals("BOULDERING", types[17].name)
         assertEquals(ActivityType.BOULDERING, types[17].baseActivityType)
+
+        assertEquals(18, types[18].id)
+        assertEquals("DOWNHILL_SKIING", types[18].name)
+        assertEquals("DOWNHILL SKI", types[18].pebbleLabel)
+        assertEquals(ActivityType.DOWNHILL_SKIING, types[18].baseActivityType)
+        assertEquals("XC SKIING", types[9].pebbleLabel)
     }
 
     @Test
@@ -76,8 +82,8 @@ class WorkoutTypeRegistryTest {
     fun testToPebbleProtocolString() {
         val protocolStr = WorkoutTypeRegistry.toPebbleProtocolString(version = 2)
         val expected = "v:2|0,RUNNING,1,WALKING,2,CYCLING,3,HIKING,4,KAYAKING,5,ROWING,6,OTHER," +
-            "7,TRAIL RUN,8,MTB,9,SKIING,10,SNOWBOARD,11,SUP,12,INLINE SKATE,13,TREADMILL,14,INDOOR BIKE,15,STRENGTH," +
-            "16,CLIMBING,17,BOULDERING"
+            "7,TRAIL RUN,8,MTB,9,XC SKIING,10,SNOWBOARD,11,SUP,12,INLINE SKATE,13,TREADMILL,14,INDOOR BIKE,15,STRENGTH," +
+            "16,CLIMBING,17,BOULDERING,18,DOWNHILL SKI"
         assertEquals(expected, protocolStr)
     }
 
@@ -129,6 +135,7 @@ class WorkoutTypeRegistryTest {
         val settings = AppSettings()
         val wideZoomTypes = setOf(
             ActivityType.CYCLING,
+            ActivityType.DOWNHILL_SKIING,
             ActivityType.SKIING,
             ActivityType.SNOWBOARDING,
             ActivityType.INDOOR_CYCLING
@@ -176,7 +183,10 @@ class WorkoutTypeRegistryTest {
     @Test
     fun testEnabledActivityTypesOrderAndGuard() {
         val settings = AppSettings()
-        assertEquals(ActivityType.entries, settings.getOrderedEnabledActivityTypes())
+        // Enum order, with Downhill Skiing (appended to the enum) listed right before XC Skiing.
+        val defaultOrder = ActivityType.entries.filter { it != ActivityType.DOWNHILL_SKIING }
+            .flatMap { if (it == ActivityType.SKIING) listOf(ActivityType.DOWNHILL_SKIING, it) else listOf(it) }
+        assertEquals(defaultOrder, settings.getOrderedEnabledActivityTypes())
 
         val customOrder = listOf(ActivityType.TRAIL_RUNNING, ActivityType.CYCLING, ActivityType.TREADMILL)
         settings.setOrderedEnabledActivityTypes(customOrder)
@@ -192,7 +202,7 @@ class WorkoutTypeRegistryTest {
 
         // リセットで全16種別に戻る
         settings.resetEnabledActivityTypes()
-        assertEquals(ActivityType.entries, settings.getOrderedEnabledActivityTypes())
+        assertEquals(defaultOrder, settings.getOrderedEnabledActivityTypes())
     }
 
     @Test

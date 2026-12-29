@@ -181,6 +181,10 @@ class HistoryViewModel(private val repository: RunRepository) : ViewModel() {
         return repository.getRunDetails(id)
     }
 
+    suspend fun updateSkiRunEdits(id: Long, edits: String?) {
+        repository.updateSkiRunEdits(id, edits)
+    }
+
     fun updateRunName(id: Long, name: String) {
         viewModelScope.launch {
             repository.updateRunName(id, name)

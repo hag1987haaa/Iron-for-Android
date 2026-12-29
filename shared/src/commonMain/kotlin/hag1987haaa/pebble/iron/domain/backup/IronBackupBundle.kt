@@ -1,5 +1,6 @@
 package hag1987haaa.pebble.iron.domain.backup
 
+import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.BiologicalSex
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.settings.AppSettings
@@ -46,6 +47,8 @@ data class SettingsBackup(
 
     // Workout list & per-activity watch profiles
     val enabledActivityTypes: List<String>? = null,
+    /** True in backups made once Downhill Skiing existed; older lists never had the chance to include it. */
+    val hasDownhillSkiingType: Boolean? = null,
     val lastActivityType: String? = null,
     val activityMidTypes: Map<String, List<Int>>? = null,
     val activityLowerTypes: Map<String, List<Int>>? = null,
@@ -81,6 +84,8 @@ data class SettingsBackup(
     val mapLocationColor: String? = null,
     val isPrivacyMapModeEnabled: Boolean? = null,
     val isDetailMapPinned: Boolean? = null,
+    val isOsmPisteLookupEnabled: Boolean? = null,
+    val isSkiRunNotificationEnabled: Boolean? = null,
     val isMusicControlEnabled: Boolean? = null,
     val isMusicSwipeInverted: Boolean? = null,
     val isTouchControlEnabled: Boolean? = null,
@@ -196,6 +201,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     userSex = userSex.name,
     userBirthDate = userBirthDate?.toString(),
     enabledActivityTypes = enabledActivityTypes,
+    hasDownhillSkiingType = true,
     lastActivityType = lastActivityType,
     activityMidTypes = activityMidTypes,
     activityLowerTypes = activityLowerTypes,
@@ -227,6 +233,8 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     mapLocationColor = mapLocationColor.name,
     isPrivacyMapModeEnabled = isPrivacyMapModeEnabled,
     isDetailMapPinned = isDetailMapPinned,
+    isOsmPisteLookupEnabled = isOsmPisteLookupEnabled,
+    isSkiRunNotificationEnabled = isSkiRunNotificationEnabled,
     isMusicControlEnabled = isMusicControlEnabled,
     isMusicSwipeInverted = isMusicSwipeInverted,
     isTouchControlEnabled = isTouchControlEnabled,
@@ -269,7 +277,13 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
             try { LocalDate.parse(it) } catch (_: Exception) { null }
         }
 
-        backup.enabledActivityTypes?.let { enabledActivityTypes = it }
+        backup.enabledActivityTypes?.let { list ->
+            val downhill = ActivityType.DOWNHILL_SKIING.name
+            enabledActivityTypes = if (backup.hasDownhillSkiingType != true && downhill !in list) {
+                val at = list.indexOf(ActivityType.SKIING.name)
+                if (at >= 0) list.toMutableList().apply { add(at, downhill) } else list + downhill
+            } else list
+        }
         backup.lastActivityType?.let { lastActivityType = it }
         backup.activityMidTypes?.let { activityMidTypes = activityMidTypes + it }
         backup.activityLowerTypes?.let { activityLowerTypes = activityLowerTypes + it }
@@ -309,6 +323,8 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         }
         backup.isPrivacyMapModeEnabled?.let { isPrivacyMapModeEnabled = it }
         backup.isDetailMapPinned?.let { isDetailMapPinned = it }
+        backup.isOsmPisteLookupEnabled?.let { isOsmPisteLookupEnabled = it }
+        backup.isSkiRunNotificationEnabled?.let { isSkiRunNotificationEnabled = it }
         backup.isMusicControlEnabled?.let { isMusicControlEnabled = it }
         backup.isMusicSwipeInverted?.let { isMusicSwipeInverted = it }
         backup.isTouchControlEnabled?.let { isTouchControlEnabled = it }

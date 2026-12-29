@@ -42,6 +42,7 @@ actual fun PlatformMapView(
     bottomOverlayFraction: Float,
     notePins: List<VoiceNotePin>,
     onNotePinClick: (VoiceNotePin) -> Unit,
+    numberMarkers: List<MapNumberMarker>?,
 ) {
     val latestOnNotePinClick by rememberUpdatedState(onNotePinClick)
     val context = LocalContext.current
@@ -283,7 +284,21 @@ actual fun PlatformMapView(
                 }
 
                 // 3. ラップマーカー（総距離に応じて間隔を自動調整し、過剰なマーカー生成によるクラッシュ・負荷を防ぐ）
-                if (view.repository != null) {
+                if (numberMarkers != null && view.repository != null) {
+                    // Caller-supplied markers (e.g. ski runs) in place of distance laps.
+                    try {
+                        numberMarkers.forEach { m ->
+                            view.overlays.add(Marker(view).apply {
+                                position = GeoPoint(m.latitude, m.longitude)
+                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                                icon = createRunNumberIcon(view.context, m.number)
+                                title = m.title
+                            })
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.w("MapView", "Failed to add number markers", e)
+                    }
+                } else if (view.repository != null) {
                     try {
                         // まず総距離を概算
                         var totalDistance = 0.0
@@ -451,6 +466,31 @@ private fun createPointIcon(context: Context, color: Int): BitmapDrawable {
     canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
     paint.color = Color.WHITE
     canvas.drawCircle(size / 2f, size / 2f, size / 4f, paint)
+    return BitmapDrawable(context.resources, bitmap)
+}
+
+/** Filled blue disc with a white number: a run, told apart from the white distance markers. */
+private fun createRunNumberIcon(context: Context, number: Int): BitmapDrawable {
+    val size = 60
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawCircle(size / 2f, size / 2f, size / 2f, Paint().apply {
+        color = Color.WHITE
+        isAntiAlias = true
+    })
+    canvas.drawCircle(size / 2f, size / 2f, size / 2f - 4f, Paint().apply {
+        color = Color.rgb(0x15, 0x65, 0xC0)
+        isAntiAlias = true
+    })
+    val textPaint = Paint().apply {
+        color = Color.WHITE
+        isAntiAlias = true
+        textSize = if (number >= 10) 26f else 32f
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    val textY = (size / 2f) - ((textPaint.descent() + textPaint.ascent()) / 2f)
+    canvas.drawText(number.toString(), size / 2f, textY, textPaint)
     return BitmapDrawable(context.resources, bitmap)
 }
 

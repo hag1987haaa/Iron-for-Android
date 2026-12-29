@@ -18,6 +18,8 @@ import hag1987haaa.pebble.iron.domain.ble.BlePowerManager
 import hag1987haaa.pebble.iron.domain.weather.WeatherFetcher
 import hag1987haaa.pebble.iron.util.LocationUtils
 import hag1987haaa.pebble.iron.util.HealthUtils
+import hag1987haaa.pebble.iron.util.SkiRunAnalyzer
+import hag1987haaa.pebble.iron.util.SkiSessionSummary
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -54,6 +56,8 @@ data class RunStatistics(
     val windSpeedMs: Double? = null,
     val windDirectionDeg: Int? = null,
     val notes: String? = null,
+    /** Live run / lift breakdown for skiing and snowboarding; null for other activities. */
+    val skiSummary: SkiSessionSummary? = null,
 ) {
     val avgCadence: Double? get() = if (cadences.isNotEmpty()) cadences.average() else null
     val maxCadence: Int? get() = cadences.maxOrNull()
@@ -164,6 +168,11 @@ class RunTrackerEngine(
     private val notificationEvaluator = WorkoutNotificationEvaluator()
     private val autoPauseEvaluator = AutoPauseEvaluator()
     private var autoPauseSensorMonitorJob: Job? = null
+
+    // スキー / スノーボード: ラン分割のライブ解析（数秒おきにバックグラウンドで実行）
+    private var skiAnalysisJob: Job? = null
+    private var lastSkiAnalysisMs: Long = 0L
+    private var lastAnnouncedSkiRuns: Int = 0
 
     // 実時計ベースのアクティブ計測時間管理（delay(1000) の累積ドリフトを防止）
     private var accumulatedActiveMs: Long = 0L
@@ -520,6 +529,8 @@ class RunTrackerEngine(
         const val LOW_WATCH_BATTERY_PERCENT = 20
         /** Ignore reports older than this (e.g. the watch app hasn't been open for a while). */
         const val WATCH_BATTERY_MAX_AGE_MS = 30 * 60 * 1000L
+        /** How often a ski / snowboard track is re-split into runs while recording. */
+        private const val SKI_ANALYSIS_INTERVAL_MS = 3_000L
 
         internal val MANUAL_PAUSE_REMINDER_MESSAGES = listOf(
             "Still paused? :)",
@@ -608,6 +619,9 @@ class RunTrackerEngine(
         autoPauseSensorMonitorJob?.cancel(); autoPauseSensorMonitorJob = null
         weatherFetchJob?.cancel(); weatherFetchJob = null
         hasAttemptedWeatherFetch = false
+        skiAnalysisJob?.cancel(); skiAnalysisJob = null
+        lastSkiAnalysisMs = 0L
+        lastAnnouncedSkiRuns = 0
         locationTracker.stopTracking()
 
         _statistics.update { current ->
@@ -1652,8 +1666,46 @@ class RunTrackerEngine(
         if (!hasAttemptedWeatherFetch) {
             addedPoint?.let { maybeFetchWeather(it) }
         }
+        maybeUpdateSkiSummary()
         pebbleMessenger?.sendStatistics(latestStats)
         RunState.updateStats(latestStats)
+    }
+
+    /**
+     * Re-splits a ski / snowboard track into runs and lift rides, at most every
+     * [SKI_ANALYSIS_INTERVAL_MS], off the main thread. When a run has just ended (the next lift
+     * is under way), the watch gets a short summary of it in place of a distance lap.
+     */
+    private fun maybeUpdateSkiSummary() {
+        val stats = _statistics.value
+        if (!SkiRunAnalyzer.isDownhillActivity(stats.activityType)) return
+        val nowMs = Clock.System.now().toEpochMilliseconds()
+        if (nowMs - lastSkiAnalysisMs < SKI_ANALYSIS_INTERVAL_MS) return
+        if (skiAnalysisJob?.isActive == true) return
+        lastSkiAnalysisMs = nowMs
+
+        val route = stats.route
+        val sessionStart = stats.startTime
+        skiAnalysisJob = scope.launch {
+            val summary = withContext(Dispatchers.Default) { SkiRunAnalyzer.analyze(route) }
+            // Discard a result that finished after the workout was reset or replaced.
+            if (_statistics.value.startTime != sessionStart || RunState.status.value == RunStatus.IDLE) return@launch
+            _statistics.update { it.copy(skiSummary = summary) }
+            RunState.updateStats(_statistics.value)
+
+            val completed = SkiRunAnalyzer.completedRunCount(summary)
+            if (completed > lastAnnouncedSkiRuns) {
+                lastAnnouncedSkiRuns = completed
+                if (appSettings?.isSkiRunNotificationEnabled == true) {
+                    val run = summary.runs[completed - 1]
+                    val isMetric = appSettings.isMetric
+                    val drop = if (isMetric) run.verticalDropMeters else run.verticalDropMeters * 3.28084
+                    val unit = if (isMetric) "m" else "ft"
+                    // CMD 11 = double pulse + banner on every watch app version.
+                    pebbleMessenger?.sendNotification(11, "RUN ${run.number}  -${drop.toInt()}$unit")
+                }
+            }
+        }
     }
 
     private var weatherFetchJob: Job? = null

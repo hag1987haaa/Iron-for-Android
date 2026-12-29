@@ -30,6 +30,13 @@ data class WorkoutTypeDefinition(
 object WorkoutTypeRegistry {
     const val CURRENT_VERSION = 2
 
+    /** Downhill skiing / snowboarding watch pages: clock, descent, runs, speed, max speed, this run, slope, HR. */
+    val SKI_DEFAULT_MID_TYPES = listOf(9, 26, 27, 8, 29, 31, 30, 4)
+    val SKI_DEFAULT_LOWER_TYPES = listOf(103, 26, 100, 104, 105)
+    /** Distance-based pages: the cross-country skiing defaults, and snowboarding's before downhill pages existed. */
+    val LEGACY_SKI_MID_TYPES = listOf(9, 8, 3, 1, 4, 5)
+    val LEGACY_SKI_LOWER_TYPES = listOf(103, 100, 101, 104, 105)
+
     /**
      * ActivityTypeごとのマスター定義。
      * 新しいワークアウト種別を追加する際、この when 式でコンパイラが定義漏れを検出する。
@@ -226,27 +233,52 @@ object WorkoutTypeRegistry {
                 lowerTypes = listOf(103, 100, 101, 104, 105),
             ),
         )
-        ActivityType.SKIING -> WorkoutTypeDefinition(
-            id = 9,
-            name = "SKIING",
-            displayName = "Skiing",
-            pebbleLabel = "SKIING",
-            baseActivityType = ActivityType.SKIING,
+        ActivityType.DOWNHILL_SKIING -> WorkoutTypeDefinition(
+            id = 18,
+            name = "DOWNHILL_SKIING",
+            displayName = "Downhill Skiing",
+            pebbleLabel = "DOWNHILL SKI",
+            baseActivityType = ActivityType.DOWNHILL_SKIING,
             usesGps = true,
             maxReasonableSpeedMps = 35.0,
             preferSpeedOverPace = true,
             cadenceUnit = "spm",
             stepCadenceWindowSec = 0,
             tcxSportType = "Other",
-            fitSport = 13,
+            fitSport = 13, // alpine_skiing
             fitSubSport = 0,
-            assistantKeywords = listOf("ski", "スキー"),
+            assistantKeywords = listOf("downhill", "alpine", "ski", "スキー", "ダウンヒル"),
             watchDefaults = WatchWorkoutDefaults(
                 mapZoom = 15,
                 hrZoneMin = 110,
                 hrZoneMax = 150,
-                midTypes = listOf(9, 8, 3, 1, 4, 5),
-                lowerTypes = listOf(103, 100, 101, 104, 105),
+                // Downhill: vertical descent and runs instead of distance / pace (lift rides excluded).
+                midTypes = SKI_DEFAULT_MID_TYPES,
+                lowerTypes = SKI_DEFAULT_LOWER_TYPES,
+            ),
+        )
+        ActivityType.SKIING -> WorkoutTypeDefinition(
+            id = 9,
+            name = "SKIING",
+            displayName = "XC Skiing",
+            pebbleLabel = "XC SKIING",
+            baseActivityType = ActivityType.SKIING,
+            usesGps = true,
+            maxReasonableSpeedMps = 20.0,
+            preferSpeedOverPace = true,
+            cadenceUnit = "spm",
+            stepCadenceWindowSec = 0,
+            tcxSportType = "Other",
+            fitSport = 12, // cross_country_skiing
+            fitSubSport = 0,
+            assistantKeywords = listOf("cross country", "cross-country", "xc ski", "nordic", "クロスカントリー"),
+            watchDefaults = WatchWorkoutDefaults(
+                mapZoom = 15,
+                hrZoneMin = 120,
+                hrZoneMax = 160,
+                // Cross-country skiing is a distance sport: keep distance / pace pages.
+                midTypes = LEGACY_SKI_MID_TYPES,
+                lowerTypes = LEGACY_SKI_LOWER_TYPES,
             ),
         )
         ActivityType.SNOWBOARDING -> WorkoutTypeDefinition(
@@ -268,8 +300,9 @@ object WorkoutTypeRegistry {
                 mapZoom = 15,
                 hrZoneMin = 110,
                 hrZoneMax = 150,
-                midTypes = listOf(9, 8, 3, 1, 4, 5),
-                lowerTypes = listOf(103, 100, 101, 104, 105),
+                // Downhill: vertical descent and runs instead of distance / pace (lift rides excluded).
+                midTypes = SKI_DEFAULT_MID_TYPES,
+                lowerTypes = SKI_DEFAULT_LOWER_TYPES,
             ),
         )
         ActivityType.SUP -> WorkoutTypeDefinition(

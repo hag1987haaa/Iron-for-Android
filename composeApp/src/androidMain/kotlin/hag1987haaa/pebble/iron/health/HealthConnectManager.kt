@@ -145,6 +145,7 @@ class HealthConnectManager(private val context: Context) {
                 ActivityType.HIKING -> ExerciseSessionRecord.EXERCISE_TYPE_HIKING
                 ActivityType.KAYAKING -> ExerciseSessionRecord.EXERCISE_TYPE_PADDLING
                 ActivityType.ROWING -> ExerciseSessionRecord.EXERCISE_TYPE_ROWING
+                ActivityType.DOWNHILL_SKIING,
                 ActivityType.SKIING -> ExerciseSessionRecord.EXERCISE_TYPE_SKIING
                 ActivityType.SNOWBOARDING -> ExerciseSessionRecord.EXERCISE_TYPE_SNOWBOARDING
                 ActivityType.SUP -> ExerciseSessionRecord.EXERCISE_TYPE_PADDLING

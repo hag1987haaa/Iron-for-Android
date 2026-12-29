@@ -129,6 +129,9 @@ private fun cockpitSlotLabel(slot: CockpitSlotType): String = when (slot) {
     CockpitSlotType.AVG_SPEED -> stringResource(Res.string.cockpit_metric_avg_speed)
     CockpitSlotType.AVG_POWER -> stringResource(Res.string.cockpit_metric_avg_power)
     CockpitSlotType.AVG_CADENCE -> stringResource(Res.string.cockpit_metric_avg_cadence)
+    CockpitSlotType.SKI_DESCENT -> stringResource(Res.string.cockpit_metric_ski_descent)
+    CockpitSlotType.SKI_RUNS -> stringResource(Res.string.cockpit_metric_ski_runs)
+    CockpitSlotType.SKI_MAX_SPEED -> stringResource(Res.string.cockpit_metric_ski_max_speed)
 }
 
 private fun cockpitSlotIcon(slot: CockpitSlotType): ImageVector = when (slot) {
@@ -146,6 +149,9 @@ private fun cockpitSlotIcon(slot: CockpitSlotType): ImageVector = when (slot) {
     CockpitSlotType.AVG_SPEED -> Icons.Default.Speed
     CockpitSlotType.AVG_POWER -> Icons.Default.Bolt
     CockpitSlotType.AVG_CADENCE -> Icons.Default.Loop
+    CockpitSlotType.SKI_DESCENT -> Icons.Default.DownhillSkiing
+    CockpitSlotType.SKI_RUNS -> Icons.Default.Snowboarding
+    CockpitSlotType.SKI_MAX_SPEED -> Icons.Default.Air
 }
 
 private fun cockpitSlotSampleValue(slot: CockpitSlotType): String = when (slot) {
@@ -163,6 +169,9 @@ private fun cockpitSlotSampleValue(slot: CockpitSlotType): String = when (slot) 
     CockpitSlotType.AVG_SPEED -> "24.5"
     CockpitSlotType.AVG_POWER -> "185"
     CockpitSlotType.AVG_CADENCE -> "82"
+    CockpitSlotType.SKI_DESCENT -> "8420"
+    CockpitSlotType.SKI_RUNS -> "14"
+    CockpitSlotType.SKI_MAX_SPEED -> "62.3"
 }
 
 @Composable

@@ -19,6 +19,7 @@ fun ActivityType.getDisplayName(): String {
         ActivityType.OTHER -> stringResource(Res.string.activity_other)
         ActivityType.TRAIL_RUNNING -> stringResource(Res.string.activity_trail_running)
         ActivityType.MTB -> stringResource(Res.string.activity_mtb)
+        ActivityType.DOWNHILL_SKIING -> stringResource(Res.string.activity_downhill_skiing)
         ActivityType.SKIING -> stringResource(Res.string.activity_skiing)
         ActivityType.SNOWBOARDING -> stringResource(Res.string.activity_snowboarding)
         ActivityType.SUP -> stringResource(Res.string.activity_sup)
@@ -42,6 +43,7 @@ fun ActivityType.getPastelColor(): androidx.compose.ui.graphics.Color {
         ActivityType.OTHER -> IronColors.COLOR_OTHER
         ActivityType.TRAIL_RUNNING -> IronColors.COLOR_TRAIL_RUNNING
         ActivityType.MTB -> IronColors.COLOR_MTB
+        ActivityType.DOWNHILL_SKIING -> IronColors.COLOR_DOWNHILL_SKIING
         ActivityType.SKIING -> IronColors.COLOR_SKIING
         ActivityType.SNOWBOARDING -> IronColors.COLOR_SNOWBOARDING
         ActivityType.SUP -> IronColors.COLOR_SUP

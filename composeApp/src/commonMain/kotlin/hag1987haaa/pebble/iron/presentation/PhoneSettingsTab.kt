@@ -49,6 +49,8 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
     val windSpeedUnit by viewModel.windSpeedUnit.collectAsState()
     val isBodyMetric = bodyUnit == BodyUnit.METRIC
     val isPrivacyMapEnabled by viewModel.isPrivacyMapModeEnabled.collectAsState()
+    val isOsmPisteLookupEnabled by viewModel.isOsmPisteLookupEnabled.collectAsState()
+    val isSkiRunNotificationEnabled by viewModel.isSkiRunNotificationEnabled.collectAsState()
     val isAutoTcx by viewModel.isAutoExportTcxEnabled.collectAsState()
     val isAutoGpx by viewModel.isAutoExportGpxEnabled.collectAsState()
     val isAutoFit by viewModel.isAutoExportFitEnabled.collectAsState()
@@ -360,6 +362,29 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                     Text(stringResource(Res.string.settings_privacy_map_desc), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
                 Switch(checked = isPrivacyMapEnabled, onCheckedChange = { viewModel.updatePrivacyMapModeEnabled(it) })
+            }
+        }
+
+        // 2b. スキー・スノーボード
+        Spacer(Modifier.height(24.dp))
+        SettingsSectionHeader(stringResource(Res.string.settings_section_ski))
+        Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+            Column {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.settings_ski_run_notif_title))
+                        Text(stringResource(Res.string.settings_ski_run_notif_desc), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                    Switch(checked = isSkiRunNotificationEnabled, onCheckedChange = { viewModel.updateSkiRunNotificationEnabled(it) })
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.settings_ski_osm_title))
+                        Text(stringResource(Res.string.settings_ski_osm_desc), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                    Switch(checked = isOsmPisteLookupEnabled, onCheckedChange = { viewModel.updateOsmPisteLookupEnabled(it) })
+                }
             }
         }
 

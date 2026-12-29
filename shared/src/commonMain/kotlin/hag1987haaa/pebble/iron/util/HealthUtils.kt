@@ -114,7 +114,9 @@ object HealthUtils {
             ActivityType.MTB -> (cyclingMets * 1.2).coerceAtLeast(7.5)
             ActivityType.KAYAKING -> 5.0
             ActivityType.ROWING -> 7.0
-            ActivityType.SKIING -> 6.0
+            ActivityType.DOWNHILL_SKIING -> 6.0
+            // Cross-country skiing, moderate effort (Compendium of Physical Activities 19080)
+            ActivityType.SKIING -> 9.0
             ActivityType.SNOWBOARDING -> 5.5
             ActivityType.SUP -> 6.0
             ActivityType.INLINE_SKATING -> when {

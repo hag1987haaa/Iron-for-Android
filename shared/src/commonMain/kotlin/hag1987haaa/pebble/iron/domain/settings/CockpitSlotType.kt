@@ -18,7 +18,11 @@ enum class CockpitSlotType(val id: Int) {
     AVG_PACE(10),
     AVG_SPEED(11),
     AVG_POWER(12),
-    AVG_CADENCE(13);
+    AVG_CADENCE(13),
+    // Skiing / snowboarding (runs found by SkiRunAnalyzer; lift rides excluded)
+    SKI_DESCENT(14),
+    SKI_RUNS(15),
+    SKI_MAX_SPEED(16);
 
     companion object {
         const val SLOT_COUNT = 4

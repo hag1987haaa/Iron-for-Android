@@ -3,6 +3,7 @@ package hag1987haaa.pebble.iron.domain.tracker
 import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
 import hag1987haaa.pebble.iron.domain.settings.AppSettings
+import hag1987haaa.pebble.iron.util.SkiRunAnalyzer
 
 /**
  * Pure domain notification events emitted during an active workout.
@@ -147,6 +148,8 @@ class WorkoutNotificationEvaluator {
     ): WorkoutNotificationEvent.DistanceIntervalReached? {
         val distStep = settings.notificationDistanceStep
         if (distStep <= 0.0f) return null
+        // Downhill sessions are split by runs instead (see RunTrackerEngine.maybeUpdateSkiSummary).
+        if (SkiRunAnalyzer.isDownhillActivity(activityType) && settings.isSkiRunNotificationEnabled) return null
 
         val unitMeters = if (settings.isMetric) 1000.0 else 1609.344
         val threshold = distStep * unitMeters

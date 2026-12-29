@@ -234,6 +234,12 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     val isPrivacyMapModeEnabled: StateFlow<Boolean> = settings.isPrivacyMapModeEnabledFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settings.isPrivacyMapModeEnabled)
 
+    val isOsmPisteLookupEnabled: StateFlow<Boolean> = settings.isOsmPisteLookupEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settings.isOsmPisteLookupEnabled)
+
+    val isSkiRunNotificationEnabled: StateFlow<Boolean> = settings.isSkiRunNotificationEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settings.isSkiRunNotificationEnabled)
+
     val pebblePlatform: StateFlow<String?> = settings.pebblePlatformFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settings.pebblePlatform)
 
@@ -399,6 +405,14 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     fun updatePrivacyMapModeEnabled(enabled: Boolean) {
         settings.isPrivacyMapModeEnabled = enabled
         settings.save()
+    }
+
+    fun updateOsmPisteLookupEnabled(enabled: Boolean) {
+        settings.isOsmPisteLookupEnabled = enabled
+    }
+
+    fun updateSkiRunNotificationEnabled(enabled: Boolean) {
+        settings.isSkiRunNotificationEnabled = enabled
     }
 
     fun updateUserWeight(weight: Float) {

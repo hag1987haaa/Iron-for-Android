@@ -80,6 +80,9 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                     id = runId,
                 )
             }
+            if (run.skiRunEdits != null) {
+                queries.updateSkiRunEdits(skiRunEdits = run.skiRunEdits, id = runId)
+            }
         }
         insertedId
     }
@@ -133,6 +136,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                             intervalsExternalId = entity.intervalsExternalId,
                             intervalsSyncStatus = entity.intervalsSyncStatus,
                             intervalsLastError = entity.intervalsLastError,
+                            skiRunEdits = entity.skiRunEdits,
                         )
                     } catch (_: Exception) {
                         null
@@ -202,6 +206,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                 intervalsExternalId = runEntity.intervalsExternalId,
                 intervalsSyncStatus = runEntity.intervalsSyncStatus,
                 intervalsLastError = runEntity.intervalsLastError,
+                skiRunEdits = runEntity.skiRunEdits,
                 route = locations,
             )
             action(runActivity)
@@ -278,6 +283,9 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
                         id = runId,
                     )
                 }
+                if (run.skiRunEdits != null) {
+                    queries.updateSkiRunEdits(skiRunEdits = run.skiRunEdits, id = runId)
+                }
                 importedCount++
                 onProgress?.invoke(index + 1, total)
             }
@@ -334,6 +342,7 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
             intervalsExternalId = runEntity.intervalsExternalId,
             intervalsSyncStatus = runEntity.intervalsSyncStatus,
             intervalsLastError = runEntity.intervalsLastError,
+            skiRunEdits = runEntity.skiRunEdits,
             route = locations,
         )
     }
@@ -343,6 +352,10 @@ class SqlRunRepository(db: PebbleTrackerDatabase) : RunRepository {
             queries.deleteLocationsForRun(runId)
             queries.deleteRun(runId)
         }
+    }
+
+    override suspend fun updateSkiRunEdits(runId: Long, edits: String?) = withContext(Dispatchers.IO) {
+        queries.updateSkiRunEdits(skiRunEdits = edits, id = runId)
     }
 
     override suspend fun updateRunName(runId: Long, name: String) = withContext(Dispatchers.IO) {
