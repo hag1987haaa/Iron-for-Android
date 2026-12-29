@@ -133,6 +133,7 @@ object AndroidDependencies {
         // グラフ・通知設定の読み込み
         val graphTypesStr = prefs.getString("graph_types", "0,1,2,3,4,5") ?: "0,1,2,3,4,5"
         settings.enabledGraphTypes = graphTypesStr.split(",").filter { it.isNotEmpty() }.map { it.toInt() }
+        settings.activityCockpitSlots = parseActivityCockpitSlots(prefs.getString("cockpit_slots_by_activity", null))
         val cockpitSlotsStr = prefs.getString("cockpit_slots", null)
         if (!cockpitSlotsStr.isNullOrBlank()) {
             val parsed = cockpitSlotsStr.split(",").mapNotNull { it.trim().toIntOrNull() }
@@ -463,6 +464,10 @@ object AndroidDependencies {
                 putString("mid_types", settings.enabledMidTypes.joinToString(","))
                 putString("lower_types", settings.enabledLowerTypes.joinToString(","))
                 putString("cockpit_slots", settings.cockpitSlots.joinToString(","))
+                putString(
+                    "cockpit_slots_by_activity",
+                    settings.activityCockpitSlots.entries.joinToString(";") { (type, slots) -> "$type=${slots.joinToString(",")}" }
+                )
                 putBoolean("is_metric", settings.isMetric)
                 putString("body_unit", settings.bodyUnit.name)
                 putString("temperature_unit", settings.temperatureUnit.name)
@@ -586,4 +591,14 @@ object AndroidDependencies {
 
         isInitialized = true
     }
+}
+
+/** Parses "RUNNING=1,2,3,4;CYCLING=5,6,7,8" (per-activity cockpit slots) from preferences. */
+private fun parseActivityCockpitSlots(raw: String?): Map<String, List<Int>> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    return raw.split(";").mapNotNull { entry ->
+        val type = entry.substringBefore("=", "").trim()
+        val slots = entry.substringAfter("=", "").split(",").mapNotNull { it.trim().toIntOrNull() }
+        if (type.isEmpty() || slots.size != hag1987haaa.pebble.iron.domain.settings.CockpitSlotType.SLOT_COUNT) null else type to slots
+    }.toMap()
 }

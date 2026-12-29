@@ -107,7 +107,7 @@ internal object PebbleMetricsFormatter {
      * CLOCK は Watch 側のローカル時計を使うため値を空文字で送り、無駄な通信を抑える。
      */
     fun generateCockpitDataString(stats: RunStatistics, settings: AppSettings): String {
-        val slots = CockpitSlotType.normalizeSlots(settings.cockpitSlots)
+        val slots = CockpitSlotType.normalizeSlots(settings.getCockpitSlots(stats.activityType))
         val downhill = SkiRunAnalyzer.isDownhillActivity(stats.activityType)
         return slots.joinToString("|") { slotId ->
             val slot = CockpitSlotType.fromId(slotId).let { if (downhill) downhillEquivalent(it) else it }

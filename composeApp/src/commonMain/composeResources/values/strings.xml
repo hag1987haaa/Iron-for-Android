@@ -557,6 +557,11 @@
     <string name="settings_cockpit_slot_bl">Bottom Left</string>
     <string name="settings_cockpit_slot_br">Bottom Right</string>
     <string name="settings_cockpit_reset">Reset to Default</string>
+    <string name="settings_cockpit_all_activities">All activities</string>
+    <string name="settings_cockpit_shared_note">Shared layout: used by every activity that doesn\'t have its own.</string>
+    <string name="settings_cockpit_follows_shared_note">%1$s uses the shared layout. Change a slot to give it its own.</string>
+    <string name="settings_cockpit_custom_note">%1$s has its own layout.</string>
+    <string name="settings_cockpit_use_shared">Use shared layout</string>
     <string name="cockpit_metric_none">None (Hidden)</string>
     <string name="cockpit_metric_distance">Distance</string>
     <string name="cockpit_metric_steps">Steps</string>
