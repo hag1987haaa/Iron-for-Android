@@ -680,6 +680,35 @@ private fun WorkoutProfileCardContent(
 
         HorizontalDivider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 12.dp))
 
+        // Running only: estimate calories from pace
+        if (selectedActivityType == ActivityType.RUNNING) {
+            val paceRunningCalories by viewModel.paceRunningCalories.collectAsState()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.settings_pace_calories_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = stringResource(Res.string.settings_pace_calories_desc),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                Switch(
+                    checked = paceRunningCalories,
+                    onCheckedChange = viewModel::updatePaceRunningCalories,
+                    modifier = Modifier.scale(0.75f)
+                )
+            }
+
+            HorizontalDivider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 12.dp))
+        }
+
         // 1. 心拍ゾーン通知（種別ごと ON/OFF + Min/Max BPM）
         Row(
             verticalAlignment = Alignment.CenterVertically,

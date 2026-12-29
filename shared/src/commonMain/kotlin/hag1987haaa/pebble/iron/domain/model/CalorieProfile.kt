@@ -15,6 +15,8 @@ data class CalorieProfile(
     val bmrKcalPerDay: Double? = null,
     val heightCm: Double? = null,
     val bodyFatPct: Double? = null,
+    /** Estimate Running calories from GPS speed and climb instead of heart rate. */
+    val paceRunningCalories: Boolean = false,
 ) {
     companion object {
         /** Used when no date of birth has been set. */

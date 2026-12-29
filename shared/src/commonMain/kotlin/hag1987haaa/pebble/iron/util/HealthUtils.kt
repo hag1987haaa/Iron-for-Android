@@ -12,6 +12,7 @@ object HealthUtils {
      * - Heart rate clearly above resting: Keytel et al. (2005); the VO2max variant is used when
      *   Health Connect has a VO2max record. Between "resting + 30" and "+50" bpm the two estimates
      *   are blended, because the HR equations are unreliable near resting heart rate.
+     * - Running with [CalorieProfile.paceRunningCalories]: the movement estimate only, unless there is no distance.
      * - Resting energy (Health Connect BMR, else Katch-McArdle / Mifflin-St Jeor, else 1 kcal/kg/h)
      *   is subtracted, so the result is active calories, matching ActiveCaloriesBurnedRecord.
      */
@@ -29,7 +30,11 @@ object HealthUtils {
         val restingPerMin = restingKcalPerMin(profile)
         val movementPerMin = movementKcalPerMin(type, profile.weightKg, durationSeconds, distanceMeters, elevationGainMeters)
 
-        val grossPerMin = if (avgHeartRate != null && avgHeartRate > 0) {
+        // Without distance there is no pace, so heart rate is still the better guess.
+        val paceOnly = type == ActivityType.RUNNING &&
+            profile.paceRunningCalories && distanceMeters > 0
+
+        val grossPerMin = if (!paceOnly && avgHeartRate != null && avgHeartRate > 0) {
             val (low, high) = hrThresholds(profile)
             val w = ((avgHeartRate - low) / (high - low)).coerceIn(0.0, 1.0)
             w * keytelKcalPerMin(profile, avgHeartRate) + (1 - w) * movementPerMin
