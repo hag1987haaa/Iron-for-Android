@@ -8,8 +8,10 @@ import androidx.health.connect.client.records.*
 import androidx.health.connect.client.records.metadata.Metadata as HealthMetadata
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Length
+import hag1987haaa.pebble.iron.KmpDependencies
 import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.RunActivity
+import hag1987haaa.pebble.iron.util.ExternalNotesFormatter
 import hag1987haaa.pebble.iron.domain.model.toHealthConnectRoutePoints
 import kotlinx.datetime.toJavaInstant
 import java.time.ZoneOffset
@@ -170,7 +172,8 @@ class HealthConnectManager(private val context: Context) {
                     endZoneOffset = zoneOffset,
                     exerciseType = exerciseType,
                     title = (run.name ?: "Workout").ifBlank { "Workout" },
-                    notes = run.notes?.takeIf { it.isNotBlank() } ?: "Recorded via Iron for pebble",
+                    notes = ExternalNotesFormatter.format(run, KmpDependencies.appSettings)
+                        ?: "Recorded via Iron for pebble",
                     metadata = metadata,
                     exerciseRoute = route,
                 )

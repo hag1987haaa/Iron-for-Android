@@ -15,6 +15,7 @@ import hag1987haaa.pebble.iron.data.remote.IntervalsResult
 import hag1987haaa.pebble.iron.data.remote.IntervalsSyncStatus
 import hag1987haaa.pebble.iron.domain.security.SecretKeys
 import hag1987haaa.pebble.iron.domain.security.SecretStorage
+import hag1987haaa.pebble.iron.util.ExternalNotesFormatter
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +111,8 @@ class IntervalsIcuSyncManager(
             ?: return@withContext IntervalsResult.Failure(message = "Workout not found")
 
         val externalId = IntervalsIcuClient.resolveExternalId(run)
-        when (val result = client.uploadActivity(apiKey, run)) {
+        val description = ExternalNotesFormatter.format(run, settings)
+        when (val result = client.uploadActivity(apiKey, run, descriptionOverride = description)) {
             is IntervalsResult.Success -> {
                 val resolvedActivityId = result.data.activityId ?: run.intervalsActivityId
                 KmpDependencies.runRepository.updateIntervalsSyncStatus(
@@ -195,11 +197,12 @@ class IntervalsIcuSyncManager(
         val activityId = run.intervalsActivityId?.takeIf { it.isNotBlank() }
             ?: return@withContext IntervalsResult.Failure(message = "Workout has no Intervals.icu activity ID yet")
 
+        val description = ExternalNotesFormatter.format(run, settings)
         val result = client.updateActivityMetadata(
             apiKey = apiKey,
             activityId = activityId,
             name = run.name,
-            description = run.notes,
+            description = description,
         )
         if (result is IntervalsResult.Failure) {
             KmpDependencies.runRepository.updateIntervalsSyncStatus(
@@ -239,7 +242,8 @@ class IntervalsIcuSyncManager(
         for (runId in pendingIds) {
             val run = KmpDependencies.runRepository.getRunDetails(runId) ?: continue
             val externalId = IntervalsIcuClient.resolveExternalId(run)
-            when (val res = client.uploadActivity(apiKey, run)) {
+            val description = ExternalNotesFormatter.format(run, settings)
+            when (val res = client.uploadActivity(apiKey, run, descriptionOverride = description)) {
                 is IntervalsResult.Success -> {
                     val resolvedActivityId = res.data.activityId ?: run.intervalsActivityId
                     KmpDependencies.runRepository.updateIntervalsSyncStatus(

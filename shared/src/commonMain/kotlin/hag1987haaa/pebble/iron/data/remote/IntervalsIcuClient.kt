@@ -104,7 +104,11 @@ class IntervalsIcuClient(
         }
     }
 
-    suspend fun uploadActivity(apiKey: String, run: RunActivity): IntervalsResult<IntervalsUploadResult> {
+    suspend fun uploadActivity(
+        apiKey: String,
+        run: RunActivity,
+        descriptionOverride: String? = run.notes,
+    ): IntervalsResult<IntervalsUploadResult> {
         val trimmedKey = apiKey.trim()
         if (trimmedKey.isEmpty()) {
             return IntervalsResult.Failure(message = "API key is not configured", isRetryable = false)
@@ -124,7 +128,7 @@ class IntervalsIcuClient(
                 header(HttpHeaders.Authorization, buildBasicAuthHeader(trimmedKey))
                 header(HttpHeaders.Accept, "application/json")
                 run.name?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("name", it) }
-                run.notes?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("description", it) }
+                descriptionOverride?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("description", it) }
                 parameter("external_id", externalId)
                 setBody(
                     MultiPartFormDataContent(
