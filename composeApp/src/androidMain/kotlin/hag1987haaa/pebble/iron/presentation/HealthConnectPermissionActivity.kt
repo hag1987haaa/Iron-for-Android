@@ -1,5 +1,6 @@
 package hag1987haaa.pebble.iron.presentation
 
+import hag1987haaa.pebble.iron.R
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -29,24 +30,20 @@ class HealthConnectPermissionActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            if (isPrivacyPolicy) "プライバシーポリシー" else "Health Connect 連携について",
+                            getString(if (isPrivacyPolicy) R.string.hc_privacy_policy_title else R.string.hc_rationale_title),
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         
                         if (isPrivacyPolicy) {
-                            Text(
-                                "Iron は、Health Connect とのデータ同期に際して、あなたの健康データを収集・処理します。このデータは、あなたの許可を得た範囲内（エクササイズ記録、心拍数、位置情報等）でのみ使用され、外部の第三者へ共有されることはありません。データはすべてデバイス内および Health Connect の保護されたストレージに保存されます。"
-                            )
+                            Text(getString(R.string.hc_privacy_policy_body))
                         } else {
-                            Text(
-                                "Iron はワークアウト記録（心拍数、距離、ルート等）を Health Connect と同期するために権限が必要です。このデータはあなたのデバイス内と Health Connect エコシステム内でのみ管理されます。"
-                            )
+                            Text(getString(R.string.hc_rationale_body))
                         }
                         
                         Spacer(modifier = Modifier.height(24.dp))
                         Button(onClick = { finish() }) {
-                            Text("閉じる")
+                            Text(getString(R.string.hc_close))
                         }
                     }
                 }

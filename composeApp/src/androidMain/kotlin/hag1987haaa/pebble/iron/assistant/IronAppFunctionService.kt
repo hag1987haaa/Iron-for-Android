@@ -1,5 +1,6 @@
 package hag1987haaa.pebble.iron.assistant
 
+import hag1987haaa.pebble.iron.R
 import android.app.appfunctions.AppFunctionException
 import android.app.appfunctions.AppFunctionService
 import android.app.appfunctions.ExecuteAppFunctionRequest
@@ -79,7 +80,7 @@ class IronAppFunctionService : AppFunctionService() {
                         }
                         AssistantActionHandler.dispatchCommand(applicationContext, "START")
 
-                        val msg = "ワークアウトを開始しました"
+                        val msg = applicationContext.getString(R.string.assistant_workout_started)
                         val resultDoc = DocBuilder("", "start", "WorkoutActionResult")
                             .setPropertyString(ExecuteAppFunctionResponse.PROPERTY_RETURN_VALUE, msg)
                             .setPropertyString("status", "STARTED")
@@ -89,7 +90,7 @@ class IronAppFunctionService : AppFunctionService() {
                     }
                     FUNCTION_PAUSE_WORKOUT -> {
                         AssistantActionHandler.dispatchCommand(applicationContext, "PAUSE")
-                        val msg = "ワークアウトを一時停止しました"
+                        val msg = applicationContext.getString(R.string.assistant_workout_paused)
                         val resultDoc = DocBuilder("", "pause", "WorkoutActionResult")
                             .setPropertyString(ExecuteAppFunctionResponse.PROPERTY_RETURN_VALUE, msg)
                             .setPropertyString("status", "PAUSED")
@@ -99,7 +100,7 @@ class IronAppFunctionService : AppFunctionService() {
                     }
                     FUNCTION_RESUME_WORKOUT -> {
                         AssistantActionHandler.dispatchCommand(applicationContext, "RESUME")
-                        val msg = "ワークアウトを再開しました"
+                        val msg = applicationContext.getString(R.string.assistant_workout_resumed)
                         val resultDoc = DocBuilder("", "resume", "WorkoutActionResult")
                             .setPropertyString(ExecuteAppFunctionResponse.PROPERTY_RETURN_VALUE, msg)
                             .setPropertyString("status", "RESUMED")
@@ -109,7 +110,7 @@ class IronAppFunctionService : AppFunctionService() {
                     }
                     FUNCTION_STOP_WORKOUT -> {
                         AssistantActionHandler.dispatchCommand(applicationContext, "STOP")
-                        val msg = "ワークアウトを終了・保存しました"
+                        val msg = applicationContext.getString(R.string.assistant_workout_stopped)
                         val resultDoc = DocBuilder("", "stop", "WorkoutActionResult")
                             .setPropertyString(ExecuteAppFunctionResponse.PROPERTY_RETURN_VALUE, msg)
                             .setPropertyString("status", "STOPPED")

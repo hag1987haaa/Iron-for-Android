@@ -1,5 +1,6 @@
 package hag1987haaa.pebble.iron.assistant
 
+import hag1987haaa.pebble.iron.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -38,7 +39,7 @@ object AssistantActionHandler {
             Log.w(TAG, "Voice Assistant Integration is DISABLED in settings. Ignoring request.")
             Toast.makeText(
                 context,
-                "Iron: 音声アシスタント連携が無効です（シミュレータ画面で有効化できます）",
+                context.getString(R.string.assistant_disabled_toast),
                 Toast.LENGTH_LONG
             ).show()
             return true
@@ -84,10 +85,10 @@ object AssistantActionHandler {
 
         // 5. ユーザーへのフィードバック
         val message = when (targetAction) {
-            "START" -> "ワークアウトを開始します"
-            "PAUSE" -> "ワークアウトを一時停止しました"
-            "RESUME" -> "ワークアウトを再開します"
-            "STOP" -> "ワークアウトを終了・保存しました"
+            "START" -> context.getString(R.string.assistant_workout_starting)
+            "PAUSE" -> context.getString(R.string.assistant_workout_paused)
+            "RESUME" -> context.getString(R.string.assistant_workout_resuming)
+            "STOP" -> context.getString(R.string.assistant_workout_stopped)
             else -> null
         }
         if (message != null) {

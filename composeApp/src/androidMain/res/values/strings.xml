@@ -1,5 +1,18 @@
 <resources>
     <string name="app_name">Iron</string>
+    <string name="assistant_disabled_toast">Iron: voice assistant integration is turned off (turn it on in the simulator screen)</string>
+    <string name="assistant_workout_starting">Starting workout</string>
+    <string name="assistant_workout_started">Workout started</string>
+    <string name="assistant_workout_paused">Workout paused</string>
+    <string name="assistant_workout_resuming">Resuming workout</string>
+    <string name="assistant_workout_resumed">Workout resumed</string>
+    <string name="assistant_workout_stopped">Workout finished and saved</string>
+    <string name="pebble_data_merged_toast">Pebble data merged into “%1$s”</string>
+    <string name="hc_privacy_policy_title">Privacy Policy</string>
+    <string name="hc_rationale_title">About Health Connect</string>
+    <string name="hc_privacy_policy_body">To sync with Health Connect, Iron collects and processes your health data. It is used only within the scope you allow (exercise records, heart rate, location and similar) and is never shared with third parties. All data is stored on your device and in Health Connect\'s protected storage.</string>
+    <string name="hc_rationale_body">Iron needs permission to sync your workout records (heart rate, distance, route and similar) with Health Connect. This data stays on your device and within Health Connect.</string>
+    <string name="hc_close">Close</string>
     <string name="notif_status_active">Tracking - Iron for pebble</string>
     <string name="notif_status_paused">Paused - Iron for pebble</string>
     <string name="notif_status_preparing">Searching GPS - Iron for pebble</string>

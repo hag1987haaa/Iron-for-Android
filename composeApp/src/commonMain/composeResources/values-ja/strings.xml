@@ -436,6 +436,10 @@
     <string name="zoom_level_17">Zoom 17 (詳細)</string>
     <string name="zoom_level_18">Zoom 18 (最大拡大)</string>
     <string name="settings_section_map_management">マップ管理</string>
+    <string name="settings_offline_map_cache_title">オフライン地図キャッシュ (%1$s)</string>
+    <string name="settings_offline_map_cache_desc">GPXコース等の周辺地図タイルを端末内に保存し、電波の届かない圏外やオフライン環境でもPebbleに地図を表示します。</string>
+    <string name="settings_offline_map_cache_clear">削除</string>
+    <string name="chart_no_data">データ不足</string>
     <string name="settings_gpx_course_title">GPX計画コース管理</string>
     <string name="settings_gpx_course_desc">GPXファイルのインポート、予定ルートの表示・非表示、ウォッチへの転送などを管理します</string>
     <string name="settings_gpx_course_btn">コース管理を開く</string>

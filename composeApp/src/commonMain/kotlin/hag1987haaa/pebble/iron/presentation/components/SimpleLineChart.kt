@@ -1,5 +1,8 @@
 package hag1987haaa.pebble.iron.presentation.components
 
+import hag1987haaa.pebble.iron.Res
+import hag1987haaa.pebble.iron.chart_no_data
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +70,7 @@ fun SimpleLineChart(
         
         if (data.size < 2) {
             Box(modifier = Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-                Text("データ不足", fontSize = 12.sp, color = Color.Gray)
+                Text(stringResource(Res.string.chart_no_data), fontSize = 12.sp, color = Color.Gray)
             }
         } else {
             Row(modifier = Modifier.fillMaxWidth().height(120.dp)) {
@@ -169,7 +172,7 @@ fun SimpleBarChart(
         
         if (data.size < 1) {
             Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                Text("データ不足", fontSize = 12.sp, color = Color.Gray)
+                Text(stringResource(Res.string.chart_no_data), fontSize = 12.sp, color = Color.Gray)
             }
         } else {
             Row(modifier = Modifier.fillMaxWidth().height(100.dp)) {

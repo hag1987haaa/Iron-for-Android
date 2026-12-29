@@ -461,13 +461,13 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                         val sizeMb = cacheSizeBytes.toDouble() / (1024.0 * 1024.0)
                         val sizeStr = if (sizeMb < 0.1) "${cacheSizeBytes / 1024} KB" else "${(sizeMb * 10).toInt() / 10.0} MB"
                         Text(
-                            "オフライン地図キャッシュ (${sizeStr})",
+                            stringResource(Res.string.settings_offline_map_cache_title, sizeStr),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "GPXコース等の周辺地図タイルを端末内に保存し、電波の届かない圏外やオフライン環境でもPebbleに地図を表示します。",
+                            stringResource(Res.string.settings_offline_map_cache_desc),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -479,7 +479,7 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                             cacheSizeBytes = messenger?.getMapTileCacheSizeBytes() ?: 0L
                         }
                     ) {
-                        Text("削除")
+                        Text(stringResource(Res.string.settings_offline_map_cache_clear))
                     }
                 }
             }

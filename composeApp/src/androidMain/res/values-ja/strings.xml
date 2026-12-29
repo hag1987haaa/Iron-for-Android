@@ -1,5 +1,18 @@
 <resources>
     <string name="app_name">Iron</string>
+    <string name="assistant_disabled_toast">Iron: 音声アシスタント連携が無効です（シミュレータ画面で有効化できます）</string>
+    <string name="assistant_workout_starting">ワークアウトを開始します</string>
+    <string name="assistant_workout_started">ワークアウトを開始しました</string>
+    <string name="assistant_workout_paused">ワークアウトを一時停止しました</string>
+    <string name="assistant_workout_resuming">ワークアウトを再開します</string>
+    <string name="assistant_workout_resumed">ワークアウトを再開しました</string>
+    <string name="assistant_workout_stopped">ワークアウトを終了・保存しました</string>
+    <string name="pebble_data_merged_toast">Pebbleのデータを「%1$s」に統合しました</string>
+    <string name="hc_privacy_policy_title">プライバシーポリシー</string>
+    <string name="hc_rationale_title">Health Connect 連携について</string>
+    <string name="hc_privacy_policy_body">Iron は、Health Connect とのデータ同期に際して、あなたの健康データを収集・処理します。このデータは、あなたの許可を得た範囲内（エクササイズ記録、心拍数、位置情報等）でのみ使用され、外部の第三者へ共有されることはありません。データはすべてデバイス内および Health Connect の保護されたストレージに保存されます。</string>
+    <string name="hc_rationale_body">Iron はワークアウト記録（心拍数、距離、ルート等）を Health Connect と同期するために権限が必要です。このデータはあなたのデバイス内と Health Connect エコシステム内でのみ管理されます。</string>
+    <string name="hc_close">閉じる</string>
     <string name="notif_status_active">計測中 - Iron for pebble</string>
     <string name="notif_status_paused">一時停止中 - Iron for pebble</string>
     <string name="notif_status_preparing">GPS 検索中 - Iron for pebble</string>
