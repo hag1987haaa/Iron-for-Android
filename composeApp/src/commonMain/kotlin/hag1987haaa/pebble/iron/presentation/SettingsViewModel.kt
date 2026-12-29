@@ -6,6 +6,7 @@ import hag1987haaa.pebble.iron.domain.settings.AppSettings
 import hag1987haaa.pebble.iron.domain.settings.MapColorPreset
 import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.settings.LongPressMode
+import hag1987haaa.pebble.iron.domain.settings.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -93,6 +94,9 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
 
     private val _isMetric = MutableStateFlow(settings.isMetric)
     val isMetric: StateFlow<Boolean> = _isMetric.asStateFlow()
+
+    val themeMode: StateFlow<ThemeMode> = settings.themeModeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settings.themeMode)
 
     private val _bodyUnit = MutableStateFlow(settings.bodyUnit)
     val bodyUnit: StateFlow<hag1987haaa.pebble.iron.domain.settings.BodyUnit> = _bodyUnit.asStateFlow()
@@ -400,6 +404,10 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
         settings.isCommand52Enabled = enabled
         _isCommand52Enabled.value = enabled
         settings.save()
+    }
+
+    fun updateThemeMode(mode: ThemeMode) {
+        settings.themeMode = mode
     }
 
     fun updatePrivacyMapModeEnabled(enabled: Boolean) {

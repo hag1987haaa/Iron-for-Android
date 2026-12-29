@@ -37,6 +37,8 @@ import hag1987haaa.pebble.iron.theme.IronColors
 import hag1987haaa.pebble.iron.util.getDisplayName
 import hag1987haaa.pebble.iron.util.getMonthName
 import hag1987haaa.pebble.iron.util.getPastelColor
+import hag1987haaa.pebble.iron.theme.containerColor
+import hag1987haaa.pebble.iron.theme.onActivityContainerColor
 import kotlinx.datetime.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -190,10 +192,10 @@ private fun FilterPanel(viewModel: HistoryViewModel, filter: HistoryFilter, avai
                             onClick = { viewModel.toggleTypeFilter(type) },
                             label = { Text(type.getDisplayName(), fontSize = 11.sp) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = type.getPastelColor(),
-                                selectedLabelColor = Color(0xFF333333),
-                                containerColor = if (shouldShowColor) type.getPastelColor() else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                labelColor = if (shouldShowColor) Color(0xFF333333) else MaterialTheme.colorScheme.outline
+                                selectedContainerColor = type.containerColor(),
+                                selectedLabelColor = onActivityContainerColor(),
+                                containerColor = if (shouldShowColor) type.containerColor() else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                labelColor = if (shouldShowColor) onActivityContainerColor() else MaterialTheme.colorScheme.outline
                             ),
                             modifier = Modifier.height(32.dp)
                         )
@@ -406,7 +408,7 @@ private fun MonthlyCalendarView(viewModel: HistoryViewModel, calDate: LocalDate,
                                         color = when {
                                             isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
                                             hasRuns -> Color.White
-                                            else -> Color(IronColors.TEXT_ON_PASTEL)
+                                            else -> MaterialTheme.colorScheme.onSurface
                                         }
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -479,7 +481,7 @@ private fun WeeklyCalendarView(viewModel: HistoryViewModel, calDate: LocalDate, 
                         color = when {
                             isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
                             hasRuns -> Color.White
-                            else -> Color(IronColors.TEXT_ON_PASTEL)
+                            else -> MaterialTheme.colorScheme.onSurface
                         }
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -500,8 +502,8 @@ private fun HistoryListItem(
     onRunSelected: (Long) -> Unit,
     onDelete: () -> Unit,
 ) {
-    val bgColor = run.type.getPastelColor()
-    val contentColor = Color(IronColors.TEXT_ON_PASTEL)
+    val bgColor = run.type.containerColor()
+    val contentColor = onActivityContainerColor()
 
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clickable { onRunSelected(run.id) },

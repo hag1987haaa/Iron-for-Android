@@ -88,6 +88,8 @@ object AndroidDependencies {
         settings.isIntervalsIcuAutoSyncEnabled = prefs.getBoolean("intervals_icu_auto_sync", false)
         settings.isCommand50Enabled = prefs.getBoolean("cmd50_enabled", true)
         settings.isCommand51Enabled = prefs.getBoolean("cmd51_enabled", true)
+        settings.themeMode = hag1987haaa.pebble.iron.domain.settings.ThemeMode.fromNameOrNull(prefs.getString("theme_mode", null))
+            ?: hag1987haaa.pebble.iron.domain.settings.ThemeMode.SYSTEM
         settings.isCommand52Enabled = prefs.getBoolean("cmd52_enabled", true)
         settings.isPrivacyMapModeEnabled = prefs.getBoolean("privacy_map_enabled", false)
         settings.isDetailMapPinned = prefs.getBoolean("detail_map_pinned", false)
@@ -415,6 +417,7 @@ object AndroidDependencies {
                 putBoolean("intervals_icu_auto_sync", settings.isIntervalsIcuAutoSyncEnabled)
                 putBoolean("cmd50_enabled", settings.isCommand50Enabled)
                 putBoolean("cmd51_enabled", settings.isCommand51Enabled)
+                putString("theme_mode", settings.themeMode.name)
                 putBoolean("cmd52_enabled", settings.isCommand52Enabled)
                 putBoolean("privacy_map_enabled", settings.isPrivacyMapModeEnabled)
                 putBoolean("detail_map_pinned", settings.isDetailMapPinned)

@@ -8,6 +8,7 @@ import hag1987haaa.pebble.iron.domain.settings.BodyUnit
 import hag1987haaa.pebble.iron.domain.settings.LongPressMode
 import hag1987haaa.pebble.iron.domain.settings.MapColorPreset
 import hag1987haaa.pebble.iron.domain.settings.TemperatureUnit
+import hag1987haaa.pebble.iron.domain.settings.ThemeMode
 import hag1987haaa.pebble.iron.domain.settings.WindSpeedUnit
 import hag1987haaa.pebble.iron.util.GpxCourse
 import kotlinx.datetime.Clock
@@ -82,6 +83,7 @@ data class SettingsBackup(
     val mapRouteColor: String? = null,
     val mapPlannedColor: String? = null,
     val mapLocationColor: String? = null,
+    val themeMode: String? = null,
     val isPrivacyMapModeEnabled: Boolean? = null,
     val isDetailMapPinned: Boolean? = null,
     val isOsmPisteLookupEnabled: Boolean? = null,
@@ -231,6 +233,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     mapRouteColor = mapRouteColor.name,
     mapPlannedColor = mapPlannedColor.name,
     mapLocationColor = mapLocationColor.name,
+    themeMode = themeMode.name,
     isPrivacyMapModeEnabled = isPrivacyMapModeEnabled,
     isDetailMapPinned = isDetailMapPinned,
     isOsmPisteLookupEnabled = isOsmPisteLookupEnabled,
@@ -321,6 +324,7 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.mapLocationColor?.let { name ->
             MapColorPreset.entries.find { it.name == name }?.let { mapLocationColor = it }
         }
+        ThemeMode.fromNameOrNull(backup.themeMode)?.let { themeMode = it }
         backup.isPrivacyMapModeEnabled?.let { isPrivacyMapModeEnabled = it }
         backup.isDetailMapPinned?.let { isDetailMapPinned = it }
         backup.isOsmPisteLookupEnabled?.let { isOsmPisteLookupEnabled = it }

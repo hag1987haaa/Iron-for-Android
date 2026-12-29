@@ -308,6 +308,16 @@ class AppSettings {
             save()
         }
     
+    // アプリ配色テーマ（システム / ライト / ダーク / AMOLED）
+    private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+    val themeModeFlow: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+    var themeMode: ThemeMode
+        get() = _themeMode.value
+        set(value) {
+            _themeMode.value = value
+            save()
+        }
+
     private val _isPrivacyMapModeEnabled = MutableStateFlow(value = false)
     val isPrivacyMapModeEnabledFlow: StateFlow<Boolean> = _isPrivacyMapModeEnabled.asStateFlow()
     var isPrivacyMapModeEnabled: Boolean
