@@ -24,8 +24,10 @@ fun SettingsScreen(actions: AppActions, onShowLicenses: () -> Unit, onShowSimula
     val currentTab by viewModel.currentTab.collectAsState()
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = { Text(stringResource(Res.string.nav_settings)) },
                 actions = {
                     IconButton(onClick = onShowLicenses) { Icon(Icons.Default.Terminal, null) }
