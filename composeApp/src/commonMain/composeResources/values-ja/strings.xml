@@ -191,6 +191,10 @@
     <string name="gpx_courses_sheet_title">GPX計画コース管理</string>
     <string name="gpx_courses_sheet_desc">Pebbleのマップスナップショット上に重畳表示するGPXコースを管理します</string>
     <string name="settings_longpress_mode_assistant">ボイスアシスタント</string>
+    <string name="settings_assistant_overlay_title">「他のアプリの上に重ねて表示」の許可が必要です</string>
+    <string name="settings_assistant_overlay_granted_title">「他のアプリの上に重ねて表示」許可済み</string>
+    <string name="settings_assistant_overlay_desc">画面ロック中やバックグラウンドからアシスタントを起動するには、Iron に「他のアプリの上に重ねて表示」を許可してください。</string>
+    <string name="settings_assistant_overlay_btn">許可設定を開く</string>
     <string name="settings_longpress_mode_voice_memo">音声メモ（ディクテーション）</string>
     <string name="settings_voice_memo_stamp_title">音声メモに付ける情報</string>
     <string name="settings_voice_memo_stamp_clock">現在時刻</string>

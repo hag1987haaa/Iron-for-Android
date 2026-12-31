@@ -9,8 +9,10 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import hag1987haaa.pebble.iron.MainActivity
 import hag1987haaa.pebble.iron.R
+import hag1987haaa.pebble.iron.domain.model.ActivityType
 import hag1987haaa.pebble.iron.domain.model.RunActivity
 import hag1987haaa.pebble.iron.domain.model.WorkoutTypeRegistry
+import hag1987haaa.pebble.iron.sync.IntervalsAutoSyncStatus
 
 /**
  * Posts a single consolidated completion notification (separate from the ongoing tracking channel)
@@ -36,6 +38,7 @@ object WorkoutNotificationHelper {
         mode: SaveMode,
         healthConnectSynced: Boolean,
         exportedFormats: List<String>,
+        intervalsSyncStatus: IntervalsAutoSyncStatus = IntervalsAutoSyncStatus.SKIPPED,
     ) {
         try {
             val appContext = context.applicationContext
@@ -48,8 +51,9 @@ object WorkoutNotificationHelper {
             )
             manager.createNotificationChannel(channel)
 
+            val activityLabel = localizedActivityName(appContext, run.type)
             val title = when (mode) {
-                SaveMode.NORMAL -> appContext.getString(R.string.notif_workout_saved_title)
+                SaveMode.NORMAL -> appContext.getString(R.string.notif_workout_saved_title, activityLabel)
                 SaveMode.OFFLINE_NEW -> appContext.getString(R.string.notif_offline_saved_title)
                 SaveMode.OFFLINE_MERGED -> appContext.getString(R.string.notif_offline_merged_title)
             }
@@ -74,6 +78,11 @@ object WorkoutNotificationHelper {
             }
             if (healthConnectSynced) {
                 details.add(appContext.getString(R.string.notif_summary_hc_synced))
+            }
+            when (intervalsSyncStatus) {
+                IntervalsAutoSyncStatus.SYNCED -> details.add(appContext.getString(R.string.notif_summary_intervals_synced))
+                IntervalsAutoSyncStatus.QUEUED -> details.add(appContext.getString(R.string.notif_summary_intervals_queued))
+                IntervalsAutoSyncStatus.SKIPPED -> Unit
             }
             if (exportedFormats.isNotEmpty()) {
                 details.add(appContext.getString(R.string.notif_summary_exported, exportedFormats.joinToString("/")))
@@ -194,6 +203,31 @@ object WorkoutNotificationHelper {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to post voice note saved notification", e)
         }
+    }
+
+    private fun localizedActivityName(context: Context, type: ActivityType): String {
+        val resId = when (type) {
+            ActivityType.RUNNING -> R.string.notif_activity_running
+            ActivityType.WALKING -> R.string.notif_activity_walking
+            ActivityType.CYCLING -> R.string.notif_activity_cycling
+            ActivityType.HIKING -> R.string.notif_activity_hiking
+            ActivityType.KAYAKING -> R.string.notif_activity_kayaking
+            ActivityType.ROWING -> R.string.notif_activity_rowing
+            ActivityType.OTHER -> R.string.notif_activity_other
+            ActivityType.TRAIL_RUNNING -> R.string.notif_activity_trail_running
+            ActivityType.MTB -> R.string.notif_activity_mtb
+            ActivityType.SKIING -> R.string.notif_activity_skiing
+            ActivityType.DOWNHILL_SKIING -> R.string.notif_activity_downhill_skiing
+            ActivityType.SNOWBOARDING -> R.string.notif_activity_snowboarding
+            ActivityType.SUP -> R.string.notif_activity_sup
+            ActivityType.INLINE_SKATING -> R.string.notif_activity_inline_skating
+            ActivityType.TREADMILL -> R.string.notif_activity_treadmill
+            ActivityType.INDOOR_CYCLING -> R.string.notif_activity_indoor_cycling
+            ActivityType.STRENGTH_TRAINING -> R.string.notif_activity_strength_training
+            ActivityType.CLIMBING -> R.string.notif_activity_climbing
+            ActivityType.BOULDERING -> R.string.notif_activity_bouldering
+        }
+        return context.getString(resId)
     }
 
     private fun countNotes(notes: String?): Int {

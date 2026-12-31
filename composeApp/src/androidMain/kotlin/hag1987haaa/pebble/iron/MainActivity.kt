@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
 
     private var transferProgress by mutableStateOf<TransferProgressState?>(null)
     private var showLocationDisclosure by mutableStateOf(false)
+    private val _isOverlayPermissionGranted = kotlinx.coroutines.flow.MutableStateFlow(true)
     private var showSensorDisclosure by mutableStateOf(false)
     private var showBackgroundLocationRationale by mutableStateOf(false)
     private var showBatteryOptimizationDialog by mutableStateOf(false)
@@ -634,6 +635,8 @@ class MainActivity : ComponentActivity() {
                 importLauncher.launch("*/*")
             }
 
+            override val isOverlayPermissionGranted: kotlinx.coroutines.flow.StateFlow<Boolean> = _isOverlayPermissionGranted
+
             override fun requestOverlayPermission() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     val intent = Intent(
@@ -924,6 +927,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        _isOverlayPermissionGranted.value =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
         // 設定画面から戻ってきた時などに、権限チェックを再開する
         // ただし、既にダイアログが表示されている場合は二重に実行しない
         if (!showLocationDisclosure && !showBackgroundLocationRationale && !showBatteryOptimizationDialog) {

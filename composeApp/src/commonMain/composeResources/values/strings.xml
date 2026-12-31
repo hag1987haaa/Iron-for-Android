@@ -191,6 +191,10 @@
     <string name="gpx_courses_sheet_title">GPX Planned Courses</string>
     <string name="gpx_courses_sheet_desc">Manage GPX courses to overlay on Pebble map snapshots.</string>
     <string name="settings_longpress_mode_assistant">Voice Assistant</string>
+    <string name="settings_assistant_overlay_title">Overlay permission required</string>
+    <string name="settings_assistant_overlay_granted_title">Overlay permission granted</string>
+    <string name="settings_assistant_overlay_desc">To launch the voice assistant while the screen is locked or Iron is in the background, allow "Display over other apps" for Iron.</string>
+    <string name="settings_assistant_overlay_btn">Open Permission Settings</string>
     <string name="settings_longpress_mode_voice_memo">Voice Memo (Dictation)</string>
     <string name="settings_voice_memo_stamp_title">Voice Memo Stamp Fields</string>
     <string name="settings_voice_memo_stamp_clock">Clock Time</string>

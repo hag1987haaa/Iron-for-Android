@@ -19,6 +19,8 @@ interface AppActions {
     fun shareRunData(run: RunActivity, format: String) // ファイルを共有 (format: "gpx" or "tcx")
     fun exportData() // 全データをエクスポート
     fun importData() // バックアップからインポート
+    val isOverlayPermissionGranted: kotlinx.coroutines.flow.StateFlow<Boolean>
+        get() = kotlinx.coroutines.flow.MutableStateFlow(true)
     fun requestOverlayPermission() // 「他のアプリの上に重ねて表示」権限
     fun selectAutoExportFolder(format: String) // 自動エクスポート先フォルダ選択 (format: "gpx" or "tcx")
     fun openAutoExportFolder(format: String) // 自動エクスポート先フォルダを開く

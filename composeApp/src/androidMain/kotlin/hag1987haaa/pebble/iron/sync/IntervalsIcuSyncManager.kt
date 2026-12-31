@@ -20,7 +20,14 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
+
+enum class IntervalsAutoSyncStatus {
+    SKIPPED,
+    SYNCED,
+    QUEUED,
+}
 
 data class IntervalsFlushOutcome(
     val syncedCount: Int,
@@ -94,6 +101,40 @@ class IntervalsIcuSyncManager(
             lastError = null,
         )
         schedulePendingUploads()
+    }
+
+    /**
+     * Attempts an immediate upload on workout completion so the consolidated notification
+     * can report the real Intervals.icu sync status. Falls back to WorkManager queuing
+     * when offline, slow (>15s), or temporarily failing.
+     */
+    suspend fun syncNowOrEnqueueAutoSync(runId: Long, timeoutMs: Long = 15_000L): IntervalsAutoSyncStatus {
+        if (runId <= 0L) return IntervalsAutoSyncStatus.SKIPPED
+        val settings = KmpDependencies.appSettings
+        if (!settings.isIntervalsIcuEnabled || !settings.isIntervalsIcuAutoSyncEnabled) {
+            return IntervalsAutoSyncStatus.SKIPPED
+        }
+        if (!hasApiKey()) return IntervalsAutoSyncStatus.SKIPPED
+
+        val run = KmpDependencies.runRepository.getRunDetails(runId) ?: return IntervalsAutoSyncStatus.SKIPPED
+        if (run.intervalsSyncStatus == IntervalsSyncStatus.SYNCED) {
+            return IntervalsAutoSyncStatus.SYNCED
+        }
+
+        val immediateResult = withTimeoutOrNull(timeoutMs) {
+            uploadRunNow(runId)
+        }
+        return when (immediateResult) {
+            is IntervalsResult.Success -> IntervalsAutoSyncStatus.SYNCED
+            is IntervalsResult.Failure -> {
+                if (immediateResult.isRetryable) IntervalsAutoSyncStatus.QUEUED else IntervalsAutoSyncStatus.SKIPPED
+            }
+            null -> {
+                // Timed out waiting for network; queue for background retry so notification isn't stalled.
+                enqueueAutoSync(runId)
+                IntervalsAutoSyncStatus.QUEUED
+            }
+        }
     }
 
     /**

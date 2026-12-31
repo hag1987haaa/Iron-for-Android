@@ -321,10 +321,11 @@ class TrackingService : Service() {
                 } else {
                     emptyList()
                 }
-                try {
-                    AndroidDependencies.intervalsIcuSyncManager.enqueueAutoSync(savedId)
+                val intervalsSyncStatus = try {
+                    AndroidDependencies.intervalsIcuSyncManager.syncNowOrEnqueueAutoSync(savedId)
                 } catch (e: Exception) {
-                    Log.e("TrackingService", "Intervals.icu auto-sync enqueue failed", e)
+                    Log.e("TrackingService", "Intervals.icu auto-sync failed", e)
+                    hag1987haaa.pebble.iron.sync.IntervalsAutoSyncStatus.SKIPPED
                 }
 
                 // 4. 保存・連携・エクスポート完了のサマリー通知を送出（Pebbleへも転送）
@@ -334,6 +335,7 @@ class TrackingService : Service() {
                     mode = WorkoutNotificationHelper.SaveMode.NORMAL,
                     healthConnectSynced = hcId != null,
                     exportedFormats = exportedFormats,
+                    intervalsSyncStatus = intervalsSyncStatus,
                 )
 
                 // エンジンをリザルト表示モードへ移行
@@ -419,10 +421,11 @@ class TrackingService : Service() {
                 } else {
                     emptyList()
                 }
-                try {
-                    AndroidDependencies.intervalsIcuSyncManager.enqueueAutoSync(savedId)
+                val intervalsSyncStatus = try {
+                    AndroidDependencies.intervalsIcuSyncManager.syncNowOrEnqueueAutoSync(savedId)
                 } catch (e: Exception) {
-                    Log.e("TrackingService", "Intervals.icu auto-sync enqueue failed", e)
+                    Log.e("TrackingService", "Intervals.icu auto-sync failed", e)
+                    hag1987haaa.pebble.iron.sync.IntervalsAutoSyncStatus.SKIPPED
                 }
 
                 // 4. 保存・連携・エクスポート完了のサマリー通知を送出（Pebbleへも転送）
@@ -432,6 +435,7 @@ class TrackingService : Service() {
                     mode = WorkoutNotificationHelper.SaveMode.NORMAL,
                     healthConnectSynced = hcId != null,
                     exportedFormats = exportedFormats,
+                    intervalsSyncStatus = intervalsSyncStatus,
                 )
 
                 // トラッキングリセット

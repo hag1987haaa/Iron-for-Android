@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.os.Build
 import android.media.AudioManager
 import android.os.PowerManager
+import android.provider.Settings
 import android.view.KeyEvent
 import io.rebble.pebblekit2.client.BasePebbleListenerService
 import io.rebble.pebblekit2.common.model.PebbleDictionaryItem
@@ -513,6 +514,11 @@ class PebbleCommandService : BasePebbleListenerService() {
                 }
             }
             LongPressMode.ASSISTANT -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                    Log.w("PebbleCommand", "Long Press Assistant blocked: overlay permission not granted")
+                    KmpDependencies.trackerEngine.pebbleMessenger?.sendBanner("ALLOW OVERLAY")
+                    return
+                }
                 Log.i("PebbleCommand", "Long Press Assistant Triggered")
                 KmpDependencies.trackerEngine.pebbleMessenger?.sendBanner("ASSISTANT")
                 try {

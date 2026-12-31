@@ -803,6 +803,180 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
         }
         if (isLongPressEnabled) {
             Spacer(Modifier.height(12.dp))
+            val isOverlayGranted by actions.isOverlayPermissionGranted.collectAsState()
+            val firstAssistantSlot = when {
+                upLongPressMode == LongPressMode.ASSISTANT -> 0
+                selectLongPressMode == LongPressMode.ASSISTANT -> 1
+                downLongPressMode == LongPressMode.ASSISTANT -> 2
+                else -> -1
+            }
+            val firstVoiceMemoSlot = when {
+                upLongPressMode == LongPressMode.VOICE_MEMO -> 0
+                selectLongPressMode == LongPressMode.VOICE_MEMO -> 1
+                downLongPressMode == LongPressMode.VOICE_MEMO -> 2
+                else -> -1
+            }
+
+            @Composable
+            fun LongPressSlotExtra(slotIndex: Int) {
+                if (firstAssistantSlot == slotIndex) {
+                    val cardBg = if (isOverlayGranted) {
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    } else {
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                    }
+                    val cardFg = if (isOverlayGranted) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    }
+                    Surface(
+                        color = cardBg,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    if (isOverlayGranted) Icons.Default.CheckCircle else Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = cardFg,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (isOverlayGranted) Res.string.settings_assistant_overlay_granted_title
+                                        else Res.string.settings_assistant_overlay_title
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = cardFg
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(Res.string.settings_assistant_overlay_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = cardFg
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            if (isOverlayGranted) {
+                                OutlinedButton(
+                                    onClick = { actions.requestOverlayPermission() },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.settings_assistant_overlay_btn),
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            } else {
+                                Button(
+                                    onClick = { actions.requestOverlayPermission() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.settings_assistant_overlay_btn),
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (firstVoiceMemoSlot == slotIndex) {
+                    val sampleText = stringResource(Res.string.settings_voice_memo_stamp_preview_sample)
+                    val previewParts = buildList {
+                        if (voiceMemoClock) add("03:02 PM")
+                        if (voiceMemoElapsed) add("25m10s")
+                        if (voiceMemoDistance) add(if (isMetric) "4.2km" else "2.6mi")
+                    }
+                    val previewText = if (previewParts.isNotEmpty()) {
+                        "[${previewParts.joinToString(" / ")}] $sampleText"
+                    } else {
+                        sampleText
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.EditNote, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(Res.string.settings_voice_memo_stamp_title),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                FilterChip(
+                                    selected = voiceMemoClock,
+                                    onClick = { viewModel.updateVoiceMemoIncludeClockTime(!voiceMemoClock) },
+                                    label = { Text(stringResource(Res.string.settings_voice_memo_stamp_clock), style = MaterialTheme.typography.labelSmall) }
+                                )
+                                FilterChip(
+                                    selected = voiceMemoElapsed,
+                                    onClick = { viewModel.updateVoiceMemoIncludeElapsedTime(!voiceMemoElapsed) },
+                                    label = { Text(stringResource(Res.string.settings_voice_memo_stamp_elapsed), style = MaterialTheme.typography.labelSmall) }
+                                )
+                                FilterChip(
+                                    selected = voiceMemoDistance,
+                                    onClick = { viewModel.updateVoiceMemoIncludeDistance(!voiceMemoDistance) },
+                                    label = { Text(stringResource(Res.string.settings_voice_memo_stamp_distance), style = MaterialTheme.typography.labelSmall) }
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = previewText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (voiceMemoDistance) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(Res.string.settings_voice_memo_stamp_gps_note),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                            HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 0.5.dp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Notifications, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(Res.string.settings_voice_memo_notify_title),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.settings_voice_memo_notify_desc),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.outline
+                                    )
+                                }
+                                Switch(
+                                    checked = isVoiceMemoNotifyEnabled,
+                                    onCheckedChange = { viewModel.updateVoiceMemoNotificationEnabled(it) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             LongPressButtonSettingDropdown(
                 buttonLabel = stringResource(Res.string.settings_longpress_up),
                 currentMode = upLongPressMode,
@@ -813,6 +987,7 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
                 onIntentEnabledChanged = { viewModel.updateCommand50Enabled(it) },
                 actions = actions
             )
+            LongPressSlotExtra(0)
             LongPressButtonSettingDropdown(
                 buttonLabel = stringResource(Res.string.settings_longpress_select),
                 currentMode = selectLongPressMode,
@@ -823,6 +998,7 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
                 onIntentEnabledChanged = { viewModel.updateCommand51Enabled(it) },
                 actions = actions
             )
+            LongPressSlotExtra(1)
             LongPressButtonSettingDropdown(
                 buttonLabel = stringResource(Res.string.settings_longpress_down),
                 currentMode = downLongPressMode,
@@ -833,96 +1009,7 @@ fun AutomationSettingsContent(viewModel: SettingsViewModel, actions: AppActions)
                 onIntentEnabledChanged = { viewModel.updateCommand52Enabled(it) },
                 actions = actions
             )
-            val hasVoiceMemo = upLongPressMode == LongPressMode.VOICE_MEMO ||
-                selectLongPressMode == LongPressMode.VOICE_MEMO ||
-                downLongPressMode == LongPressMode.VOICE_MEMO
-            if (hasVoiceMemo) {
-                Spacer(Modifier.height(10.dp))
-                val sampleText = stringResource(Res.string.settings_voice_memo_stamp_preview_sample)
-                val previewParts = buildList {
-                    if (voiceMemoClock) add("03:02 PM")
-                    if (voiceMemoElapsed) add("25m10s")
-                    if (voiceMemoDistance) add(if (isMetric) "4.2km" else "2.6mi")
-                }
-                val previewText = if (previewParts.isNotEmpty()) {
-                    "[${previewParts.joinToString(" / ")}] $sampleText"
-                } else {
-                    sampleText
-                }
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.EditNote, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(Res.string.settings_voice_memo_stamp_title),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            FilterChip(
-                                selected = voiceMemoClock,
-                                onClick = { viewModel.updateVoiceMemoIncludeClockTime(!voiceMemoClock) },
-                                label = { Text(stringResource(Res.string.settings_voice_memo_stamp_clock), style = MaterialTheme.typography.labelSmall) }
-                            )
-                            FilterChip(
-                                selected = voiceMemoElapsed,
-                                onClick = { viewModel.updateVoiceMemoIncludeElapsedTime(!voiceMemoElapsed) },
-                                label = { Text(stringResource(Res.string.settings_voice_memo_stamp_elapsed), style = MaterialTheme.typography.labelSmall) }
-                            )
-                            FilterChip(
-                                selected = voiceMemoDistance,
-                                onClick = { viewModel.updateVoiceMemoIncludeDistance(!voiceMemoDistance) },
-                                label = { Text(stringResource(Res.string.settings_voice_memo_stamp_distance), style = MaterialTheme.typography.labelSmall) }
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = previewText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        if (voiceMemoDistance) {
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(Res.string.settings_voice_memo_stamp_gps_note),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                        }
-                        HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 0.5.dp)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Notifications, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(8.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(Res.string.settings_voice_memo_notify_title),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = stringResource(Res.string.settings_voice_memo_notify_desc),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline
-                                )
-                            }
-                            Switch(
-                                checked = isVoiceMemoNotifyEnabled,
-                                onCheckedChange = { viewModel.updateVoiceMemoNotificationEnabled(it) }
-                            )
-                        }
-                    }
-                }
-            }
+            LongPressSlotExtra(2)
         }
         HorizontalDivider(Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
