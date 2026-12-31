@@ -98,7 +98,7 @@
     <string name="settings_theme_system">システム</string>
     <string name="settings_theme_light">ライト</string>
     <string name="settings_theme_dark">ダーク</string>
-    <string name="settings_theme_amoled">AMOLEDブラック</string>
+    <string name="settings_theme_amoled">AMOLED</string>
     <string name="settings_section_exercise">エクササイズ設定</string>
     <string name="settings_exercise_surface_title">通知・グラフ・統計設定</string>
     <string name="settings_label_weight">体重 (kg)</string>
@@ -313,6 +313,8 @@
     <string name="settings_week_start_title">週の始まり</string>
     <string name="settings_week_start_monday">月曜日</string>
     <string name="settings_week_start_sunday">日曜日</string>
+    <string name="history_week_start_monday">月〜日</string>
+    <string name="history_week_start_sunday">日〜土</string>
     <string name="settings_unit_title">単位系</string>
     <string name="settings_unit_metric">メートル法 (km, kg, °C, m/s)</string>
     <string name="settings_unit_imperial">ヤード・ポンド法 (mi, lb, °F, mph)</string>

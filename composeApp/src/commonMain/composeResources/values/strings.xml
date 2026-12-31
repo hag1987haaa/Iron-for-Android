@@ -98,7 +98,7 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
-    <string name="settings_theme_amoled">AMOLED black</string>
+    <string name="settings_theme_amoled">AMOLED</string>
     <string name="settings_section_exercise">Exercise Settings</string>
     <string name="settings_exercise_surface_title">Notifications, Graphs &amp; Stats</string>
     <string name="settings_label_weight">Weight (kg)</string>
@@ -313,6 +313,8 @@
     <string name="settings_week_start_title">Week starts on</string>
     <string name="settings_week_start_monday">Monday</string>
     <string name="settings_week_start_sunday">Sunday</string>
+    <string name="history_week_start_monday">Mon–Sun</string>
+    <string name="history_week_start_sunday">Sun–Sat</string>
     <string name="settings_unit_title">Unit System</string>
     <string name="settings_unit_metric">Metric (km, kg, °C, m/s)</string>
     <string name="settings_unit_imperial">Imperial (mi, lb, °F, mph)</string>

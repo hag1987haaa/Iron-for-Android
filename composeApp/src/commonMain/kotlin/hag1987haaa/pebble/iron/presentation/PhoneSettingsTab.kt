@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import hag1987haaa.pebble.iron.KmpDependencies
 import hag1987haaa.pebble.iron.Res
 import hag1987haaa.pebble.iron.*
@@ -89,18 +90,28 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                 Text(stringResource(Res.string.settings_theme_title))
                 Text(stringResource(Res.string.settings_theme_desc), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        ThemeMode.SYSTEM to Res.string.settings_theme_system,
-                        ThemeMode.LIGHT to Res.string.settings_theme_light,
-                        ThemeMode.DARK to Res.string.settings_theme_dark,
-                        ThemeMode.AMOLED to Res.string.settings_theme_amoled,
-                    ).forEach { (mode, label) ->
-                        FilterChip(
+                val themeOptions = listOf(
+                    ThemeMode.SYSTEM to Res.string.settings_theme_system,
+                    ThemeMode.LIGHT to Res.string.settings_theme_light,
+                    ThemeMode.DARK to Res.string.settings_theme_dark,
+                    ThemeMode.AMOLED to Res.string.settings_theme_amoled,
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    themeOptions.forEachIndexed { index, (mode, label) ->
+                        SegmentedButton(
                             selected = themeMode == mode,
                             onClick = { viewModel.updateThemeMode(mode) },
-                            label = { Text(stringResource(label)) },
-                        )
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = themeOptions.size),
+                            icon = {},
+                        ) {
+                            Text(
+                                text = stringResource(label),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
