@@ -12,7 +12,7 @@ class WorkoutTypeRegistryTest {
     @Test
     fun testDefaultWorkoutTypes() {
         val types = WorkoutTypeRegistry.getAllTypes()
-        assertEquals(19, types.size)
+        assertEquals(20, types.size)
         assertEquals(0, types[0].id)
         assertEquals("RUNNING", types[0].name)
         assertEquals(ActivityType.RUNNING, types[0].baseActivityType)
@@ -33,12 +33,15 @@ class WorkoutTypeRegistryTest {
         assertEquals(17, types[17].id)
         assertEquals("BOULDERING", types[17].name)
         assertEquals(ActivityType.BOULDERING, types[17].baseActivityType)
-
         assertEquals(18, types[18].id)
         assertEquals("DOWNHILL_SKIING", types[18].name)
         assertEquals("DOWNHILL SKI", types[18].pebbleLabel)
         assertEquals(ActivityType.DOWNHILL_SKIING, types[18].baseActivityType)
         assertEquals("XC SKIING", types[9].pebbleLabel)
+
+        assertEquals(19, types[19].id)
+        assertEquals("HR_ONLY", types[19].name)
+        assertEquals(ActivityType.HR_ONLY, types[19].baseActivityType)
     }
 
     @Test
@@ -83,7 +86,7 @@ class WorkoutTypeRegistryTest {
         val protocolStr = WorkoutTypeRegistry.toPebbleProtocolString(version = 2)
         val expected = "v:2|0,RUNNING,1,WALKING,2,CYCLING,3,HIKING,4,KAYAKING,5,ROWING,6,OTHER," +
             "7,TRAIL RUN,8,MTB,9,XC SKIING,10,SNOWBOARD,11,SUP,12,INLINE SKATE,13,TREADMILL,14,INDOOR BIKE,15,STRENGTH," +
-            "16,CLIMBING,17,BOULDERING,18,DOWNHILL SKI"
+            "16,CLIMBING,17,BOULDERING,18,DOWNHILL SKI,19,HR ONLY"
         assertEquals(expected, protocolStr)
     }
 
@@ -154,6 +157,7 @@ class WorkoutTypeRegistryTest {
             ActivityType.INDOOR_CYCLING,
             ActivityType.STRENGTH_TRAINING,
             ActivityType.BOULDERING,
+            ActivityType.HR_ONLY,
         )
         ActivityType.entries.forEach { activityType ->
             val expectedUsesGps = activityType !in indoorTypes

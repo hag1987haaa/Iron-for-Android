@@ -21,6 +21,7 @@ interface AppActions {
     fun importData() // バックアップからインポート
     val isOverlayPermissionGranted: kotlinx.coroutines.flow.StateFlow<Boolean>
         get() = kotlinx.coroutines.flow.MutableStateFlow(true)
+    fun importFitFiles() {} // FIT ワークアウトファイルの読み込み（Bryton などのサイクルコンピューター）
     fun requestOverlayPermission() // 「他のアプリの上に重ねて表示」権限
     fun selectAutoExportFolder(format: String) // 自動エクスポート先フォルダ選択 (format: "gpx" or "tcx")
     fun openAutoExportFolder(format: String) // 自動エクスポート先フォルダを開く

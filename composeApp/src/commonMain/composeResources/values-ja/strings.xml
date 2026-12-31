@@ -514,6 +514,22 @@
     <string name="settings_backup_desc">すべてのワークアウト履歴（天気・メモ含む）とアプリ設定を1つのJSONファイルに書き出し、機種変更時などに復元できます。</string>
     <string name="settings_backup_export_btn">エクスポート</string>
     <string name="settings_backup_import_btn">インポート</string>
+    <string name="fit_import_title">ワークアウトファイルの読み込み (FIT)</string>
+    <string name="fit_import_desc">Bryton などのサイクルコンピューターやウォッチで記録したライドを取り込みます。.fit ファイルを Iron に共有するか、ここで選択してください。取り込んだワークアウトは通常どおり Health Connect に保存されます。ライド中に Pebble で「心拍のみ」を記録しておくと、心拍が自動で統合されます。</string>
+    <string name="fit_import_btn">FIT ファイルを読み込む</string>
+    <string name="fit_import_overlap_title">Iron のワークアウトと時間が重なっています</string>
+    <string name="fit_import_overlap_imported">読み込むファイル</string>
+    <string name="fit_import_overlap_existing">Iron に記録済み</string>
+    <string name="fit_import_overlap_desc">「置き換え」は Iron のワークアウト（と Health Connect のコピー）を削除して読み込んだライドを残し、心拍の欠けている部分を Iron の記録で補います。</string>
+    <string name="fit_import_replace">置き換え</string>
+    <string name="fit_import_keep_both">両方残す</string>
+    <string name="fit_import_cancel">読み込まない</string>
+    <string name="fit_import_done">%1$s を読み込みました</string>
+    <string name="fit_import_done_hc">%1$s を読み込み、Health Connect に保存しました</string>
+    <string name="fit_import_duplicate">このライドはすでに Iron にあります</string>
+    <string name="fit_import_not_fit">FIT ワークアウトファイルではありません</string>
+    <string name="fit_import_no_data">FIT ファイルにワークアウトデータがありません</string>
+    <string name="fit_import_failed">ワークアウトファイルを読み込めませんでした</string>
 
     <!-- Indoor GPX export notes -->
     <string name="export_dialog_gpx_indoor_note">GPSルートがない屋内ワークアウトのためGPX出力は利用できません。心拍・カロリー・時間等はFITまたはTCX形式で出力できます。</string>
@@ -523,6 +539,7 @@
     <!-- Climbing & Bouldering + FIT -->
     <string name="activity_climbing">クライミング</string>
     <string name="activity_bouldering">ボルダリング</string>
+    <string name="activity_hr_only">心拍のみ</string>
     <string name="export_dialog_fit_button">FITで共有</string>
     <string name="export_dialog_fit_desc">FIT: 全18種目の正確な種別ID・心拍・ケイデンス・パワー・屋内種目に対応したバイナリ形式です。</string>
 

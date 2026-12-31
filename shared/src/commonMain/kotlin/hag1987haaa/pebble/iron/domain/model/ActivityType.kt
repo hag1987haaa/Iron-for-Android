@@ -25,4 +25,7 @@ enum class ActivityType(val displayName: String) {
     BOULDERING("Bouldering"),
     // Appended, not placed next to SKIING: a type's position must match its WorkoutTypeRegistry id.
     DOWNHILL_SKIING("Downhill Skiing"),
+    // Records only the Pebble's heart rate (no GPS), to be merged into a ride imported from a
+    // bike computer. Registry id 19.
+    HR_ONLY("Heart Rate Only")
 }

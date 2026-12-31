@@ -226,6 +226,7 @@ object WorkoutNotificationHelper {
             ActivityType.STRENGTH_TRAINING -> R.string.notif_activity_strength_training
             ActivityType.CLIMBING -> R.string.notif_activity_climbing
             ActivityType.BOULDERING -> R.string.notif_activity_bouldering
+            ActivityType.HR_ONLY -> R.string.notif_activity_hr_only
         }
         return context.getString(resId)
     }

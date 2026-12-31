@@ -304,6 +304,9 @@ object AndroidDependencies {
             prefs.edit().putBoolean(PREF_DOWNHILL_TYPE_OFFERED, true).apply()
         }
         settings.lastActivityType = prefs.getString("last_activity_type", ActivityType.RUNNING.name) ?: ActivityType.RUNNING.name
+        settings.knownActivityTypes = prefs.getString("known_activity_types", null)
+            ?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
+        val activityTypesUpdated = settings.enableNewlyAddedActivityTypes()
         
         val lastMidId = prefs.getInt("last_mid_id", -1)
         val validatedMidId = if (lastMidId != -1 && lastMidId in settings.enabledMidTypes) {
@@ -482,6 +485,7 @@ object AndroidDependencies {
                 
                 putInt("hr_interval", settings.hrSamplingInterval)
                 putString("enabled_activity_types", settings.enabledActivityTypes.joinToString(","))
+                putString("known_activity_types", settings.knownActivityTypes.joinToString(","))
                 putString("last_activity_type", settings.lastActivityType)
                 putInt("last_mid_id", settings.lastMidId)
                 putInt("last_lower_id", settings.lastLowerId)
@@ -526,6 +530,8 @@ object AndroidDependencies {
             }
             Log.d("AndroidDependencies", "Settings saved to SharedPreferences")
         }
+        // Persist activity types newly enabled by this update (and the updated known list).
+        if (activityTypesUpdated) settings.save()
 
         _healthConnectManager = HealthConnectManager(appContext)
         val secretStorage = AndroidKeyStoreSecretStorage(appContext)

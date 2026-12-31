@@ -91,6 +91,8 @@ class IntervalsIcuSyncManager(
 
         val run = KmpDependencies.runRepository.getRunDetails(runId) ?: return
         if (run.intervalsSyncStatus == IntervalsSyncStatus.SYNCED) return
+        // Heart-rate-only recordings are merged into an imported ride rather than uploaded.
+        if (run.type == hag1987haaa.pebble.iron.domain.model.ActivityType.HR_ONLY) return
 
         val externalId = IntervalsIcuClient.resolveExternalId(run)
         KmpDependencies.runRepository.updateIntervalsSyncStatus(
@@ -117,6 +119,9 @@ class IntervalsIcuSyncManager(
         if (!hasApiKey()) return IntervalsAutoSyncStatus.SKIPPED
 
         val run = KmpDependencies.runRepository.getRunDetails(runId) ?: return IntervalsAutoSyncStatus.SKIPPED
+        if (run.type == hag1987haaa.pebble.iron.domain.model.ActivityType.HR_ONLY) {
+            return IntervalsAutoSyncStatus.SKIPPED
+        }
         if (run.intervalsSyncStatus == IntervalsSyncStatus.SYNCED) {
             return IntervalsAutoSyncStatus.SYNCED
         }

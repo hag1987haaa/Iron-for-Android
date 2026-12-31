@@ -54,6 +54,11 @@ fun App(actions: AppActions) {
 
     var lastRedirectedWorkoutStartStr by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // Open a workout just imported from a FIT file (e.g. a Bryton ride).
+    LaunchedEffect(Unit) {
+        FitImportUi.openRun.collect { runId -> navController.navigate("detail/$runId") }
+    }
+
     LaunchedEffect(status, stats.startTime) {
         val currentBackStackEntry = navController.currentBackStackEntry
         val currentRoute = currentBackStackEntry?.destination?.route
@@ -151,6 +156,8 @@ fun App(actions: AppActions) {
                 )
             }
         }
+        // Asks what to do when an imported ride overlaps a workout already in Iron.
+        FitImportDialog()
     }
 }
 
@@ -187,6 +194,9 @@ fun MainScreen(
                     actions = {
                         IconButton(onClick = { actions.exportData() }) {
                             Icon(Icons.Default.Share, contentDescription = "Export")
+                        }
+                        IconButton(onClick = { actions.importFitFiles() }) {
+                            Icon(Icons.Default.FileOpen, contentDescription = stringResource(Res.string.fit_import_btn))
                         }
                         IconButton(onClick = { actions.importData() }) {
                             Icon(Icons.Default.Add, contentDescription = "Import")

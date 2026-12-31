@@ -50,6 +50,7 @@
     <string name="notif_activity_strength_training">筋トレ</string>
     <string name="notif_activity_climbing">クライミング</string>
     <string name="notif_activity_bouldering">ボルダリング</string>
+    <string name="notif_activity_hr_only">心拍のみ</string>
     <string name="notif_tap_enable_gps_title">オフラインワークアウト継続中</string>
     <string name="notif_tap_enable_gps_body">タップしてアプリを開き、%sのGPS記録を開始します</string>
     <string name="notif_voice_note_channel_name">音声メモの保存確認</string>
@@ -88,4 +89,5 @@
     <string name="activity_kayaking">カヤック</string>
     <string name="activity_rowing">ボート</string>
     <string name="activity_other">その他</string>
+    <string name="fit_import_share_label">Iron に読み込む</string>
 </resources>

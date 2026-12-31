@@ -129,6 +129,8 @@ object HealthUtils {
             ActivityType.STRENGTH_TRAINING -> 5.0
             ActivityType.CLIMBING -> 7.5
             ActivityType.BOULDERING -> 5.8
+            // 心拍のみ: 実際の運動は取り込むライド側で計算されるため控えめな値
+            ActivityType.HR_ONLY -> 4.0
             ActivityType.OTHER -> 4.0
         }
 

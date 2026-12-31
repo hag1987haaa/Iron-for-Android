@@ -90,6 +90,25 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="iron" android:host="assistant" />
             </intent-filter>
+            <!-- FIT workout files shared or opened from other apps (e.g. Bryton Active) -->
+            <intent-filter android:label="@string/fit_import_share_label">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.ant.fit" />
+                <data android:mimeType="application/fit" />
+                <data android:mimeType="application/x-fit" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:label="@string/fit_import_share_label">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/vnd.ant.fit" />
+                <data android:mimeType="application/fit" />
+                <data android:mimeType="application/x-fit" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
 
             <meta-data
                 android:name="android.app.shortcuts"
