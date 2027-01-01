@@ -73,7 +73,7 @@ android {
         applicationId = "hag1987haaa.pebble.iron"
         minSdk = 26
         targetSdk = 36
-        versionCode = 54
+        versionCode = 55
         versionName = "3.0.0"
         buildConfigField("String", "CARTO_API_KEY", "\"$cartoApiKey\"")
         

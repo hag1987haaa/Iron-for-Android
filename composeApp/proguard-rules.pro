@@ -25,3 +25,15 @@
 -keep class hag1987haaa.pebble.iron.** { *; }
 -dontwarn android.app.appfunctions.**
 -dontwarn android.app.appsearch.**
+
+# WorkManager, Room & App Startup (prevent R8 full mode from stripping reflective constructors)
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class * implements androidx.startup.Initializer {
+    <init>();
+}
