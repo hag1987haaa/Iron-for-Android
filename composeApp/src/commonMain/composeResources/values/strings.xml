@@ -517,6 +517,12 @@
     <string name="fit_import_title">Import workout file (FIT)</string>
     <string name="fit_import_desc">Bring in rides recorded on a bike computer or watch, such as a Bryton. Share a .fit file to Iron, or pick one here. Imported workouts are saved to Health Connect like any other. Record a “Heart Rate Only” workout on the Pebble during the ride and its heart rate is merged in automatically.</string>
     <string name="fit_import_btn">Import FIT file</string>
+    <string name="history_backup_dialog_title">Create Backup</string>
+    <string name="history_backup_dialog_body">Export all workout records and app settings to a single backup file (useful when switching devices). Tap OK to choose where to save or share the file.</string>
+    <string name="history_restore_dialog_title">Restore from Backup</string>
+    <string name="history_restore_dialog_body">Restore your workout records and app settings from an Iron backup file (useful when switching devices). Tap OK to select the backup file.</string>
+    <string name="history_fit_import_dialog_title">Import FIT Workout</string>
+    <string name="history_fit_import_dialog_body">Import a .fit file recorded on a bike computer or watch. Overlapping Heart Rate Only recordings are merged automatically. Tap OK to select a file.</string>
     <string name="fit_import_overlap_title">This ride overlaps a workout in Iron</string>
     <string name="fit_import_overlap_imported">Imported file</string>
     <string name="fit_import_overlap_existing">Already in Iron</string>

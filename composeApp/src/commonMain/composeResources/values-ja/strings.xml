@@ -517,6 +517,12 @@
     <string name="fit_import_title">ワークアウトファイルの読み込み (FIT)</string>
     <string name="fit_import_desc">Bryton などのサイクルコンピューターやウォッチで記録したライドを取り込みます。.fit ファイルを Iron に共有するか、ここで選択してください。取り込んだワークアウトは通常どおり Health Connect に保存されます。ライド中に Pebble で「心拍のみ」を記録しておくと、心拍が自動で統合されます。</string>
     <string name="fit_import_btn">FIT ファイルを読み込む</string>
+    <string name="history_backup_dialog_title">バックアップの作成</string>
+    <string name="history_backup_dialog_body">すべてのワークアウト記録とアプリ設定を1つのファイルに書き出します（機種変更やデータ保全に便利です）。OKを押して保存先・共有先を選んでください。</string>
+    <string name="history_restore_dialog_title">バックアップから復元</string>
+    <string name="history_restore_dialog_body">以前作成した Iron のバックアップファイルから、ワークアウト記録とアプリ設定を復元します（機種変更時などに便利です）。OKを押してファイルを選んでください。</string>
+    <string name="history_fit_import_dialog_title">FITファイルの読み込み</string>
+    <string name="history_fit_import_dialog_body">サイクルコンピューター等で記録した .fit ファイルを取り込みます。時間帯が重なる「心拍のみ」記録があれば自動で合体されます。OKを押してファイルを選んでください。</string>
     <string name="fit_import_overlap_title">Iron のワークアウトと時間が重なっています</string>
     <string name="fit_import_overlap_imported">読み込むファイル</string>
     <string name="fit_import_overlap_existing">Iron に記録済み</string>

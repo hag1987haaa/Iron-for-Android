@@ -597,6 +597,46 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
         }
 
         // 5-4. バックアップと復元
+        var pendingDataAction by remember { mutableStateOf<String?>(null) }
+        pendingDataAction?.let { actionKey ->
+            val (dialogTitle, dialogBody, onConfirmAction) = when (actionKey) {
+                "backup" -> Triple(
+                    stringResource(Res.string.history_backup_dialog_title),
+                    stringResource(Res.string.history_backup_dialog_body),
+                    { actions.exportData() }
+                )
+                "restore" -> Triple(
+                    stringResource(Res.string.history_restore_dialog_title),
+                    stringResource(Res.string.history_restore_dialog_body),
+                    { actions.importData() }
+                )
+                else -> Triple(
+                    stringResource(Res.string.history_fit_import_dialog_title),
+                    stringResource(Res.string.history_fit_import_dialog_body),
+                    { actions.importFitFiles() }
+                )
+            }
+            AlertDialog(
+                onDismissRequest = { pendingDataAction = null },
+                title = { Text(dialogTitle) },
+                text = { Text(dialogBody) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingDataAction = null
+                            onConfirmAction()
+                        }
+                    ) {
+                        Text("OK")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDataAction = null }) {
+                        Text(stringResource(Res.string.run_btn_cancel))
+                    }
+                }
+            )
+        }
         Spacer(Modifier.height(12.dp))
         Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -613,7 +653,7 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Button(
-                        onClick = { actions.exportData() },
+                        onClick = { pendingDataAction = "backup" },
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                     ) {
@@ -626,7 +666,7 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                         )
                     }
                     OutlinedButton(
-                        onClick = { actions.importData() },
+                        onClick = { pendingDataAction = "restore" },
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                     ) {
@@ -655,7 +695,7 @@ fun PhoneSettingsTab(viewModel: SettingsViewModel, actions: AppActions, onShowLi
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(
-                    onClick = { actions.importFitFiles() },
+                    onClick = { pendingDataAction = "fit_import" },
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                 ) {

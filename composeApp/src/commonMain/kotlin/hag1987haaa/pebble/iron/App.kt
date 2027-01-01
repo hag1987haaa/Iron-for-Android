@@ -186,20 +186,62 @@ fun MainScreen(
         currentTabIdx = initialTab
     }
 
+    var pendingHistoryAction by remember { mutableStateOf<String?>(null) }
+
+    pendingHistoryAction?.let { actionKey ->
+        val (dialogTitle, dialogBody, onConfirmAction) = when (actionKey) {
+            "backup" -> Triple(
+                stringResource(Res.string.history_backup_dialog_title),
+                stringResource(Res.string.history_backup_dialog_body),
+                { actions.exportData() }
+            )
+            "restore" -> Triple(
+                stringResource(Res.string.history_restore_dialog_title),
+                stringResource(Res.string.history_restore_dialog_body),
+                { actions.importData() }
+            )
+            else -> Triple(
+                stringResource(Res.string.history_fit_import_dialog_title),
+                stringResource(Res.string.history_fit_import_dialog_body),
+                { actions.importFitFiles() }
+            )
+        }
+        AlertDialog(
+            onDismissRequest = { pendingHistoryAction = null },
+            title = { Text(dialogTitle) },
+            text = { Text(dialogBody) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingHistoryAction = null
+                        onConfirmAction()
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingHistoryAction = null }) {
+                    Text(stringResource(Res.string.run_btn_cancel))
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             if (currentTabIdx == 1) {
                 TopAppBar(
                     title = { Text(stringResource(Res.string.nav_history)) },
                     actions = {
-                        IconButton(onClick = { actions.exportData() }) {
+                        IconButton(onClick = { pendingHistoryAction = "backup" }) {
                             Icon(Icons.Default.Share, contentDescription = "Export")
                         }
-                        IconButton(onClick = { actions.importFitFiles() }) {
-                            Icon(Icons.Default.FileOpen, contentDescription = stringResource(Res.string.fit_import_btn))
-                        }
-                        IconButton(onClick = { actions.importData() }) {
+                        IconButton(onClick = { pendingHistoryAction = "restore" }) {
                             Icon(Icons.Default.Add, contentDescription = "Import")
+                        }
+                        IconButton(onClick = { pendingHistoryAction = "fit_import" }) {
+                            Icon(Icons.Default.FileOpen, contentDescription = stringResource(Res.string.fit_import_btn))
                         }
                     }
                 )
