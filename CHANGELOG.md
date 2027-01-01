@@ -14,6 +14,24 @@
 <a id="english"></a>
 ## 🇺🇸 English Release Notes
 
+### 2026-12-31 — ⌚ Watch v1.12.0
+- **Ski & Snowboard Cockpit Slots (requires Android v3.0.0+):** Added 3 new vector cockpit icons and slots for Downhill Skiing & Snowboarding — Descent (vertical), Runs, and Max Speed (slots 14–16) — while keeping full backwards compatibility with older companion versions. *(Thanks @letigre2389!)*
+
+### 2026-12-31 — 🤖 Android v3.0.0
+- **Intervals.icu Integration (BYOK):** Added optional, off-by-default direct sync using your personal API key (stored encrypted in Android Keystore, never backed up, no developer backend). Supports automatic FIT upload after workouts with offline retry, plus one-tap title/notes updates from the workout detail screen.
+- **Downhill Skiing & Snowboarding Mode:** Tracks vertical descent, run count, top speed, lift detection, optional OpenStreetMap piste & difficulty lookup, and manual run editing. Existing Skiing is now XC Skiing. *(Thanks @letigre2389!)*
+- **Dark & AMOLED Black Themes:** Choose System, Light, Dark, or true-black AMOLED theme in Phone Settings with a clean single-row selector. *(Thanks @letigre2389!)*
+- **Per-Activity Cockpit Layouts:** Customize the 2×2 Pebble Watch cockpit layout individually per workout type, or fall back to the shared layout. *(Thanks @letigre2389!)*
+- **Cycling Enhancements:** Connect separate BLE speed and cadence sensors simultaneously, view a new grade (%) chart, and see activity-appropriate detail charts. *(Thanks @letigre2389!)*
+- **FIT File Import & Heart Rate Only Mode:** Import `.fit` workout files from bike computers or external devices and automatically merge overlapping Pebble Heart Rate Only recordings. *(Thanks @letigre2389!)*
+- **History, Notifications & UI Polish:**
+  - Option to start the History calendar week on Sunday or Monday, toggleable directly inside History calendars or Phone Settings. *(Thanks @letigre2389!)*
+  - Map split markers now follow km / mile unit settings. *(Thanks @letigre2389!)*
+  - Consolidated workout completion notifications now wait for Health Connect, Auto Export, and Intervals.icu sync, and display the workout type in the title (e.g., `Running Completed`).
+  - External notes (Intervals.icu & Health Connect) now include weather and ski/snowboard summary alongside your notes.
+  - Added overlay permission status & quick-open guidance under Voice Assistant long-press settings, plus an `ALLOW OVERLAY` Watch banner if missing.
+  - Reorganized Phone Settings Data section, added confirmation dialogs before Backup / Restore / FIT Import, fixed duplicate padding in the Settings tab, and localized remaining Japanese UI text. *(Thanks @letigre2389!)*
+
 ### 2026-12-25 — 🤖 Android v2.11.1
 - **FIT Export Officially Supported:** FIT export has graduated from Beta with improved compatibility across third-party fitness platforms and analysis tools. Removed the `(Beta)` label and unified FIT, TCX, and GPX share and auto-export labels.
 - **Improved Workout Timer Accuracy:** Switched active workout duration tracking to wall-clock time to prevent gradual timer drift on long workouts and keep Iron's duration and average pace aligned with exported FIT, TCX, and GPX files.
@@ -281,6 +299,24 @@
 
 <a id="japanese"></a>
 ## 🇯🇵 日本語 バージョンアップ履歴
+
+### 2026-12-31 — ⌚ Watch v1.12.0
+- **スキー／スノーボード用コックピットスロットを追加（Android v3.0.0+ 対応）：** ダウンヒルスキー・スノーボード向けに、滑走標高差・滑走本数・最高速度の3スロット（ID 14〜16）と専用アイコンを追加しました。旧バージョンのコンパニオンアプリとの後方互換性も維持しています。*(Thanks @letigre2389!)*
+
+### 2026-12-31 — 🤖 Android v3.0.0
+- **Intervals.icu 連携（BYOK）：** 個人の API キーで直接アップロードできるオプション機能を追加しました（初期値 OFF・Android Keystore で暗号化保存・バックアップ除外・開発者サーバー不使用）。ワークアウト完了後の自動アップロード（圏外復帰時の自動再送対応）と、詳細画面からのワンボタン更新に対応しています。
+- **ダウンヒルスキー＆スノーボード対応：** リフト乗車を除外した滑走標高差・滑走本数・最高速度の自動集計、OpenStreetMap からのゲレンデ名／難易度取得、滑走区間の手動編集に対応しました（従来のスキーはクロスカントリースキーへ変更）。*(Thanks @letigre2389!)*
+- **ダーク ＆ AMOLED ブラックテーマ：** システム・ライト・ダーク・AMOLED（完全黒）の4テーマをスマホ設定から切り替えられるようになりました。*(Thanks @letigre2389!)*
+- **種目別コックピットレイアウト：** Watch の 2×2 コックピット表示をワークアウト種別ごとに個別設定できるようになりました。*(Thanks @letigre2389!)*
+- **サイクリング機能強化：** 別体の BLE スピードセンサーとケイデンスセンサーの同時接続、勾配（%）チャート、種目に合わせた詳細チャート表示に対応しました。*(Thanks @letigre2389!)*
+- **FIT ファイル読み込み ＆「心拍のみ」モード：** サイクルコンピューター等の `.fit` ファイルを読み込み、時間帯が重なる Pebble の「心拍のみ」記録を自動で合体できるようになりました。*(Thanks @letigre2389!)*
+- **履歴・通知・UI の改善：**
+  - 履歴カレンダーの「月曜始まり／日曜始まり」切り替えを追加（履歴画面・スマホ設定の両方から切り替え可能）。*(Thanks @letigre2389!)*
+  - 地図上のスプリットマーカーを km / マイル設定に連動させました。*(Thanks @letigre2389!)*
+  - ワークアウト完了通知が Health Connect・自動エクスポート・Intervals.icu 連携の完了を待ってから1通で届くようになり、タイトルに種目名（例：「ランニングを完了しました」）を表示するようにしました。
+  - Intervals.icu / Health Connect のメモ欄に、天気・メモ・スキー滑走サマリーを自動整形して出力するようにしました。
+  - ボイスアシスタント長押し設定の直下に「他のアプリの上に重ねて表示」権限のステータスと設定導線を追加し、未許可時は Watch に `ALLOW OVERLAY` バナーを表示するようにしました。
+  - スマホ設定のデータ関連項目の整理、バックアップ／復元／FIT読み込み前の確認ダイアログ追加、設定タブの上下余白の修正、英語環境で残っていた日本語表記の翻訳を行いました。*(Thanks @letigre2389!)*
 
 ### 2026-12-25 — 🤖 Android v2.11.1
 - **FIT エクスポートの正式対応：** FIT 形式のエクスポートをベータ版から正式版へ昇格し、外部のフィットネスサービスや分析ツールとの互換性を改善しました。あわせて `(Beta)` 表記を外し、FIT・TCX・GPX の共有および自動出力ラベルを統一しました。
