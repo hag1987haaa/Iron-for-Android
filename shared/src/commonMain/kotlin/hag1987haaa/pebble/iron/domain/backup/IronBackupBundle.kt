@@ -45,6 +45,7 @@ data class SettingsBackup(
     val userBmrKcalPerDay: Float? = null,
     val userSex: String? = null,
     val userBirthDate: String? = null,
+    val paceRunningCalories: Boolean? = null,
 
     // Workout list & per-activity watch profiles
     val enabledActivityTypes: List<String>? = null,
@@ -203,6 +204,7 @@ fun AppSettings.toSettingsBackup(): SettingsBackup = SettingsBackup(
     userBmrKcalPerDay = userBmrKcalPerDay,
     userSex = userSex.name,
     userBirthDate = userBirthDate?.toString(),
+    paceRunningCalories = paceRunningCalories,
     enabledActivityTypes = enabledActivityTypes,
     hasDownhillSkiingType = true,
     lastActivityType = lastActivityType,
@@ -278,6 +280,7 @@ fun AppSettings.applySettingsBackup(backup: SettingsBackup) {
         backup.userSex?.let { name ->
             BiologicalSex.entries.find { it.name == name }?.let { userSex = it }
         }
+        backup.paceRunningCalories?.let { paceRunningCalories = it }
         userBirthDate = backup.userBirthDate?.let {
             try { LocalDate.parse(it) } catch (_: Exception) { null }
         }

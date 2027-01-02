@@ -116,6 +116,8 @@
     <string name="settings_label_sex">性別</string>
     <string name="settings_sex_male">男性</string>
     <string name="settings_sex_female">女性</string>
+    <string name="settings_pace_calories_title">ランニングの消費カロリーにペースを使う</string>
+    <string name="settings_pace_calories_desc">心拍数ではランニングの消費カロリーが多めに出ることがあります。オンにすると、ペース・登り（獲得標高）・体重から推定します。一定ペースのランに適しています。途中で歩いたり、起伏が大きかったりすると精度が下がります。</string>
     <string name="settings_label_birth_date">生年月日</string>
     <string name="settings_birth_date_desc">年齢は心拍数ベースのカロリー推定に使用されます</string>
     <string name="settings_birth_date_not_set">未設定</string>

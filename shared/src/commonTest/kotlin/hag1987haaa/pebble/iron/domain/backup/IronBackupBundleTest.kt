@@ -39,6 +39,7 @@ class IronBackupBundleTest {
             userBmrKcalPerDay = 1580f
             userSex = BiologicalSex.FEMALE
             userBirthDate = LocalDate(1990, 5, 14)
+            paceRunningCalories = true
             setOrderedEnabledActivityTypes(listOf(ActivityType.TRAIL_RUNNING, ActivityType.TREADMILL, ActivityType.CYCLING))
             lastActivityType = ActivityType.TRAIL_RUNNING.name
             setHrZoneNotificationEnabled(ActivityType.TRAIL_RUNNING, true)
@@ -140,6 +141,7 @@ class IronBackupBundleTest {
         assertEquals(1580f, targetSettings.userBmrKcalPerDay)
         assertEquals(BiologicalSex.FEMALE, targetSettings.userSex)
         assertEquals(LocalDate(1990, 5, 14), targetSettings.userBirthDate)
+        assertEquals(true, targetSettings.paceRunningCalories)
         assertEquals(
             listOf(ActivityType.TRAIL_RUNNING, ActivityType.TREADMILL, ActivityType.CYCLING),
             targetSettings.getOrderedEnabledActivityTypes(),
@@ -161,6 +163,13 @@ class IronBackupBundleTest {
         // Device-specific values on target device remain untouched
         assertEquals("content://new-device/tcx", targetSettings.autoExportTcxUri)
         assertEquals("11:22:33:44:55:66", targetSettings.bleHeartRateDeviceAddress)
+    }
+
+    @Test
+    fun backupWithoutPaceSettingLeavesItOff() {
+        val settings = AppSettings()
+        settings.applySettingsBackup(SettingsBackup())
+        assertEquals(false, settings.paceRunningCalories)
     }
 
     @Test

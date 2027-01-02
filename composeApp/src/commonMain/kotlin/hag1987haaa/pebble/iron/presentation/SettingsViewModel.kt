@@ -79,6 +79,9 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     private val _userBirthDate = MutableStateFlow(settings.userBirthDate)
     val userBirthDate: StateFlow<kotlinx.datetime.LocalDate?> = _userBirthDate.asStateFlow()
 
+    private val _paceRunningCalories = MutableStateFlow(settings.paceRunningCalories)
+    val paceRunningCalories: StateFlow<Boolean> = _paceRunningCalories.asStateFlow()
+
     private val _enabledGraphTypes = MutableStateFlow(settings.enabledGraphTypes)
     val enabledGraphTypes: StateFlow<List<Int>> = _enabledGraphTypes.asStateFlow()
 
@@ -284,6 +287,7 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
         _userBmr.value = settings.userBmrKcalPerDay
         _userSex.value = settings.userSex
         _userBirthDate.value = settings.userBirthDate
+        _paceRunningCalories.value = settings.paceRunningCalories
         _enabledGraphTypes.value = settings.enabledGraphTypes
         _enabledMidTypes.value = settings.enabledMidTypes
         _enabledLowerTypes.value = settings.enabledLowerTypes
@@ -469,6 +473,12 @@ class SettingsViewModel(private val settings: AppSettings) : ViewModel() {
     fun updateUserSex(sex: hag1987haaa.pebble.iron.domain.model.BiologicalSex) {
         settings.userSex = sex
         _userSex.value = sex
+        settings.save()
+    }
+
+    fun updatePaceRunningCalories(enabled: Boolean) {
+        settings.paceRunningCalories = enabled
+        _paceRunningCalories.value = enabled
         settings.save()
     }
 

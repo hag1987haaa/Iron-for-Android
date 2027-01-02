@@ -128,6 +128,7 @@ object AndroidDependencies {
         }.getOrDefault(hag1987haaa.pebble.iron.domain.model.BiologicalSex.MALE)
         settings.userBirthDate = prefs.getString("user_birth_date", null)
             ?.let { runCatching { kotlinx.datetime.LocalDate.parse(it) }.getOrNull() }
+        settings.paceRunningCalories = prefs.getBoolean("pace_running_calories", false)
         settings.hasAskedHealthConnectOnboarding = prefs.getBoolean("hc_onboarding_asked", false)
         
         // グラフ・通知設定の読み込み
@@ -440,6 +441,7 @@ object AndroidDependencies {
                 putFloat("user_bmr_kcal", settings.userBmrKcalPerDay ?: -1f)
                 putString("user_sex", settings.userSex.name)
                 putString("user_birth_date", settings.userBirthDate?.toString())
+                putBoolean("pace_running_calories", settings.paceRunningCalories)
                 putBoolean("hc_onboarding_asked", settings.hasAskedHealthConnectOnboarding)
                 
                 putString("graph_types", settings.enabledGraphTypes.joinToString(","))

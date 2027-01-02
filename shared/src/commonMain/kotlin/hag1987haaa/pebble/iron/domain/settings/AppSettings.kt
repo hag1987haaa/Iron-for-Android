@@ -531,6 +531,7 @@ class AppSettings {
     var userBmrKcalPerDay: Float? = null
     var userSex: BiologicalSex = BiologicalSex.MALE
     var userBirthDate: LocalDate? = null
+    var paceRunningCalories: Boolean = false
 
     fun userAgeYears(today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())): Int? =
         userBirthDate?.yearsUntil(today)?.takeIf { it in 5..120 }
@@ -543,6 +544,7 @@ class AppSettings {
         bodyFatPct = userBodyFatPct?.toDouble(),
         restingHr = userRestingHr,
         bmrKcalPerDay = userBmrKcalPerDay?.toDouble(),
+        paceRunningCalories = paceRunningCalories,
     )
     var hasAskedHealthConnectOnboarding: Boolean = false
     var appVersion: String = "2.1.3"

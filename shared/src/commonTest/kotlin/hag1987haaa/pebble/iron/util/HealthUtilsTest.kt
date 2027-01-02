@@ -105,6 +105,59 @@ class HealthUtilsTest {
         assertEquals(1500.0, q.bmrKcalPerDay)
     }
 
+    private val runner = CalorieProfile(70f, BiologicalSex.MALE, 30, heightCm = 175.0)
+    private val paceRunner = runner.copy(paceRunningCalories = true)
+
+    private fun run5k(p: CalorieProfile, seconds: Long, climb: Double = 0.0, hr: Double? = 170.0) =
+        HealthUtils.calculateCalories(ActivityType.RUNNING, p, seconds, 5000.0, climb, hr)
+
+    @Test
+    fun heartRateIsStillTheDefaultForRunning() {
+        near(482.8, run5k(runner, 1800), 0.1)
+        near(402.3, run5k(runner, 1500), 0.1)
+        near(482.8, run5k(runner, 1800, climb = 50.0), 0.1)
+    }
+
+    @Test
+    fun paceModeUsesSpeedAndClimbForRunning() {
+        near(325.8, run5k(paceRunner, 1800), 0.1)
+        near(317.4, run5k(paceRunner, 1500), 0.1)
+        near(344.2, run5k(paceRunner, 1800, climb = 50.0), 0.1)
+    }
+
+    @Test
+    fun paceModeIgnoresHeartRate() {
+        assertEquals(run5k(paceRunner, 1800, hr = null), run5k(paceRunner, 1800, hr = 190.0))
+    }
+
+    @Test
+    fun paceModeWithoutDistanceFallsBackToHeartRate() {
+        // e.g. a run rebuilt from the watch's offline heart rate samples
+        assertEquals(
+            HealthUtils.calculateCalories(ActivityType.RUNNING, runner, 1800, avgHeartRate = 160.0),
+            HealthUtils.calculateCalories(ActivityType.RUNNING, paceRunner, 1800, avgHeartRate = 160.0),
+        )
+    }
+
+    @Test
+    fun paceModeOnlyAffectsRunning() {
+        ActivityType.entries.filter { it != ActivityType.RUNNING }.forEach { type ->
+            assertEquals(
+                HealthUtils.calculateCalories(type, runner, 1800, 5000.0, 50.0, 150.0),
+                HealthUtils.calculateCalories(type, paceRunner, 1800, 5000.0, 50.0, 150.0),
+                "$type",
+            )
+        }
+    }
+
+    @Test
+    fun paceSettingFlowsIntoProfile() {
+        val s = AppSettings()
+        assertEquals(false, s.calorieProfile().paceRunningCalories)
+        s.paceRunningCalories = true
+        assertEquals(true, s.calorieProfile().paceRunningCalories)
+    }
+
     @Test
     fun ageFromBirthDate() {
         val s = AppSettings().apply { userBirthDate = LocalDate(1987, 6, 1) }

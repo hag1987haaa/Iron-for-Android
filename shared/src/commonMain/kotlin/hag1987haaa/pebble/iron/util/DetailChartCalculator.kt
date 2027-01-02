@@ -62,6 +62,9 @@ object DetailChartCalculator {
         if (route.isEmpty()) return emptyList()
 
         val medianDtMs = computeMedianPositiveIntervalMs(route)
+        // Saved points have no vertical accuracy, so GPS altitude noise can't be filtered out of the
+        // climb here. In pace mode it would inflate the bars, so they assume flat ground.
+        val ignoreClimb = type == ActivityType.RUNNING && profile.paceRunningCalories
         val sampled = if (isDistanceBased && route.size > 2) {
             sampleRouteByDistance(route, bucketCount = maxPoints)
         } else {
@@ -123,7 +126,7 @@ object DetailChartCalculator {
                             profile = profile,
                             durationSeconds = activeDurationSec,
                             distanceMeters = activeDistMeters,
-                            elevationGainMeters = activeElevGainMeters,
+                            elevationGainMeters = if (ignoreClimb) 0.0 else activeElevGainMeters,
                             avgHeartRate = avgHr,
                         ).toFloat()
                     }

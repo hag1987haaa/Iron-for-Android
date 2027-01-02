@@ -152,4 +152,25 @@ class DetailChartCalculatorTest {
         assertTrue(firstHalfCount in 4..7, "Expected balanced first half samples, got $firstHalfCount")
         assertTrue(secondHalfCount in 4..7, "Expected balanced second half samples, got $secondHalfCount")
     }
+
+    @Test
+    fun paceModeRunningBarsIgnoreUnfilteredAltitudeNoise() {
+        // A flat run with ±1 m altitude jitter. Summing the raw differences would invent a lot of climb
+        val profile = defaultProfile.copy(paceRunningCalories = true)
+        fun bars(noiseMeters: Double) = DetailChartCalculator.calculateCalorieIntervals(
+            route = (0..300).map { i ->
+                LocationPoint(
+                    latitude = 35.0 + 0.00003 * i,
+                    longitude = 139.0,
+                    altitude = 100.0 + if (i % 2 == 0) 0.0 else noiseMeters,
+                    timestamp = Instant.fromEpochSeconds(1_700_000_000L + i),
+                )
+            },
+            isDistanceBased = true,
+            type = ActivityType.RUNNING,
+            profile = profile,
+        )
+
+        assertEquals(bars(0.0), bars(1.0))
+    }
 }
